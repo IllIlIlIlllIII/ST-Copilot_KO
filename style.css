@@ -5776,3 +5776,34 @@ body.scp-perf-mode .scp-bg-media[src$=".webm"] {
     color: #f0b36a;
     border-color: rgba(255, 165, 64, 0.35);
 }
+
+/* KO edit review */
+#scp-ko-mode {display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:6px 10px;background:var(--scp-toolbar-bg);font:600 12px var(--scp-font,sans-serif);color:var(--scp-text)}
+#scp-ko-mode span{margin-right:auto}
+#scp-ko-mode button,.scp-ko-review button.scp-ko-retry {border:1px solid var(--scp-accent-dim);border-radius:8px;background:transparent;cursor:pointer;font:inherit;color:var(--scp-text);padding:6px 8px;min-height:34px}
+#scp-ko-mode button[aria-pressed=true],.scp-ko-review .scp-lb-proposal-item-btns .scp-lb-proposal-item-apply:enabled{background:var(--scp-text)!important;color:var(--scp-bg)!important}
+.scp-ko-review {--ko-tone:var(--scp-accent);margin:10px 0!important;box-sizing:border-box;max-width:100%;padding:12px;background:var(--scp-bg);border:1px solid var(--scp-accent-dim);border-top:3px solid var(--ko-tone);color:var(--scp-text);font-size:14px;line-height:1.55;overflow-wrap:anywhere;container-type:inline-size}
+.scp-ko-review.scp-chat-proposal-card{--ko-tone:var(--scp-success)}
+.scp-ko-review .scp-lb-proposal-header{margin-bottom:3px}
+.scp-ko-review .scp-lb-proposal-title{font-size:15px;white-space:normal;min-width:0}
+.scp-ko-review .scp-lb-proposal-count{font-size:12px;white-space:nowrap;color:var(--scp-text)}
+.scp-ko-review .scp-ko-tip{font-size:13px;color:var(--scp-text-muted);margin:0 0 12px}
+.scp-ko-review .scp-lb-proposal-item{background:color-mix(in srgb,var(--ko-tone) 6%,var(--scp-bg));border-left-color:var(--ko-tone);padding:10px;min-width:0;opacity:1}
+.scp-ko-review .scp-lb-proposal-item-header{display:flex;flex-wrap:wrap;gap:8px}
+.scp-ko-review .scp-lb-proposal-item-meta{flex:1;min-width:0}
+.scp-ko-review .scp-lb-proposal-name{font-size:14px;white-space:normal}
+.scp-ko-review .scp-lb-proposal-action-label{font-size:13px;letter-spacing:0}
+.scp-ko-review .scp-lb-proposal-item-btns{flex:0 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%}
+@container (max-width:305px){.scp-ko-review .scp-lb-proposal-item-btns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.scp-ko-review .scp-lb-proposal-item-btns button,.scp-ko-review .scp-lb-proposal-footer button,.scp-ko-review button.scp-ko-retry{display:flex;align-items:center;justify-content:center;width:auto!important;min-width:0!important;max-width:none;height:auto!important;min-height:39px!important;padding:5px!important;border:1px solid var(--scp-accent-dim);border-radius:9px;font:600 13px/1.4 var(--scp-font,sans-serif)!important;cursor:pointer;color:var(--scp-text);background:var(--scp-bg);white-space:normal;word-break:keep-all}
+.scp-ko-review .scp-lb-proposal-item-btns button:disabled{opacity:.45;cursor:default}
+.scp-ko-review .scp-lb-proposal-preview{font-size:13px;font-style:normal;line-height:1.65;color:var(--scp-text);padding-top:6px;max-height:none;display:block;overflow-wrap:anywhere}
+.scp-ko-review .scp-lb-proposal-preview:not(:empty)::after{content:'자세히 보기 ▾';display:block;font-size:12px;color:var(--scp-accent);margin-top:5px}
+.scp-ko-review .scp-lb-proposal-preview[data-open=true]:not(:empty)::after{content:'접기 ▴'}
+.scp-ko-review .scp-ko-warning:not(:empty),.scp-ko-review .scp-journal-action-reason{font-size:13px!important;line-height:1.55;color:var(--scp-danger);white-space:normal;overflow-wrap:anywhere}
+.scp-ko-review button.scp-ko-retry{width:100%!important;background:var(--scp-accent-bg);margin-top:8px}
+.scp-ko-review .scp-lb-proposal-item[data-state=applied] .scp-ko-retry,.scp-ko-review .scp-lb-proposal-item[data-state=rejected] .scp-ko-retry,.scp-ko-review:has(.scp-lb-proposal-item:only-child) .scp-lb-proposal-footer{display:none!important}
+.scp-ko-review .scp-lb-item-applied::after{content:'✓ 적용 완료';font-size:13px}
+.scp-ko-review .scp-lb-item-rejected::after{content:'거절됨';font-size:13px}
+.scp-ko-review [data-state=failed]::after{content:'적용 실패';display:block;color:var(--scp-danger);font-size:13px}
+.scp-ko-review .scp-lb-pe-textarea{font-size:14px;width:100%;box-sizing:border-box}

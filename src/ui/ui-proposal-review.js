@@ -16,7 +16,7 @@ export function selectionFor(items, pending, button, refresh) {
             if (box.checked) count++;
             items[i].classList?.toggle('scp-picked', box.checked);
         }
-        if (!button.textContent.includes('Applying')) button.textContent = count ? 'Apply selected (' + count + ')' : label;
+        if (!/Applying|적용 중/.test(button.textContent)) button.textContent = count ? '선택 적용 (' + count + ')' : label;
         return count;
     }
     if (items.filter((_, i) => pending(i)).length > 1) items.forEach((item, i) => {
@@ -25,7 +25,7 @@ export function selectionFor(items, pending, button, refresh) {
         if (!header) return;
         const box = element('input', 'scp-pick');
         box.type = 'checkbox';
-        box.title = 'Select for batch apply';
+        box.title = '선택한 항목만 적용';
         box.setAttribute('aria-label', 'Select change ' + (i + 1));
         box.addEventListener('click', event => event.stopPropagation());
         box.addEventListener('change', () => { sync(); refresh?.(); });
@@ -64,7 +64,7 @@ export function similarAnchors(source, query) {
 }
 
 export function anchorHelp(panel, input, source) {
-    const find = element('button', 'scp-review-link', 'Find similar anchor');
+    const find = element('button', 'scp-review-link', '비슷한 원문 찾기');
     find.type = 'button';
     const options = element('div', 'scp-anchor-results');
     options.setAttribute('aria-live', 'polite');
@@ -73,7 +73,7 @@ export function anchorHelp(panel, input, source) {
         options.replaceChildren();
         if (input.disabled) return;
         const matches = similarAnchors(source() || '', input.value);
-        if (!matches.length) options.textContent = 'No unique match. Try a longer phrase from the original.';
+        if (!matches.length) options.textContent = '원문에서 더 긴 구절을 골라 주세요.';
         for (const match of matches) {
             const pick = element('button', 'scp-anchor-pick', match);
             pick.type = 'button';

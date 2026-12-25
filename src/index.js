@@ -1,3 +1,4 @@
+import {initEditMode} from './ui/ui-ko-review.js';
 import { icon } from './ui/ui-icons.js';
 import { setupOnboarding } from './features/feature-onboarding.js';
 import { EXT_NAME, EXT_DISPLAY, CHANGELOG, I, WIN_ID, ICON_ID, MODAL_ID, ICON_STORAGE_KEY } from './constants.js';
@@ -398,6 +399,7 @@ function attachWindowListeners() {
         state.abortController?.abort();
     });
 
+    initEditMode();
     const inputEl = document.getElementById('scp-input');
     if (inputEl) {
         inputEl.addEventListener('input', () => {

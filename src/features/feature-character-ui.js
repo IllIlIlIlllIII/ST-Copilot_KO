@@ -1,3 +1,4 @@
+import {reviewGuide,retryButton,reviewReason} from '../ui/ui-ko-review.js';
 import { anchorHelp, selectionFor } from '../ui/ui-proposal-review.js';
 import { populateProposalItemMeta } from '../ui/ui-proposal-template.js';
 import { EXT_DISPLAY, I } from '../constants.js';
@@ -705,7 +706,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
     });
 
     const getFieldLabel = (f) => {
-        const LBLS = { name:'Name', tags:'Tags', description:'Description', personality:'Personality', scenario:'Scenario', first_mes:'First Message', mes_example:'Example Dialogue', authors_note:"Author's Note", user_persona:"User Persona", alternate_greetings:'Alternate Greetings', creator_notes:"Creator's Notes", system_prompt:'Main Prompt Override', post_history_instructions:'Post-History Instructions' };
+        const LBLS = { name:'이름', tags:'태그', description:'설명', personality:'성격', scenario:'시나리오', first_mes:'첫 메시지', mes_example:'대화 예시', authors_note:"Author's Note", user_persona:"User Persona", alternate_greetings:'대체 첫 메시지', creator_notes:"Creator's Notes", system_prompt:'Main Prompt Override', post_history_instructions:'Post-History Instructions' };
         if (LBLS[f]) return LBLS[f];
         if (f && f.startsWith('evolutia_char:')) return `Aspect (Char): ${f.split('evolutia_char:')[1]}`;
         if (f && f.startsWith('evolutia_user:')) return `Aspect (User): ${f.split('evolutia_user:')[1]}`;
@@ -767,7 +768,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         }
         for (const patch of (change.patches || [])) {
             const { matched, result, reason } = applySearchReplaceToField(current, patch.search || '', patch.replace || '');
-            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 연필로 앞뒤 문구를 더 길게 지정하세요' : '원문을 찾지 못했어요'}: "${(patch.search || '').slice(0, 50)}"` };
+            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. ‘직접 수정’에서 찾을 원문을 더 길게 입력하세요' : '원문을 찾지 못했어요'}: "${(patch.search || '').slice(0, 50)}"` };
             current = result;
         }
         return { valid: true };
@@ -798,11 +799,11 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
     headerLeft.style.cssText = 'display:flex;align-items:center;gap:8px;flex:1;min-width:0';
     const countBadge = document.createElement('span');
     countBadge.className = 'scp-lb-proposal-count';
-    countBadge.textContent = `${editableChanges.length} pending`;
-    headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-accent);display:flex"><i class="fa-solid fa-user-pen"></i></span><span class="scp-lb-proposal-title">Proposed Edits: ${escHtml(char.name)}</span>`;
+    countBadge.textContent = `${editableChanges.length}건 대기`;
+    headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-accent);display:flex"><i class="fa-solid fa-user-pen"></i></span><span class="scp-lb-proposal-title">캐릭터 카드 · ${escHtml(char.name)}</span>`;
     headerLeft.appendChild(countBadge);
     const dismissBtn = document.createElement('button');
-    dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.innerHTML = I.x; dismissBtn.title = 'Dismiss';
+    dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.hidden = true; dismissBtn.style.display = 'none';
     dismissBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (persistEditedSourceBeforeDecision()) return;
@@ -835,11 +836,11 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         const meta = document.createElement('div');
         meta.className = 'scp-lb-proposal-item-meta';
         const patchCount = c.patches?.length > 1 ? ` (${c.patches.length})` : '';
-        const actionMeta = c.action === 'append' ? { label: 'Add', icon: 'plus' }
-            : c.action === 'overwrite' ? { label: 'Overwrite', icon: 'reset' }
-            : c.action === 'prepend' ? { label: 'Prepend', icon: 'arrowUp' }
-            : c.action === 'append_text' ? { label: 'Append', icon: 'arrowDown' }
-            : { label: `Replace${patchCount}`, icon: 'edit' };
+        const actionMeta = c.action === 'append' ? { label: '추가', icon: 'plus' }
+            : c.action === 'overwrite' ? { label: '전체 교체', icon: 'reset' }
+            : c.action === 'prepend' ? { label: '앞에 추가', icon: 'arrowUp' }
+            : c.action === 'append_text' ? { label: '뒤에 추가', icon: 'arrowDown' }
+            : { label: `부분 교체${patchCount}`, icon: 'edit' };
         populateProposalItemMeta(meta, {
             title: `${getFieldLabel(c.field)}${c.index ? ` #${c.index}` : ''}`,
             action: actionMeta.label,
@@ -851,7 +852,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
 
         if (c.action === 'replace' || c.action === 'overwrite' || c.action === 'prepend' || c.action === 'append_text') {
             const diffBtn = document.createElement('button');
-            diffBtn.className = 'scp-lb-proposal-diff-btn'; diffBtn.title = 'View diff'; diffBtn.innerHTML = I.diff;
+            diffBtn.className = 'scp-lb-proposal-diff-btn'; diffBtn.title = '변경 비교'; diffBtn.textContent = '변경 비교';
             diffBtn.addEventListener('click', e => {
                 e.stopPropagation();
                 const change = editableChanges[ci];
@@ -863,18 +864,18 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                     original = String(getCharFieldValue(char, change.field));
                 }
                 const result = getAppliedResult(change);
-                const title = `Diff: ${getFieldLabel(c.field)}${c.index?` #${c.index}`:''} (${char.name})`;
+                const title = `변경 비교 · ${getFieldLabel(c.field)}${c.index?` #${c.index}`:''} (${char.name})`;
                 openTextDiffModal(title, original, result);
             });
             btns.appendChild(diffBtn);
         }
 
         const editToggleBtn = document.createElement('button');
-        editToggleBtn.className = 'scp-lb-proposal-edit-toggle'; editToggleBtn.title = 'Edit before applying'; editToggleBtn.textContent = '✎';
+        editToggleBtn.className = 'scp-lb-proposal-edit-toggle'; editToggleBtn.title = '직접 수정'; editToggleBtn.textContent = '직접 수정';
         btns.appendChild(editToggleBtn);
 
         const applyBtn = document.createElement('button');
-        applyBtn.className = 'scp-lb-proposal-item-apply'; applyBtn.title = 'Apply'; applyBtn.textContent = '✓';
+        applyBtn.className = 'scp-lb-proposal-item-apply'; applyBtn.title = '적용'; applyBtn.textContent = '적용';
 
         if (c.action === 'replace') {
             const { valid, reason } = validateReplaceChange(editableChanges[ci]);
@@ -882,7 +883,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 applyBtn.disabled = true;
                 applyBtn.title = reason || 'Cannot apply';
                 item.style.borderLeftColor = 'var(--scp-danger)';
-                const warn = document.createElement('div');
+                const warn = document.createElement('div'); warn.className='scp-ko-warning';
                 warn.style.cssText = 'font-size:10px;color:var(--scp-danger);margin-top:4px';
                 warn.textContent = `\u26A0 ${reason || 'SEARCH text not found — this edit may be outdated.'}`;
                 meta.appendChild(warn);
@@ -905,12 +906,12 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                     const journalFailed = getAcknowledgedChangeJournal(journalSession).some(e => e.id === change.proposalId && e.status === 'failed');
                     if (journalFailed) { itemStates[ci] = 'failed'; _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource); }
                     toastr.error('[CharEdit] Change was not saved; the journal records failure only after its save is confirmed.', EXT_DISPLAY);
-                    applyBtn.disabled = false; applyBtn.textContent = '\u2713';
+                    applyBtn.disabled = false; applyBtn.textContent = '적용';
                     return;
                 }
                 if (!getAcknowledgedChangeJournal(journalSession).some(e => e.id === change.proposalId && e.status === 'applied')) {
                     toastr.warning('[CharEdit] Character saved, but the journal status could not be confirmed. It remains pending in the journal.', EXT_DISPLAY);
-                    applyBtn.disabled = false; applyBtn.textContent = '\u2713';
+                    applyBtn.disabled = false; applyBtn.textContent = '적용';
                     return;
                 }
                 if (!currentCard()) return;
@@ -920,21 +921,21 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
 
                 item.classList.add('scp-lb-item-applied');
                 btns.querySelectorAll('button').forEach(b => { b.disabled = true; });
-                countBadge.textContent = `${getPending()} pending`; updateFooter();
+                countBadge.textContent = `${getPending()}건 대기`; updateFooter();
                 checkAllResolved();
             } catch (err) {
                 if (!currentCard()) return;
                 const lateEditPersisted = _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
                 if (!lateEditPersisted) toastr.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
                 toastr.error(`Failed: ${err.message}`, EXT_DISPLAY);
-                applyBtn.disabled = false; applyBtn.textContent = '\u2713';
+                applyBtn.disabled = false; applyBtn.textContent = '적용';
             } finally {
                 refreshJournalItems();
             }
         });
 
         const rejectBtn = document.createElement('button');
-        rejectBtn.className = 'scp-lb-proposal-item-reject'; rejectBtn.title = 'Reject'; rejectBtn.textContent = '\u2715';
+        rejectBtn.className = 'scp-lb-proposal-item-reject'; rejectBtn.title = '거절'; rejectBtn.textContent = '거절';
         rejectBtn.addEventListener('click', async e => {
             e.stopPropagation();
             if (!currentCard()) return;
@@ -949,7 +950,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             item.classList.add('scp-lb-item-rejected');
             btns.querySelectorAll('button').forEach(b => { b.disabled = true; });
             logCharEditHistory([editableChanges[ci]], 'Rejected', msgId, char.name, journalSession);
-            countBadge.textContent = `${getPending()} pending`; updateFooter();
+            countBadge.textContent = `${getPending()}건 대기`; updateFooter();
             _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
             checkAllResolved();
         });
@@ -962,9 +963,9 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             const change = editableChanges[ci];
             if (change.action === 'replace' && change.patches?.length) {
                 return change.patches.map((p, pi) => {
-                    const s = (p.search || '').replace(/\n/g, '\u21B5').slice(0, 80);
-                    const r = (p.replace || '').replace(/\n/g, '\u21B5').slice(0, 80);
-                    return `Patch ${pi+1}: "${s}" \u2192 "${r}"`;
+                    const s = (p.search || '').replace(/\n/g, '\u21B5').slice(0, _expanded ? Infinity : 80);
+                    const r = (p.replace || '').replace(/\n/g, '\u21B5').slice(0, _expanded ? Infinity : 80);
+                    return `수정 ${pi+1}: "${s}" \u2192 "${r}"`;
                 }).join('\n');
             }
             return change.value || '';
@@ -979,12 +980,12 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             previewEl.textContent = (!_expanded && raw.length > 140) ? raw.slice(0, 140) + '\u2026' : raw;
         };
         refreshPreview();
-        previewEl.style.cursor = 'pointer';
-        previewEl.title = 'Click to expand/collapse';
+        previewEl.style.cursor = 'pointer'; previewEl.dataset.open='false';
+        previewEl.title = '눌러서 펼치기 또는 접기';
         previewEl.addEventListener('click', e => {
             if (window.getSelection()?.toString().length > 0) return;
             e.stopPropagation();
-            _expanded = !_expanded;
+            _expanded = !_expanded; previewEl.dataset.open=String(_expanded);
             refreshPreview();
         });
         item.appendChild(previewEl);
@@ -1011,15 +1012,15 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 (change.patches || []).forEach((patch, pi) => {
                     const pHdr = document.createElement('div');
                     pHdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:4px';
-                    pHdr.innerHTML = `<span style="font-size:10px;font-weight:700;color:var(--scp-accent);text-transform:uppercase;letter-spacing:.04em">Patch ${pi+1}</span>`;
+                    pHdr.innerHTML = `<span style="font-size:10px;font-weight:700;color:var(--scp-accent);text-transform:uppercase;letter-spacing:.04em">수정 ${pi+1}</span>`;
                     if (change.patches.length > 1) {
                         const delP = document.createElement('button');
                         delP.style.cssText = 'background:none;border:none;color:var(--scp-danger);cursor:pointer;font-size:11px;padding:0;font-family:var(--scp-font)';
-                        delP.textContent = '\u2715 Remove';
+                        delP.textContent = '구간 삭제';
                         delP.addEventListener('click', () => {
                             change.patches.splice(pi, 1);
                             rebuildEditPanel();
-                            const { valid } = validateReplaceChange(change); applyBtn.disabled = !valid;
+                            editPanel.dispatchEvent(new Event('input'));
                             refreshPreview();
                         });
                         pHdr.appendChild(delP);
@@ -1028,15 +1029,15 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
 
                     const searchTa = document.createElement('textarea');
                     searchTa.className = 'scp-lb-pe-textarea'; searchTa.rows = 2; searchTa.value = patch.search || '';
-                    searchTa.placeholder = 'first unique words || last unique words';
+                    searchTa.placeholder = '시작 문구 || 끝 문구';
                     searchTa.addEventListener('input', () => { editableChanges[ci].patches[pi].search = searchTa.value; });
-                    editPanel.appendChild(mkRow('Anchor', searchTa));
+                    editPanel.appendChild(mkRow('찾을 원문', searchTa));
 
                     const replaceTa = document.createElement('textarea');
                     replaceTa.className = 'scp-lb-pe-textarea'; replaceTa.rows = 3; replaceTa.value = patch.replace || '';
                     replaceTa.addEventListener('input', () => { change.patches[pi].replace = replaceTa.value; refreshPreview(); });
                     anchorHelp(editPanel, searchTa, sourceText);
-                        editPanel.appendChild(mkRow('Replace', replaceTa));
+                        editPanel.appendChild(mkRow('바꿀 내용', replaceTa));
 
                     if (pi < change.patches.length - 1) {
                         const sep = document.createElement('div');
@@ -1047,17 +1048,27 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
 
                 const addPatchBtn = document.createElement('button');
                 addPatchBtn.className = 'scp-action-btn'; addPatchBtn.style.marginTop = '8px';
-                addPatchBtn.innerHTML = `${I.plus}<span>Add Patch</span>`;
-                addPatchBtn.addEventListener('click', () => { change.patches.push({ search: '', replace: '' }); rebuildEditPanel(); });
+                addPatchBtn.innerHTML = `${I.plus}<span>수정 구간 추가</span>`;
+                addPatchBtn.addEventListener('click', () => { change.patches.push({ search: '', replace: '' }); rebuildEditPanel(); editPanel.dispatchEvent(new Event('input')); });
                 editPanel.appendChild(addPatchBtn);
             } else {
                 const valueTa = document.createElement('textarea');
                 valueTa.className = 'scp-lb-pe-textarea'; valueTa.rows = 5; valueTa.value = change.value || '';
                 valueTa.addEventListener('input', () => { change.value = valueTa.value; refreshPreview(); });
-                editPanel.appendChild(mkRow('Value', valueTa));
+                editPanel.appendChild(mkRow('새 내용', valueTa));
             }
         };
         rebuildEditPanel();
+        editPanel.addEventListener('input', () => {
+            if (c.action !== 'replace' || itemStates[ci] !== 'pending') return;
+            const check = validateReplaceChange(editableChanges[ci]);
+            let warning = meta.querySelector('.scp-ko-warning');
+            if (!warning) { warning=document.createElement('div'); warning.className='scp-ko-warning'; meta.append(warning); }
+            warning.textContent=check.reason || '';
+            item.style.borderLeftColor=check.valid?'':'var(--scp-danger)';
+            applyBtn.title=check.reason || '적용';
+            refreshPreview(); refreshJournalItems();
+        });
         item.appendChild(editPanel);
 
         editToggleBtn.addEventListener('click', e => {
@@ -1065,10 +1076,11 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             const isOpen = editPanel.style.display !== 'none';
             editPanel.style.display = isOpen ? 'none' : 'flex';
             previewEl.style.display = isOpen ? '' : 'none';
-            editToggleBtn.classList.toggle('active', !isOpen);
+            editToggleBtn.classList.toggle('active', !isOpen); editToggleBtn.textContent = isOpen ? '직접 수정' : '편집 접기';
             if (!isOpen) rebuildEditPanel();
         });
 
+        if (c.action === 'replace' && ['first_mes','alternate_greetings','description','personality','scenario','mes_example'].includes(c.field)) retryButton(item,char.name+' 캐릭터 카드의 '+getFieldLabel(c.field)+(c.index?' #'+c.index:''));
         list.appendChild(item);
         return item;
     });
@@ -1076,9 +1088,9 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
     const footer = document.createElement('div');
     footer.className = 'scp-lb-proposal-footer';
     const applyAllBtn = document.createElement('button');
-    applyAllBtn.className = 'scp-lb-proposal-apply'; applyAllBtn.textContent = 'Apply All';
+    applyAllBtn.className = 'scp-lb-proposal-apply'; applyAllBtn.textContent = '모두 적용';
     const rejectAllBtn = document.createElement('button');
-    rejectAllBtn.className = 'scp-lb-proposal-reject'; rejectAllBtn.textContent = 'Reject All';
+    rejectAllBtn.className = 'scp-lb-proposal-reject'; rejectAllBtn.textContent = '모두 거절';
 
     const selection = selectionFor(itemEls, i => itemStates[i] === 'pending', applyAllBtn, () => updateFooter());
     function updateFooter() {
@@ -1087,7 +1099,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         applyAllBtn.style.display = p > 0 ? '' : 'none';
         rejectAllBtn.style.display = p > 0 ? '' : 'none';
         const actionable = editableChanges.some((change, i) => selection.includes(i) && !isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && !getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)?.applyPending && !getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)?.persistence);
-        applyAllBtn.disabled = !actionable || applyAllBtn.textContent.includes('Applying');
+        applyAllBtn.disabled = !actionable || applyAllBtn.textContent.includes('적용 중');
         rejectAllBtn.disabled = !actionable;
     }
     updateFooter();
@@ -1095,7 +1107,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
     applyAllBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (editableChanges.some(change => getProposalItemVersion(change) !== change.sourceItemVersion) && !_syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource)) {
-            toastr.error('Edited character source could not be durably preserved; Apply All is blocked.', EXT_DISPLAY);
+            toastr.error('Edited character source could not be durably preserved; 모두 적용 is blocked.', EXT_DISPLAY);
             return;
         }
         const pendingIndices = [];
@@ -1113,7 +1125,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         }
         const pending = pendingIndices.map(i => structuredClone(editableChanges[i]));
         if (!pending.length) return;
-        applyAllBtn.disabled = true; applyAllBtn.textContent = 'Applying\u2026';
+        applyAllBtn.disabled = true; applyAllBtn.textContent = '적용 중\u2026';
         const prepared = [];
         const savedChanges = [];
         const current = captureChangeTargetGuard();
@@ -1149,7 +1161,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 toastr.success(`[CharEdit] ${accepted.length} change(s) applied to ${char.name}.`, EXT_DISPLAY);
             }
             _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
-            countBadge.textContent = `${getPending()} pending`; updateFooter();
+            countBadge.textContent = `${getPending()}건 대기`; updateFooter();
             checkAllResolved();
         } catch (e) {
             if (!currentCard()) return;
@@ -1157,9 +1169,9 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             const lateEditPersisted = _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
             if (!lateEditPersisted) toastr.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
             toastr.error(`Failed: ${e.message}`, EXT_DISPLAY);
-            applyAllBtn.disabled = false; applyAllBtn.textContent = 'Apply All';
+            applyAllBtn.disabled = false; applyAllBtn.textContent = '모두 적용';
         } finally {
-            applyAllBtn.textContent = 'Apply All';
+            applyAllBtn.textContent = '모두 적용';
             refreshJournalItems();
         }
     });
@@ -1181,7 +1193,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         }
         if (!currentCard()) return;
         if (rejected.length) logCharEditHistory(rejected, 'Rejected', msgId, char.name, journalSession);
-        countBadge.textContent = `${getPending()} pending`; updateFooter();
+        countBadge.textContent = `${getPending()}건 대기`; updateFooter();
         _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
         checkAllResolved();
     });
@@ -1197,16 +1209,17 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             const locked = isProposalSourceIdentityBlocked(journalSession, change) || !!entry?.readOnly || itemStates[i] !== 'pending' || !!live?.applyPending || !!live?.persistence || isChangeProposalOperationLive(live);
             item.classList.toggle('scp-lb-item-applied', itemStates[i] === 'applied');
             item.querySelectorAll('input, textarea').forEach(input => { input.disabled = locked; });
-            item.querySelectorAll('button').forEach(button => { button.disabled = locked || (button.className === 'scp-lb-proposal-item-apply' && change.action === 'replace' && !validateReplaceChange(change).valid); });
+            item.dataset.state = itemStates[i];
+            item.querySelectorAll('button').forEach(button => { if (button.classList.contains('scp-ko-retry')) { button.disabled = false; return; } button.disabled = locked || (button.className === 'scp-lb-proposal-item-apply' && change.action === 'replace' && !validateReplaceChange(change).valid); });
             const reason = change.sourceIdentityAmbiguous ? 'The edited proposal ID conflicts with imported history. The source is retained and actions are disabled.' : change.sourceIdentityBusy ? 'This exact source is part of an Apply already being saved. Wait for that attempt to finish.' : !isChangeProposalIdUnique(journalSession, change.proposalId) ? 'Duplicate proposal ID. This imported history is read-only; source retained.' : itemStates[i] === 'failed' ? entry?.reason : live?.persistence ? 'The journal outcome is unconfirmed. Inspect it before retrying.' : '';
-            if (reason) { let el = item.querySelector('.scp-journal-action-reason'); if (!el) { el = document.createElement('div'); el.className = 'scp-journal-action-reason'; item.appendChild(el); } el.textContent = reason; }
+            if (reason) { let el = item.querySelector('.scp-journal-action-reason'); if (!el) { el = document.createElement('div'); el.className = 'scp-journal-action-reason'; item.appendChild(el); } el.textContent = reviewReason(reason); }
         });
         updateFooter();
     }
 
     refreshJournalItems();
     footer.appendChild(applyAllBtn); footer.appendChild(rejectAllBtn);
-    card.appendChild(header); card.appendChild(list); card.appendChild(footer);
+    card.appendChild(header); card.appendChild(list); card.appendChild(footer); reviewGuide(card,header,true);
     return card;
 }
 

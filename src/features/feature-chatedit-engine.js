@@ -1,3 +1,4 @@
+import {editFormat} from '../ui/ui-ko-review.js';
 import { EXT_DISPLAY, CHAT_EDIT_FORMAT_BLOCK, DEFAULT_CHAT_EDIT_DIRECTIVE } from '../constants.js';
 import { getSettings, getCurrentSession, addMessage, captureChangeTargetGuard, getChatStorageIdentity, prepareChangeProposalEvent, expandReadOnlyPromptMacros } from '../session.js';
 import { applySearchReplaceToField, applyBulkReplacement, _repairJSON } from '../utils/util-text.js';
@@ -41,7 +42,7 @@ export function buildChatEditAIInstructions(settings, { previewState = null } = 
         ? expandReadOnlyPromptMacros(settings.chatEditPrompt, { settings, previewState })
         : DEFAULT_CHAT_EDIT_DIRECTIVE.trim();
     const base = rawChatEditPrompt
-        .replace('{{chat_edit_format}}', CHAT_EDIT_FORMAT_BLOCK)
+        .replace('{{chat_edit_format}}', editFormat(CHAT_EDIT_FORMAT_BLOCK))
         .replace('{{active_chat_ids}}', activeChatIds);
     const chatNameNote = `\nCurrent chat name: "${chatDisplayName}"`;
     return `<chat_messages_editing>\n${base}${chatNameNote}\n</chat_messages_editing>`;

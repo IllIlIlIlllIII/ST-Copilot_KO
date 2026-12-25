@@ -1,3 +1,4 @@
+import {editFormat} from '../ui/ui-ko-review.js';
 import { EXT_DISPLAY, CHAR_EDIT_FORMAT_BLOCK, CHAR_CREATE_FORMAT_BLOCK, DEFAULT_CHAR_EDIT_DIRECTIVE } from '../constants.js';
 import { getSettings, getCurrentSession, saveSettings, expandReadOnlyPromptMacros } from '../session.js';
 import { _dbgAdd } from '../utils/util-debug.js';
@@ -185,7 +186,7 @@ export function buildCharEditAIInstructions(settings, { previewState = null } = 
         : DEFAULT_CHAR_EDIT_DIRECTIVE.trim();
     const base = rawCharEditPrompt
         .replace('{{char_edit_fields}}', enabledFields)
-        .replace('{{char_edit_format}}', CHAR_EDIT_FORMAT_BLOCK)
+        .replace('{{char_edit_format}}', editFormat(CHAR_EDIT_FORMAT_BLOCK))
         .replace('{{char_create_format}}', CHAR_CREATE_FORMAT_BLOCK);
 
     return _ensureWrapped(`${base}${evolutiaDocs}`, 'character_management');
