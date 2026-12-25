@@ -1118,17 +1118,21 @@ const THEME_PRESETS = {
             border: '1px solid #00c77044', font: "'Consolas','Courier New',monospace",
         },
         native: {
-            label: 'Native ST',
-            bg: 'var(--SmartThemeBlurTrans, rgba(20,20,24,0.92))', blur: 'var(--smartThemeBlur, blur(12px))',
-            text: 'var(--SmartThemeBodyColorText, #e2e2e6)', textMuted: 'var(--SmartThemeBodyColorTextMuted, #72728a)',
-            accent: 'var(--smartThemeMenuColorText, #7c6dfa)', accentDim: 'var(--white30a, rgba(255,255,255,0.3))',
-            accentBg: 'var(--white10a, rgba(255,255,255,0.08))',
-            headerBg: 'var(--black30a, rgba(0,0,0,0.3))', toolbarBg: 'var(--black50a, rgba(0,0,0,0.25))',
-            msgUserBg: 'var(--black30a, rgba(0,0,0,0.18))', msgAiBg: 'rgba(255,255,255,0.025)',
-            inputBg: 'var(--black50a, rgba(0,0,0,0.3))', codeBg: 'var(--black50a, rgba(0,0,0,0.35))',
-            radius: '10px', danger: '#ff5c5c', success: '#4caf7d',
-            shadow: '0 24px 64px rgba(0,0,0,0.6), 0 4px 16px rgba(0,0,0,0.4)',
-            border: 'var(--smartThemeBorder, 1px solid rgba(255,255,255,0.09))', font: '',
+            label: '실리태번 연동 (불투명)',
+            bg: 'rgb(from var(--SmartThemeBlurTintColor, #171717) r g b / 1)', blur: 'none',
+            text: 'var(--SmartThemeBodyColor, #eee)', textMuted: 'color-mix(in srgb, var(--scp-text) 76%, var(--scp-bg))',
+            accent: 'color-mix(in srgb, var(--SmartThemeQuoteColor, #8e86ef) 60%, var(--scp-text))',
+            accentDim: 'color-mix(in srgb, var(--scp-accent) 44%, transparent)',
+            accentBg: 'color-mix(in srgb, var(--scp-accent) 15%, transparent)',
+            headerBg: 'color-mix(in srgb, var(--scp-accent) 10%, var(--scp-bg))',
+            toolbarBg: 'color-mix(in srgb, var(--scp-text) 5%, var(--scp-bg))',
+            msgUserBg: 'var(--SmartThemeUserMesBlurTintColor, var(--scp-accent-bg))',
+            msgAiBg: 'var(--SmartThemeBotMesBlurTintColor, transparent)',
+            inputBg: 'color-mix(in srgb, var(--scp-text) 7%, var(--scp-bg))',
+            codeBg: 'color-mix(in srgb, var(--scp-text) 9%, var(--scp-bg))',
+            radius: '14px', danger: '#dc5264', success: '#389864',
+            shadow: '0 6px 24px rgb(0 0 0 / 14%)',
+            border: '1px solid var(--SmartThemeBorderColor, var(--scp-accent-dim))', font: 'inherit',
         },
 
     };
@@ -24078,6 +24082,18 @@ function buildThemeEditor(containerOverride) {
             s2.customTheme = { ...THEME_PRESETS[name.replace('__preset__', '')] }; s2.activeThemeProfile = '';
         } else if (s2.savedThemes[name]) {
             s2.customTheme = { ...s2.savedThemes[name] }; s2.activeThemeProfile = name;
+        }
+        if (name === '__preset__native') {
+            s2.opacity = 100;
+            if (!state.ghostModeActive) document.getElementById('scp-window')?.style.setProperty('opacity','1');
+            for (const id of ['scp-opacity-slider','scp-sp-opacity-slider']) {
+                const input = document.getElementById(id);
+                if (input) input.value = '100';
+            }
+            for (const id of ['scp-opacity-val','scp-sp-opacity-val']) {
+                const label = document.getElementById(id);
+                if (label) label.textContent = '100%';
+            }
         }
         saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride);
     });

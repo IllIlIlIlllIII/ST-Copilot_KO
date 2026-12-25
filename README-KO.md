@@ -1,4 +1,6 @@
-# ST-Copilot_KO 3.1.0-ko.1
+# ST-Copilot_KO 3.1.0-ko.2
+
+설정 → 화면 테마 → 실리태번 연동 (불투명)을 선택하면 일반 창 불투명도가 100%로 설정됩니다. 고스트 모드는 별도로 동작합니다.
 
 Supker/ST-Copilot 9e91371에서 분기한 개인 테스트판입니다. 원작자 QQ-Corporation. 원본 안내와 라이선스는 README.md와 LICENSE에 있습니다.
 

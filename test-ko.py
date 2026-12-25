@@ -19,13 +19,17 @@ with sync_playwright() as pw:
  if(url.includes('/delete')){delete disk[JSON.parse(opt.body).path.split('/').pop()];return new Response('OK')}
  const id=url.split('/').pop();return id in disk?new Response(disk[id]):new Response('',{status:404})};
  }""")
- page.add_script_tag(type='module',content=code+'\nwindow.api={getActiveSession,initChatBucket,commitBucketChanges,createSession,runOrphanCleanup,getSessionRecoveryStatus,copyRecoverySession};')
+ page.add_script_tag(type='module',content=code+'\nwindow.api={buildThemeEditor,getActiveSession,initChatBucket,commitBucketChanges,createSession,runOrphanCleanup,getSessionRecoveryStatus,copyRecoverySession};')
  page.wait_for_function('!!window.api',timeout=2000)
  def test(s):
   result=page.evaluate('async()=>{'+s+'}')
   print(s[:35],result)
   if not result:print(page.evaluate("()=>[writes,ctx.chatMetadata,api.getSessionRecoveryStatus(),Object.keys(disk)]"))
   assert result
+ test("""document.body.insertAdjacentHTML('beforeend','<div id="scp-window" style="background:var(--scp-bg);opacity:.95"></div><div id="scp-theme-section"></div>');document.body.style.setProperty('--SmartThemeBlurTintColor','rgba(240,249,255,.4)');api.buildThemeEditor();return true""")
+ page.locator('#scp-theme-profile-select').select_option('__preset__native')
+ test("""const w=getComputedStyle(document.querySelector('#scp-window'));window.pixel=()=>{const c=document.createElement('canvas').getContext('2d');c.fillStyle=w.backgroundColor;c.fillRect(0,0,1,1);return c.getImageData(0,0,1,1).data.join(',')};return w.opacity==='1'&&pixel()==='240,249,255,255'""")
+ test("""document.body.style.setProperty('--SmartThemeBlurTintColor','rgba(30,20,10,.5)');return pixel()==='30,20,10,255'""")
  test("""await api.initChatBucket();api.createSession('하나',false,false);window.s=api.createSession('둘',false,false);s.overrides={systemPrompt:'test'};await api.commitBucketChanges(true);return writes===0""")
  test("""s.messages.push({id:'1',role:'user',content:'하이'});await api.commitBucketChanges(true);window.id=Object.keys(disk)[0];return writes===1&&ctx.chatMetadata.st_copilot.file_id===id""")
  test("""await api.commitBucketChanges(true);return writes===1""")

@@ -558,6 +558,18 @@ export function buildThemeEditor(containerOverride) {
         } else if (s2.savedThemes[name]) {
             s2.customTheme = { ...s2.savedThemes[name] }; s2.activeThemeProfile = name;
         }
+        if (name === '__preset__native') {
+            s2.opacity = 100;
+            if (!state.ghostModeActive) document.getElementById('scp-window')?.style.setProperty('opacity','1');
+            for (const id of ['scp-opacity-slider','scp-sp-opacity-slider']) {
+                const input = document.getElementById(id);
+                if (input) input.value = '100';
+            }
+            for (const id of ['scp-opacity-val','scp-sp-opacity-val']) {
+                const label = document.getElementById(id);
+                if (label) label.textContent = '100%';
+            }
+        }
         saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride);
     });
     profileRow.querySelector('#scp-theme-save').addEventListener('click', async () => {
