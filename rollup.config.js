@@ -1,3 +1,4 @@
+import ko from "./ko-build.mjs";
 import terser from '@rollup/plugin-terser';
 import { readFile } from 'node:fs/promises';
 
@@ -21,6 +22,7 @@ export default {
         '/scripts/extensions/regex/engine.js'
     ],
     plugins: [
+        ko,
         {
             name: 'embedded-artwork',
             async load(id) {

@@ -1,12 +1,12 @@
 {
-    "display_name": "Copilot (ST)",
+    "display_name": "Copilot",
     "loading_order": 60,
     "requires": [],
     "optional": [],
     "js": "index.js",
     "css": "style.css",
     "author": "QQ-Corporation",
-    "version": "3.1.0",
-    "homePage": "https://github.com/Supker/ST-Copilot",
-    "auto_update": true
+    "version": "3.1.0-ko.1",
+    "homePage": "https://github.com/IllIlIlIlllIII/ST-Copilot_KO",
+    "auto_update": false
 }

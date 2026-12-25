@@ -1,3 +1,9 @@
+# ST-Copilot_KO
+
+[한국어 설치 및 저장소 관리 안내](README-KO.md) · [원본 프로젝트](https://github.com/Supker/ST-Copilot)
+
+SillyTavern 확장 설치 주소는 `https://github.com/IllIlIlIlllIII/ST-Copilot_KO`입니다. 기존 ST-Copilot과 동시에 실행하지 마세요.
+
 # ST-Copilot
 ![Banner](Assets/Github/Banner.png)
 

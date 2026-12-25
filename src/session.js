@@ -709,7 +709,7 @@ async function _payloadFingerprint(payload) {
         return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     } catch (_) { return null; }
 }
-async function _trustedFile(payload) { return { kind: 'file', fingerprint: await _payloadFingerprint(payload) }; }
+async function _trustedFile(payload) { const fingerprint = await _payloadFingerprint(payload); return { kind: 'file', fingerprint, ...(!fingerprint && {koSnapshot:JSON.stringify(payload)}) }; }
 
 export function getSessionRecoveryStatus(fileId = _currentSessionFileId) {
     const candidate = _uncertainWrites.get(fileId);
@@ -913,7 +913,16 @@ export function isChatStorageBindingCurrent(binding) {
         current.charId === binding.charId && current.chatId === binding.chatId;
 }
 
-/** A bucket is worth a file on disk when it holds more than the initial empty session. */
+// Keep the upstream recovery predicate independent of initial file creation.
+export function koNeedsFile(bucket) {
+    return bucket?.sessions?.some(s => [s.messages, s.promptProposalEvents, s.changeJournal]
+        .some(items => Array.isArray(items) && items.length > 0)) ?? false;
+}
+export function koBusy(id) {
+    return id === _currentSessionFileId || [_saveQueue, _fileWrites, _uncertainWrites, _proposalWrites,
+        _ambiguousWrites, _reservations].some(map => map.has(id)) ||
+        [..._pendingLinkHolds.values()].some(item => item.fileId === id);
+}
 export function _bucketHasContent(bucket) {
     const sessions = bucket?.sessions;
     if (!Array.isArray(sessions)) return false;
@@ -1003,7 +1012,26 @@ function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _save
             return false;
         }
         const base = _trustedBases.get(fileId);
-        const success = await write(fileId, resolved);
+        const guarded = async () => {
+            if (write === _saveSessionFileOutcome && base) {
+                const remote = await readSessionFile(fileId, {expectedOwner:fileOwner,
+                    expectedChatId:resolved.chat_id_reference, requireExactIdentity:true});
+                if (base.kind === 'missing' && remote.kind !== 'missing') return false;
+                if (base.kind === 'file') {
+                    if (remote.kind !== 'file') return false;
+                    if (base.fingerprint ? await _payloadFingerprint(remote.payload) !== base.fingerprint :
+                        JSON.stringify(remote.payload) !== base.koSnapshot) return false;
+                    if (JSON.stringify(remote.payload.bucket) === JSON.stringify(resolved.bucket)) {
+                        Object.assign(resolved, remote.payload);
+                        return true;
+                    }
+                }
+                if (_closedFiles.has(fileId) || _uncertainWrites.has(fileId)) return false;
+            }
+            return write(fileId, resolved);
+        };
+        const success = globalThis.navigator?.locks?.request
+            ? await navigator.locks.request('st-copilot-ko:' + fileId, guarded) : await guarded();
         if (_closedFiles.has(fileId)) return false;
         if (success !== true && write === _saveSessionFileOutcome) {
             const latestBucket = bucketRef || _saveQueue.get(fileId)?.bucketRef || resolved.bucket;
@@ -1109,11 +1137,18 @@ export async function deleteSessionFile(file_id) {
     }
 }
 
-window.addEventListener('beforeunload', () => {
-    for (const [fileId, item] of _saveQueue.entries()) {
-        if (_closedFiles.has(fileId) || _fileWrites.has(fileId) || _proposalWrites.has(fileId) || _uncertainWrites.has(fileId)) continue;
-        clearTimeout(item.timer);
-        saveSessionFile(fileId, item.payload, true);
+function koFlush() {
+    for (const id of _saveQueue.keys()) {
+        if (!_closedFiles.has(id) && !_proposalWrites.has(id) && !_uncertainWrites.has(id))
+            void _flushSaveQueue(id).catch(e => console.error(EXT_DISPLAY, e));
+    }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) koFlush(); });
+window.addEventListener('beforeunload', event => {
+    if (_saveQueue.size || _fileWrites.size || _uncertainWrites.size) {
+        koFlush();
+        event.preventDefault();
+        event.returnValue = true;
     }
 });
 
@@ -2184,6 +2219,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
     };
     const autoForkPayload = async (sourceFileId, sourcePayload, source = null, reason = 'auto-fork') => {
         blockLoad(sourceFileId, 'copy', sourcePayload, source, false, reason);
+        if (reason === 'branch-auto-fork' || reason === 'v4-identity-mismatch') return null;
         if (getSessionRecoveryStatus()?.status === 'load-copy') {
             const result = await copyRecoverySession(sourceFileId);
             if (!result?.bodyInstalled && !superseded()) {
@@ -2963,7 +2999,7 @@ export async function commitBucketChanges(force = false) {
     const bucketRef = _inMemoryBucket;
     const snapshot = _snapshotBucket(_inMemoryBucket);
     // Lazy creation: never write a file for an untouched, empty bucket.
-    if (!_fileOnDisk && !_bucketHasContent(snapshot)) return;
+    if (!_fileOnDisk && !koNeedsFile(snapshot)) return;
     const reservation = _reservations.get(fileName);
     if (reservation) reservation.bucket = bucketRef;
 

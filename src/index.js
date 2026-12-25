@@ -24,7 +24,7 @@ export let ST_WorldInfo = null;
 export let ST_Utils = null;
 export let ST_Host = null;
 export let extVersion = '?';
-export let __extPath = 'third-party/ST-Copilot';
+export let __extPath = 'third-party/ST-Copilot_KO';
 
 const modulePath = new URL(import.meta.url).pathname.match(/\/scripts\/extensions\/(.+)\/[^\/]+\.js$/);
 if (modulePath) __extPath = decodeURI(modulePath[1]).replace(/\/src$/, '');

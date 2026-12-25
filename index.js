@@ -1424,11 +1424,11 @@ const QP_ICON_GROUPS = [
         { id: 'note', label: 'Note', shape: '<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/>' },
         { id: 'book', label: 'Book', shape: '<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/>' },
         { id: 'list', label: 'List', shape: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>' },
-        { id: 'forward', label: 'Continue', shape: '<path d="m5 6 6 6-6 6m8-12 6 6-6 6"/>' },
+        { id: 'forward', label: '계속', shape: '<path d="m5 6 6 6-6 6m8-12 6 6-6 6"/>' },
         { id: 'palette', label: 'Art palette', shape: '<path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9zM7 11h.01M10 7h.01M15 7h.01M18 11h.01"/>' },
     ] },
     { label: 'Analysis', icons: [
-        { id: 'search', label: 'Search', shape: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>' },
+        { id: 'search', label: '검색', shape: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>' },
         { id: 'idea', label: 'Light bulb', shape: '<path d="M9 18h6m-5 3h4M9 15v-1c-2-1-3-3-3-5a6 6 0 0 1 12 0c0 2-1 4-3 5v1z"/>' },
         { id: 'thought', label: 'Thought', shape: '<path d="M7 14a4 4 0 0 1-2-7 4 4 0 0 1 7-2 4 4 0 0 1 7 2 4 4 0 0 1-2 7H7Z"/><circle cx="8" cy="18" r="1"/><path d="M5 21h.01"/>' },
         { id: 'target', label: 'Target', shape: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>' },
@@ -1699,7 +1699,7 @@ function dbgDownload() {
     a.download = `st-copilot-debug-${Date.now()}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    toastr.success('Debug log downloaded.', EXT_DISPLAY);
+    toastr.success('디버그 로그를 저장했어요.', EXT_DISPLAY);
 }
 
 var utilDebug = /*#__PURE__*/Object.freeze({
@@ -3456,7 +3456,7 @@ async function _payloadFingerprint(payload) {
         return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     } catch (_) { return null; }
 }
-async function _trustedFile(payload) { return { kind: 'file', fingerprint: await _payloadFingerprint(payload) }; }
+async function _trustedFile(payload) { const fingerprint = await _payloadFingerprint(payload); return { kind: 'file', fingerprint, ...(!fingerprint && {koSnapshot:JSON.stringify(payload)}) }; }
 
 function getSessionRecoveryStatus(fileId = _currentSessionFileId) {
     const candidate = _uncertainWrites.get(fileId);
@@ -3660,7 +3660,16 @@ function isChatStorageBindingCurrent(binding) {
         current.charId === binding.charId && current.chatId === binding.chatId;
 }
 
-/** A bucket is worth a file on disk when it holds more than the initial empty session. */
+// Keep the upstream recovery predicate independent of initial file creation.
+function koNeedsFile(bucket) {
+    return bucket?.sessions?.some(s => [s.messages, s.promptProposalEvents, s.changeJournal]
+        .some(items => Array.isArray(items) && items.length > 0)) ?? false;
+}
+function koBusy(id) {
+    return id === _currentSessionFileId || [_saveQueue, _fileWrites, _uncertainWrites, _proposalWrites,
+        _ambiguousWrites, _reservations].some(map => map.has(id)) ||
+        [..._pendingLinkHolds.values()].some(item => item.fileId === id);
+}
 function _bucketHasContent(bucket) {
     const sessions = bucket?.sessions;
     if (!Array.isArray(sessions)) return false;
@@ -3746,18 +3755,37 @@ function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _save
                 bucket: bucketRef || reservation.bucket || resolved.bucket, chatId: resolved.chat_id_reference, owner: _copyPayload(fileOwner),
                 resolution: 'confirmed', status: 'unsaved', capacityBlocked: true });
             if (!_saveQueue.has(fileId)) _saveQueue.set(fileId, { timer: null, payload: resolved, bucketRef: bucketRef || reservation.bucket || resolved.bucket });
-            if (_currentSessionFileId === fileId) toastr.warning('Recovery storage is full. The current RAM draft is preserved; export it or retry after freeing an archived recovery slot.', EXT_DISPLAY, { timeOut: 15000 });
+            if (_currentSessionFileId === fileId) toastr.warning('복구 공간이 가득 찼어요. 현재 임시 초안을 내보내거나 보관된 복구 공간을 비운 뒤 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
             return false;
         }
         const base = _trustedBases.get(fileId);
-        const success = await write(fileId, resolved);
+        const guarded = async () => {
+            if (write === _saveSessionFileOutcome && base) {
+                const remote = await readSessionFile(fileId, {expectedOwner:fileOwner,
+                    expectedChatId:resolved.chat_id_reference, requireExactIdentity:true});
+                if (base.kind === 'missing' && remote.kind !== 'missing') return false;
+                if (base.kind === 'file') {
+                    if (remote.kind !== 'file') return false;
+                    if (base.fingerprint ? await _payloadFingerprint(remote.payload) !== base.fingerprint :
+                        JSON.stringify(remote.payload) !== base.koSnapshot) return false;
+                    if (JSON.stringify(remote.payload.bucket) === JSON.stringify(resolved.bucket)) {
+                        Object.assign(resolved, remote.payload);
+                        return true;
+                    }
+                }
+                if (_closedFiles.has(fileId) || _uncertainWrites.has(fileId)) return false;
+            }
+            return write(fileId, resolved);
+        };
+        const success = globalThis.navigator?.locks?.request
+            ? await navigator.locks.request('st-copilot-ko:' + fileId, guarded) : await guarded();
         if (_closedFiles.has(fileId)) return false;
         if (success !== true && write === _saveSessionFileOutcome) {
             const latestBucket = bucketRef || _saveQueue.get(fileId)?.bucketRef || resolved.bucket;
             _uncertainWrites.set(fileId, { candidate: resolved, base: base ? { ...base } : null,
                 bucket: latestBucket, chatId: resolved.chat_id_reference, owner: _copyPayload(_fileOwners.get(fileId)), resolution: 'confirmed', status: 'unsaved' });
             if (!_saveQueue.has(fileId)) _saveQueue.set(fileId, { timer: null, payload: resolved, bucketRef: latestBucket });
-            if (_currentSessionFileId === fileId) toastr.warning('Session changes are not saved. Retry or export them in Sessions → Session files. This RAM-only draft may be lost on reload or tab close.', EXT_DISPLAY, { timeOut: 15000 });
+            if (_currentSessionFileId === fileId) toastr.warning('세션 변경 사항을 저장하지 못했어요. 세션 → 세션 파일에서 재시도하거나 내보내세요. 새로고침하거나 탭을 닫으면 임시 내용이 사라질 수 있어요.', EXT_DISPLAY, { timeOut: 15000 });
         }
         let published = false;
         if (success === true) {
@@ -3856,11 +3884,18 @@ async function deleteSessionFile(file_id) {
     }
 }
 
-window.addEventListener('beforeunload', () => {
-    for (const [fileId, item] of _saveQueue.entries()) {
-        if (_closedFiles.has(fileId) || _fileWrites.has(fileId) || _proposalWrites.has(fileId) || _uncertainWrites.has(fileId)) continue;
-        clearTimeout(item.timer);
-        saveSessionFile(fileId, item.payload, true);
+function koFlush() {
+    for (const id of _saveQueue.keys()) {
+        if (!_closedFiles.has(id) && !_proposalWrites.has(id) && !_uncertainWrites.has(id))
+            void _flushSaveQueue(id).catch(e => console.error(EXT_DISPLAY, e));
+    }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) koFlush(); });
+window.addEventListener('beforeunload', event => {
+    if (_saveQueue.size || _fileWrites.size || _uncertainWrites.size) {
+        koFlush();
+        event.preventDefault();
+        event.returnValue = true;
     }
 });
 
@@ -4926,15 +4961,16 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
         if (notify || capacityDenied) toastr.warning(kind === 'ownerless'
             ? 'Session storage from an older or different Copilot build was found; ownership cannot be verified. Open Sessions → Session files and use Copy into this chat to open it here. The original is kept.'
             : kind === 'copy'
-                ? 'This branch still points to its parent session file. Open Sessions → Session files to retry copying it into this branch.'
-                : 'Session storage could not be loaded. The original file remains linked. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                ? '이 분기는 원본 세션에 연결되어 있어요. 세션 파일에서 복사를 다시 시도하세요.'
+                : '세션을 불러오지 못했어요. 원본 파일 연결은 유지돼요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
     };
     const autoForkPayload = async (sourceFileId, sourcePayload, source = null, reason = 'auto-fork') => {
         blockLoad(sourceFileId, 'copy', sourcePayload, source, false, reason);
+        if (reason === 'branch-auto-fork' || reason === 'v4-identity-mismatch') return null;
         if (getSessionRecoveryStatus()?.status === 'load-copy') {
             const result = await copyRecoverySession(sourceFileId);
             if (!result?.bodyInstalled && !superseded()) {
-                toastr.warning('Could not automatically copy sessions into this chat. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning('세션을 자동 복사하지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return result;
         }
@@ -5229,7 +5265,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
             blockLoad(ackedLink.sourceId, 'copy', copyFailure.draft || null, null, false);
             const restored = await copyRecoverySession(ackedLink.sourceId);
             if (!restored?.bodyInstalled && !superseded()) {
-                toastr.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning('원본 세션 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return restored;
         }
@@ -5377,7 +5413,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
         if (failure?.acked) {
             const restored = await copyRecoverySession(reservation.sourceId);
             if (!restored?.bodyInstalled && !superseded()) {
-                toastr.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning('원본 세션 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return restored;
         }
@@ -5436,7 +5472,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
             blockLoad(sourceId, 'copy', prior.draft || null, null, false);
             const restored = await copyRecoverySession(sourceId);
             if (!restored?.bodyInstalled && !superseded()) {
-                toastr.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning('원본 세션 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return restored;
         }
@@ -5465,7 +5501,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
             if (priorCopy.kind === 'copy' && priorCopy.acked) {
                 const restored = await copyRecoverySession(meta.file_id);
                 if (!restored?.bodyInstalled && !superseded()) {
-                    toastr.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                    toastr.warning('원본 세션 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
                 }
                 return restored;
             }
@@ -5554,7 +5590,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
                         migration.automaticSourceHash = hash;
                         const result = await copyRecoverySession(targetFileId);
                         if (!result?.bodyInstalled && !superseded()) {
-                            toastr.warning('Could not finish upgrading session storage. Open Sessions → Session files to retry. Your original file is preserved.', EXT_DISPLAY);
+                            toastr.warning('저장 형식을 변환하지 못했어요. 원본은 보존돼요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY);
                         }
                     }
                     return;
@@ -5710,7 +5746,7 @@ async function commitBucketChanges(force = false) {
     const bucketRef = _inMemoryBucket;
     const snapshot = _snapshotBucket(_inMemoryBucket);
     // Lazy creation: never write a file for an untouched, empty bucket.
-    if (!_fileOnDisk && !_bucketHasContent(snapshot)) return;
+    if (!_fileOnDisk && !koNeedsFile(snapshot)) return;
     const reservation = _reservations.get(fileName);
     if (reservation) reservation.bucket = bucketRef;
 
@@ -6491,7 +6527,7 @@ function branchSessionAtMessage(source, messageId) {
         for (const call of message.toolCalls || []) {call.historical = true;if(call.status==='running'){call.status='warning';call.result??='Historical call; no operation was resumed in this branch.';}}
     }
     const branch = createSession(`${source.name || 'Session'} — branch`, false, false);
-    if (!branch) throw new Error('Session storage is not ready.');
+    if (!branch) throw new Error('세션 저장소가 준비되지 않았어요.');
     Object.assign(branch, { messages, overrides: structuredClone(source.overrides || {}),
         pickedChatIndices: structuredClone(source.pickedChatIndices || []), tags: [...(source.tags || [])],
         branchedFrom: { sessionId: source.id, name: source.name, messageId, timestamp: Date.now() } });
@@ -6798,7 +6834,7 @@ function exportCurrentSession() {
         a.download = `st-copilot-session-${safeName}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        toastr.success('Session exported.', EXT_DISPLAY);
+        toastr.success('세션을 내보냈어요.', EXT_DISPLAY);
     } catch (e) {
         toastr.error(`Export failed: ${e.message}`, EXT_DISPLAY);
     }
@@ -6821,7 +6857,7 @@ function importSession(onSuccessCallback) {
                 return ids.some(id => typeof id !== 'string' || !id.trim()) || new Set(ids).size !== ids.length;
             });
             if (!data.session || hasTransientRows || invalidAttachmentIds || !_validBucket({ activeSessionId: data.session.id, sessions: [data.session] })) {
-                toastr.error('Invalid session file.', EXT_DISPLAY); return;
+                toastr.error('올바른 세션 파일이 아니에요.', EXT_DISPLAY); return;
             }
             const ok = await showCustomDialog({
                 type: 'confirm',
@@ -6847,7 +6883,7 @@ function importSession(onSuccessCallback) {
                     entry.reason = 'Imported character undo data is unsupported. No character write is allowed.';
                 }
             }
-            if (!_validBucket({ ...bucket, activeSessionId: imported.id, sessions: [...bucket.sessions, imported] })) { toastr.error('Invalid session file.', EXT_DISPLAY); return; }
+            if (!_validBucket({ ...bucket, activeSessionId: imported.id, sessions: [...bucket.sessions, imported] })) { toastr.error('올바른 세션 파일이 아니에요.', EXT_DISPLAY); return; }
             bucket.sessions.push(imported);
             _knownSessions.add(imported);
             bucket.activeSessionId = imported.id;
@@ -7006,6 +7042,8 @@ var session = /*#__PURE__*/Object.freeze({
     isValidCharacterUndoData: isValidCharacterUndoData,
     isValidNativePromptUndoData: isValidNativePromptUndoData,
     isValidPromptUndoEvent: isValidPromptUndoEvent,
+    koBusy: koBusy,
+    koNeedsFile: koNeedsFile,
     loadSessionFile: loadSessionFile,
     openUncertainServerSession: openUncertainServerSession,
     persistChangeJournal: persistChangeJournal,
@@ -7854,7 +7892,7 @@ function lorebookSettingsControls(base, change, { proposal = false } = {}) {
             if (nChars) parts.push(`${nChars} char${nChars === 1 ? '' : 's'}`);
             if (nTags) parts.push(`${nTags} tag${nTags === 1 ? '' : 's'}`);
             if (!total && !cfState.isExclude) {
-                badge.textContent = 'None';
+                badge.textContent = '없음';
                 badge.classList.remove('is-active', 'is-exclude');
             } else {
                 badge.textContent = `${cfState.isExclude ? 'Exclude' : 'Include'}: ${parts.join(', ') || 'none selected'}`;
@@ -8157,7 +8195,7 @@ function getEmbeddedCharBook() {
 }
 
 async function saveWorldInfoBook(name, data) {
-    if (data._embedded) { toastr.warning('Cannot save embedded character books directly.', EXT_DISPLAY); return; }
+    if (data._embedded) { toastr.warning('캐릭터 내장 로어북을 직접 저장할 수 없어요.', EXT_DISPLAY); return; }
     const ctx = SillyTavern.getContext();
     const payload = { ...data };
     delete payload._ts;
@@ -10272,8 +10310,8 @@ function renderMemoryList() {
                 <button class="scp-memory-item-toggle" title="${mem.disabled ? 'Enable Memory' : 'Disable Memory'}">
                     <i class="fa-solid ${mem.disabled ? 'fa-toggle-off' : 'fa-toggle-on'}"></i>
                 </button>
-                <button class="scp-memory-item-edit" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                <button class="scp-memory-item-del" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                <button class="scp-memory-item-edit" title="편집"><i class="fa-solid fa-pen"></i></button>
+                <button class="scp-memory-item-del" title="삭제"><i class="fa-solid fa-trash"></i></button>
             </div>
         `;
         const valEl = document.createElement('div');
@@ -10421,7 +10459,7 @@ ${scopeHtml}
 <div class="scp-memory-binding-hint"></div>
 <div class="scp-memory-editor-error" role="alert"></div>
 <div class="scp-dialog-btns">
-<button class="scp-dialog-btn scp-dialog-cancel">Cancel</button>
+<button class="scp-dialog-btn scp-dialog-cancel">취소</button>
 <button class="scp-dialog-btn scp-dialog-ok">${isNew ? 'Add' : 'Save'}</button>
 </div></div>`;
         document.body.appendChild(overlay);
@@ -10536,7 +10574,7 @@ function setupMemorySettingsUI() {
             saveSettings();
             const el = document.getElementById('scp-sp-memory-prompt'); if (el) el.value = DEFAULT_MEMORY_PROMPT;
             const stEl = document.getElementById('scp-memory-prompt'); if (stEl) stEl.value = DEFAULT_MEMORY_PROMPT;
-            toastr.success('Prompt reset.', EXT_DISPLAY);
+            toastr.success('프롬프트를 초기화했어요.', EXT_DISPLAY);
         });
     }
 
@@ -10555,12 +10593,12 @@ function setupMemorySettingsUI() {
         clearBtn.parentNode.replaceChild(newClearBtn, clearBtn);
         newClearBtn.addEventListener('click', async () => {
             const count = Object.keys(getMemories()).length;
-            if (!count) { toastr.info('No memories to clear.', EXT_DISPLAY); return; }
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Clear All Memories', message: `Delete all ${count} stored memories? This cannot be undone.`, delayConfirm: 2 });
+            if (!count) { toastr.info('삭제할 기억이 없어요.', EXT_DISPLAY); return; }
+            const ok = await showCustomDialog({ type: 'confirm', title: '모든 기억 삭제', message: `Delete all ${count} stored memories? This cannot be undone.`, delayConfirm: 2 });
             if (!ok) return;
             clearAllMemories();
             renderMemoryList();
-            toastr.success('All memories cleared.', EXT_DISPLAY);
+            toastr.success('모든 기억을 삭제했어요.', EXT_DISPLAY);
         });
     }
 
@@ -11067,7 +11105,7 @@ function createJournalSettingsPanel() {
     saveBtn.type = 'button';
     saveBtn.className = 'scp-action-btn';
     saveBtn.dataset.journalField = 'save';
-    saveBtn.textContent = 'Save settings';
+    saveBtn.textContent = '설정 저장';
 
     grid.append(daysLabel, sizeLabel, undoLabel, saveBtn);
 
@@ -11087,7 +11125,7 @@ function createJournalSettingsPanel() {
     policy.className = 'scp-journal-policy';
     policy.dataset.journalField = 'policy';
     policy.setAttribute('role', 'status');
-    policy.textContent = 'Limits apply to completed snapshots across sessions on save. Older snapshots lose Diff and Undo. Pending edits stay intact.';
+    policy.textContent = '저장 시 모든 세션의 완료된 기록에 제한을 적용합니다. 오래된 기록은 비교와 실행 취소가 불가능하며 대기 중인 편집은 유지됩니다.';
 
     details.append(summary, headerRow, grid, policy);
     return details;
@@ -11487,7 +11525,7 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
     settingsToggle.type = 'button';
     settingsToggle.className = 'scp-action-btn scp-journal-settings-toggle';
     settingsToggle.setAttribute('aria-expanded', 'false');
-    settingsToggle.innerHTML = '<i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span>';
+    settingsToggle.innerHTML = '<i class="fa-solid fa-gear" aria-hidden="true"></i><span>설정</span>';
     const syncSettingsToggle = () => settingsToggle.setAttribute('aria-expanded', String(Boolean(prefsPanel.open)));
     settingsToggle.addEventListener('click', () => {
         prefsPanel.open = !prefsPanel.open;
@@ -12178,8 +12216,8 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
                 if (current?.isTemporary) {
                     const ok = await showCustomDialog({
                         type: 'confirm',
-                        title: 'Delete Temporary Session?',
-                        message: 'Your current session is temporary. Creating a new one will permanently delete it. Continue?',
+                        title: '임시 세션을 삭제할까요?',
+                        message: '새 세션을 만들면 현재 임시 세션이 영구 삭제됩니다. 계속할까요?',
                     });
                     if (!ok || !valid()) return;
                 }
@@ -12355,7 +12393,7 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
         const renameBtn = action('Rename', async () => {
             const name = await showCustomDialog({
                 type: 'prompt',
-                title: 'Rename session',
+                title: '세션 이름 변경',
                 message: 'Session name:',
                 defaultValue: session.name,
             });
@@ -12547,7 +12585,7 @@ function commands() {
     return [
         [
             'open',
-            'Copilot: Open Window',
+            'Copilot 창 열기',
             'open показать открыть',
             async () => {
                 (await Promise.resolve().then(function () { return uiWindow; })).showWindow();
@@ -12555,7 +12593,7 @@ function commands() {
         ],
         [
             'close',
-            'Copilot: Close Window',
+            'Copilot 창 닫기',
             'hide закрыть',
             async () => {
                 (await Promise.resolve().then(function () { return uiWindow; })).hideWindow();
@@ -12563,7 +12601,7 @@ function commands() {
         ],
         [
             'toggle',
-            'Copilot: Toggle Window',
+            'Copilot 창 전환',
             'window окно',
             async () => {
                 (await Promise.resolve().then(function () { return uiWindow; })).toggleVisibility();
@@ -12572,7 +12610,7 @@ function commands() {
         ],
         [
             'input',
-            'Copilot: Focus Input',
+            '입력창으로 이동',
             'write message ввод сообщение',
             async () => {
                 (await Promise.resolve().then(function () { return uiWindow; })).showWindow();
@@ -12582,7 +12620,7 @@ function commands() {
         ['settings', 'Copilot: Open Settings', 'preferences настройки', () => openSettings()],
         [
             'session-new',
-            'Session: Create New Session',
+            '새 세션 만들기',
             'new создать сессию',
             async () => {
                 (await Promise.resolve().then(function () { return uiWindow; })).showWindow();
@@ -12591,13 +12629,13 @@ function commands() {
         ],
         [
             'sessions',
-            'Session: Switch / Search Sessions',
+            '세션 전환 및 검색',
             'session switch поиск сессии',
             () => openSessionOrganizer(),
         ],
         [
             'session-pinned',
-            'Session: Open Pinned Sessions',
+            '고정 세션 열기',
             'favorite избранное',
             () => openSessionOrganizer({ pinnedOnly: true }),
         ],
@@ -12613,13 +12651,13 @@ function commands() {
         ],
         [
             'session-tags',
-            'Session: Manage Tags',
+            '세션 태그 관리',
             'tags теги группировка',
             () => openSessionOrganizer({ tagsOnly: true }),
         ],
         [
             'session-rename',
-            'Session: Rename Current Session',
+            '현재 세션 이름 변경',
             'rename переименовать',
             () => openSessionOrganizer(),
         ],
@@ -12716,7 +12754,7 @@ function commands() {
         ],
         [
             'model',
-            'AI: Switch Model / Connection',
+            'AI 모델 및 연결 전환',
             'model api profile модель профиль',
             () => openSettings('global'),
         ],
@@ -12926,7 +12964,7 @@ function openCommandPalette(initial = '') {
     view.overlay.classList.add('scp-palette');
     const box = input(initial);
     box.classList.add('scp-palette-input');
-    box.placeholder = 'Search anything, or > @ # $ !';
+    box.placeholder = '전체 검색 또는 > @ # $ !';
     box.setAttribute('role', 'combobox');
     box.setAttribute('aria-expanded', 'true');
     box.setAttribute('aria-controls', 'scp-palette-results');
@@ -16894,7 +16932,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
             ? { label: 'Overwrite', icon: 'reset' }
             : change.replacements?.length
                 ? { label: `Replace${change.replacements.length > 1 ? ` (${change.replacements.length})` : ''}`, icon: 'edit' }
-                : { label: 'Edit', icon: 'edit' };
+                : { label: '편집', icon: 'edit' };
         populateProposalItemMeta(itemMeta, {
             title: entry?.target || change.id,
             action: actionMeta.label,
@@ -16914,7 +16952,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
         pendingIds.push(entry.id); pendingCards.push(card);
         const apply = document.createElement('button'), reject = document.createElement('button');
         apply.type = reject.type = 'button'; apply.className = 'menu_button scp-lb-proposal-item-manual scp-lb-proposal-item-apply'; reject.className = 'scp-lb-proposal-item-reject';
-        apply.textContent = 'Apply'; apply.title = 'Apply and keep a local snapshot for Undo.'; reject.textContent = '✕'; reject.title = 'Reject this change'; reject.setAttribute('aria-label', 'Reject this change');
+        apply.textContent = '적용'; apply.title = 'Apply and keep a local snapshot for Undo.'; reject.textContent = '✕'; reject.title = 'Reject this change'; reject.setAttribute('aria-label', 'Reject this change');
 
         const canUse = () => sourceCurrent() && card.isConnected && entry.status === 'pending' && !entry.persistence;
         const refresh = () => {
@@ -16938,7 +16976,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
             field.value = row.undo.after; field.setAttribute('aria-label', 'Edit proposed prompt text');
             const save = document.createElement('button'), cancel = document.createElement('button');
             save.type = cancel.type = 'button'; save.className = cancel.className = 'scp-action-btn';
-            save.textContent = 'Save proposal'; cancel.textContent = 'Cancel';
+            save.textContent = 'Save proposal'; cancel.textContent = '취소';
             cancel.addEventListener('click', () => { panel.remove(); apply.disabled = !!row.anchorError; });
             const draft = structuredClone(change);
             const status = el('div', '', 'scp-sp-hint');
@@ -17063,7 +17101,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
             const runBatch = async () => {
                 if (nativeBatchSessions.has(session)) return;
                 if (body.querySelector('.scp-native-prompt-editor')) {
-                    toastr.warning('Save or cancel the open prompt edit first.');
+                    toastr.warning('열린 프롬프트 편집을 저장하거나 취소하세요.');
                     return;
                 }
                 nativeBatchSessions.add(session);
@@ -17143,7 +17181,7 @@ const _STAT_N = 8;
 const _STAT_META = [
     { key:'msg',   label:'Messages',    color:'#7c6dfa', icon:'fa-message' },
     { key:'regen', label:'Regens',      color:'#4caf7d', icon:'fa-rotate-right' },
-    { key:'sess',  label:'Sessions',    color:'#ffb432', icon:'fa-list' },
+    { key:'sess',  label:'세션 목록',    color:'#ffb432', icon:'fa-list' },
     { key:'tokIn', label:'Tokens In',   color:'#5bc0eb', icon:'fa-arrow-right-to-bracket' },
     { key:'tokOut',label:'Tokens Out',  color:'#f06292', icon:'fa-arrow-right-from-bracket' },
     { key:'qp',    label:'QPrompts',    color:'#ff8a65', icon:'fa-bolt' },
@@ -17330,7 +17368,7 @@ function renderStatsPane(container) {
 
     const danger = document.createElement('div');
     danger.className = 'scp-sp-group scp-stats-danger';
-    danger.innerHTML = `<div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone</div>`;
+    danger.innerHTML = `<div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> 주의가 필요한 작업</div>`;
     const resetBtn = document.createElement('button');
     resetBtn.className = 'scp-action-btn scp-sp-danger-btn';
     resetBtn.innerHTML = '<i class="fa-solid fa-trash"></i><span>Reset Statistics</span>';
@@ -17340,7 +17378,7 @@ function renderStatsPane(container) {
         getSettings().stats = { g:{}, c:{}, ch:{} };
         saveSettings();
         renderStatsPane(container);
-        toastr.success('Statistics cleared.', EXT_DISPLAY);
+        toastr.success('통계를 초기화했어요.', EXT_DISPLAY);
     });
     danger.appendChild(resetBtn);
     container.appendChild(danger);
@@ -17825,7 +17863,7 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
             continue;
         }
         if (data._embedded) {
-            toastr.warning('Cannot save embedded character books directly.', EXT_DISPLAY);
+            toastr.warning('캐릭터 내장 로어북을 직접 저장할 수 없어요.', EXT_DISPLAY);
             continue;
         }
 
@@ -18130,7 +18168,7 @@ async function dispatchManualLorebookApply(session, source, changes, previewTarg
                 newOwner: creating ? preview.avatar : null });
             const plan = books.get(bookName);
             if (plan.newOwner !== (creating ? preview.avatar : null)) {
-                toastr.warning('Choose the same character for all entries in the new lorebook.', EXT_DISPLAY);
+                toastr.warning('새 로어북의 모든 항목에 같은 캐릭터를 선택하세요.', EXT_DISPLAY);
                 return result;
             }
             // Clone for each proposal so malformed data cannot leave a partial edit in the book plan.
@@ -18449,8 +18487,8 @@ function renderProposalCard(changes, msgEl) {
     const initialItemVersions = editableChanges.map(change => getProposalItemVersion(change));
     const initialItemStates = itemStates.slice();
     const actionLabels = {
-        add: { label: 'Add', icon: 'plus' },
-        edit: { label: 'Edit', icon: 'edit' },
+        add: { label: '추가', icon: 'plus' },
+        edit: { label: '편집', icon: 'edit' },
         patch: { label: 'Patch', icon: 'edit' },
         prepend: { label: 'Prepend', icon: 'arrowUp' },
         append: { label: 'Append', icon: 'arrowDown' },
@@ -18581,7 +18619,7 @@ function renderProposalCard(changes, msgEl) {
         const selected = candidates.filter(manualEligible);
         if (!selected.length) return;
         if (selected.some(change => previewTargets.get(change)?.newBook && !previewTargets.get(change).avatar)) {
-            toastr.warning('Choose the character for the new lorebook first.', EXT_DISPLAY);
+            toastr.warning('새 로어북에 사용할 캐릭터부터 선택하세요.', EXT_DISPLAY);
             return;
         }
         const submitted = selected.map(createSubmittedLBChange);
@@ -18598,7 +18636,7 @@ function renderProposalCard(changes, msgEl) {
             refreshJournalItems();
             const result = await pending;
             if (!currentCard() || !result) return;
-            if (result.requests && !result.error) toastr.success('Lorebook updated. Undo is available in Change Journal.', EXT_DISPLAY);
+            if (result.requests && !result.error) toastr.success('로어북을 수정했어요. 변경 이력에서 실행 취소할 수 있어요.', EXT_DISPLAY);
             if (result.error) toastr.warning('A SillyTavern save request reported an error. Check the lorebook before making another change.', EXT_DISPLAY);
             if (result.interrupted) {
                 const detail = result.interruptReason ? ` ${result.interruptReason}` : '';
@@ -18878,7 +18916,7 @@ function renderProposalCard(changes, msgEl) {
                 const change = editableChanges[ci];
                 const host = getManualLorebookHost();
                 const { origEntry } = host ? await resolveLBChangeTarget(change, false, { loadBook: host.load }) : {};
-                if (!origEntry) { toastr.warning('Could not find original entry to compare against.', EXT_DISPLAY); return; }
+                if (!origEntry) { toastr.warning('비교할 원본 항목을 찾지 못했어요.', EXT_DISPLAY); return; }
                 openDiffModal(change, origEntry);
             });
             itemBtns.appendChild(diffBtn);
@@ -18919,7 +18957,7 @@ function renderProposalCard(changes, msgEl) {
         const manualItemBtn = document.createElement('button');
         manualItemBtn.type = 'button';
         manualItemBtn.className = 'menu_button scp-lb-proposal-item-manual scp-lb-proposal-item-apply';
-        manualItemBtn.textContent = 'Apply';
+        manualItemBtn.textContent = '적용';
         manualItemBtn.title = 'Apply and keep a local snapshot for Undo.';
         manualItemBtn.addEventListener('click', e => {
             e.stopPropagation();
@@ -19205,7 +19243,7 @@ async function refreshLorebookList() {
     }
 
     if (!listEl.children.length) {
-        listEl.innerHTML = '<div class="scp-lb-loading">Loading…</div>';
+        listEl.innerHTML = '<div class="scp-lb-loading">불러오는 중…</div>';
     }
 
     await Promise.all(activeNamesArray.map(name => fetchWorldInfoBook(name).catch(() => null)));
@@ -19260,12 +19298,12 @@ async function refreshLorebookList() {
     const getSourceInfo = (name) => {
         if (name === EMBEDDED_BOOK_KEY) return { cls: 'scp-lb-src-character', label: 'C', title: 'Embedded Character Lorebook' };
 
-        if (name === chatBook) return { cls: 'scp-lb-src-chat', label: 'Ch', title: 'Chat Lorebook' };
+        if (name === chatBook) return { cls: 'scp-lb-src-chat', label: '채팅', title: '채팅 로어북' };
         if (name === personaBook) return { cls: 'scp-lb-src-persona', label: 'P', title: 'Persona Lorebook' };
         if (charBooks.has(name)) return { cls: 'scp-lb-src-character', label: 'C', title: 'Character Lorebook (Primary or Additional)' };
-        if (globalBooks.includes(name)) return { cls: 'scp-lb-src-global', label: 'G', title: 'Global Lorebook' };
+        if (globalBooks.includes(name)) return { cls: 'scp-lb-src-global', label: 'G', title: '전역 로어북' };
 
-        return { cls: 'scp-lb-src-global', label: 'G', title: 'Global Lorebook' };
+        return { cls: 'scp-lb-src-global', label: 'G', title: '전역 로어북' };
     };
 
     const frag = document.createDocumentFragment();
@@ -19456,7 +19494,7 @@ function showEntryDetail(entry, bookName) {
         };
         updateStatus();
         lbStatus.onclick = async () => {
-            try{const next=await saveManualLorebookEntry(bookName,entry.uid,{disable:!entry.disable},state.lbOpenedEntrySnapshot);Object.assign(entry,next);state.lbOpenedEntrySnapshot=structuredClone(next);updateStatus();toastr.success('Status updated',EXT_DISPLAY);renderEntryList(bookName,state.lbSearchQuery);}catch(error){toastr.warning(error.message,EXT_DISPLAY);}
+            try{const next=await saveManualLorebookEntry(bookName,entry.uid,{disable:!entry.disable},state.lbOpenedEntrySnapshot);Object.assign(entry,next);state.lbOpenedEntrySnapshot=structuredClone(next);updateStatus();toastr.success('상태를 변경했어요.',EXT_DISPLAY);renderEntryList(bookName,state.lbSearchQuery);}catch(error){toastr.warning(error.message,EXT_DISPLAY);}
         };
     }
 
@@ -19487,7 +19525,7 @@ async function saveManualLorebookEntry(bookName,uid,patch,expected,settingsPatch
 
 async function saveEntryDetail() {
     if (!state.lbEntryDetailEntry || !state.lbEntryDetailBook) return;
-    if (state.lbEntryDetailBook === EMBEDDED_BOOK_KEY) { toastr.warning('Cannot save embedded character book entries.', EXT_DISPLAY); return; }
+    if (state.lbEntryDetailBook === EMBEDDED_BOOK_KEY) { toastr.warning('캐릭터 내장 로어북 항목을 저장할 수 없어요.', EXT_DISPLAY); return; }
     const target=state.lbEntryDetailEntry,bookName=state.lbEntryDetailBook,current=captureChangeTargetGuard();
     const patch={comment:document.getElementById('scp-lb-detail-name')?.value||'',key:(document.getElementById('scp-lb-detail-triggers')?.value||'').split(',').map(t=>t.trim()).filter(Boolean),content:document.getElementById('scp-lb-detail-content')?.value||''};
     const settingsPatch=structuredClone(state.lbEntrySettingsPatch||{});
@@ -19496,7 +19534,7 @@ async function saveEntryDetail() {
     Object.assign(target, entry);
     state.lbOpenedEntrySnapshot=structuredClone(entry);
 
-    toastr.success('Entry saved', EXT_DISPLAY);
+    toastr.success('항목을 저장했어요.', EXT_DISPLAY);
     document.getElementById('scp-lb-detail-title').textContent = entry.comment || `Entry #${entry.uid}`;
     renderEntryList(state.lbEntryDetailBook, state.lbSearchQuery);
     updateMsgCount(getCurrentSession());
@@ -19511,7 +19549,7 @@ async function deleteEntryDetail() {
     await saveManualLorebookEntry(bookName,target.uid,null,before);
     if(!current()||state.lbEntryDetailEntry!==target||state.lbEntryDetailBook!==bookName)return;
 
-    toastr.success('Entry deleted', EXT_DISPLAY);
+    toastr.success('항목을 삭제했어요.', EXT_DISPLAY);
     document.getElementById('scp-lb-entry-detail').style.display = 'none';
     document.getElementById('scp-lb-entries').style.display = '';
     renderEntryList(state.lbEntryDetailBook, state.lbSearchQuery);
@@ -19519,10 +19557,10 @@ async function deleteEntryDetail() {
 }
 
 async function addNewEntry() {
-    if (!state.lbActiveBook) { toastr.warning('Select a lorebook first', EXT_DISPLAY); return; }
-    if (state.lbActiveBook === EMBEDDED_BOOK_KEY) { toastr.warning('Cannot add entries to embedded character books.', EXT_DISPLAY); return; }
+    if (!state.lbActiveBook) { toastr.warning('로어북을 먼저 선택하세요.', EXT_DISPLAY); return; }
+    if (state.lbActiveBook === EMBEDDED_BOOK_KEY) { toastr.warning('캐릭터 내장 로어북에는 항목을 추가할 수 없어요.', EXT_DISPLAY); return; }
     const bookName=state.lbActiveBook,current=captureChangeTargetGuard();
-    const name = await showCustomDialog({ type: 'prompt', title: 'New Entry', message: 'Entry name:', placeholder: 'New Entry' });
+    const name = await showCustomDialog({ type: 'prompt', title: '새 항목', message: '항목 이름', placeholder: '새 항목' });
     if (name === null) return;
     if(!current()||state.lbActiveBook!==bookName)return;
     const data = await fetchWorldInfoBook(bookName,{fresh:true});
@@ -19537,7 +19575,7 @@ async function addNewEntry() {
 
     await saveManualLorebookEntry(bookName,newUid,newEntry,null);
     if(!current()||state.lbActiveBook!==bookName)return;
-    toastr.success('Entry created', EXT_DISPLAY);
+    toastr.success('항목을 만들었어요.', EXT_DISPLAY);
     await renderEntryList(state.lbActiveBook, state.lbSearchQuery);
     showEntryDetail(newEntry, state.lbActiveBook);
     updateMsgCount(getCurrentSession());
@@ -20133,12 +20171,12 @@ function renderCharCreationCard(creationData, msgEl) {
 
     const FIELDS = [
         { key: 'name',        label: 'Name',            multiline: false },
-        { key: 'tags',        label: 'Tags',             multiline: false, hint: 'comma-separated' },
-        { key: 'description', label: 'Description',      multiline: true, rows: 4 },
-        { key: 'personality', label: 'Personality',      multiline: true, rows: 3 },
-        { key: 'scenario',    label: 'Scenario',         multiline: true, rows: 3 },
-        { key: 'first_mes',   label: 'First Message',    multiline: true, rows: 3 },
-        { key: 'mes_example', label: 'Example Dialogue', multiline: true, rows: 3 },
+        { key: 'tags',        label: '태그',             multiline: false, hint: 'comma-separated' },
+        { key: 'description', label: '설명',      multiline: true, rows: 4 },
+        { key: 'personality', label: '성격',      multiline: true, rows: 3 },
+        { key: 'scenario',    label: '시나리오',         multiline: true, rows: 3 },
+        { key: 'first_mes',   label: '첫 메시지',    multiline: true, rows: 3 },
+        { key: 'mes_example', label: '대화 예시', multiline: true, rows: 3 },
     ];
 
     const card = document.createElement('div');
@@ -20220,12 +20258,12 @@ function renderCharCreationCard(creationData, msgEl) {
 
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'scp-lb-proposal-reject';
-    cancelBtn.textContent = 'Cancel';
+    cancelBtn.textContent = '취소';
 
     createBtn.addEventListener('click', async () => {
         if (!currentCard() || createBtn.disabled) return;
         if (!editableData.name?.trim()) {
-            toastr.warning('Character name is required.', EXT_DISPLAY);
+            toastr.warning('캐릭터 이름을 입력하세요.', EXT_DISPLAY);
             inputs.name.focus();
             return;
         }
@@ -20531,7 +20569,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         const meta = document.createElement('div');
         meta.className = 'scp-lb-proposal-item-meta';
         const patchCount = c.patches?.length > 1 ? ` (${c.patches.length})` : '';
-        const actionMeta = c.action === 'append' ? { label: 'Add', icon: 'plus' }
+        const actionMeta = c.action === 'append' ? { label: '추가', icon: 'plus' }
             : c.action === 'overwrite' ? { label: 'Overwrite', icon: 'reset' }
             : c.action === 'prepend' ? { label: 'Prepend', icon: 'arrowUp' }
             : c.action === 'append_text' ? { label: 'Append', icon: 'arrowDown' }
@@ -20570,7 +20608,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         btns.appendChild(editToggleBtn);
 
         const applyBtn = document.createElement('button');
-        applyBtn.className = 'scp-lb-proposal-item-apply'; applyBtn.title = 'Apply'; applyBtn.textContent = '✓';
+        applyBtn.className = 'scp-lb-proposal-item-apply'; applyBtn.title = '적용'; applyBtn.textContent = '✓';
 
         if (c.action === 'replace') {
             const { valid, reason } = validateReplaceChange(editableChanges[ci]);
@@ -20630,7 +20668,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         });
 
         const rejectBtn = document.createElement('button');
-        rejectBtn.className = 'scp-lb-proposal-item-reject'; rejectBtn.title = 'Reject'; rejectBtn.textContent = '\u2715';
+        rejectBtn.className = 'scp-lb-proposal-item-reject'; rejectBtn.title = '거절'; rejectBtn.textContent = '\u2715';
         rejectBtn.addEventListener('click', async e => {
             e.stopPropagation();
             if (!currentCard()) return;
@@ -22034,15 +22072,15 @@ function renderChatProposalCard(changes, msgEl) {
     const initialItemStates = itemStates.slice();
 
     const ACTION_LABELS = {
-        add: { label: 'Add', icon: 'plus' },
+        add: { label: '추가', icon: 'plus' },
         replace: { label: 'Replace', icon: 'edit' },
         overwrite: { label: 'Overwrite', icon: 'reset' },
         prepend: { label: 'Prepend', icon: 'arrowUp' },
         append: { label: 'Append', icon: 'arrowDown' },
         bulk_replace: { label: 'Bulk Replace', icon: 'layers' },
         regex: { label: 'Regex', icon: 'code' },
-        delete: { label: 'Delete', icon: 'trash' },
-        hide: { label: 'Hide', icon: 'eyeOff' },
+        delete: { label: '삭제', icon: 'trash' },
+        hide: { label: '숨기기', icon: 'eyeOff' },
         unhide: { label: 'Unhide', icon: 'eye' },
         rename_chat: { label: 'Rename Chat', icon: 'tag' },
     };
@@ -22310,7 +22348,7 @@ function renderChatProposalCard(changes, msgEl) {
                 } else {
                     let startIdx = change.msg_index !== undefined ? change.msg_index : (change.msg_range ? change.msg_range[0] : null);
                     let endIdx = change.msg_index !== undefined ? change.msg_index : (change.msg_range ? change.msg_range[1] : null);
-                    if (startIdx === null || endIdx === null) { toastr.warning('Message index not specified.', EXT_DISPLAY); return; }
+                    if (startIdx === null || endIdx === null) { toastr.warning('메시지 번호가 없어요.', EXT_DISPLAY); return; }
                     for (let i = Math.max(0, startIdx); i <= Math.min(stMsgs.length - 1, endIdx); i++) { if (stMsgs[i]) targetIdxList.push(i); }
                 }
 
@@ -22333,7 +22371,7 @@ function renderChatProposalCard(changes, msgEl) {
                 }
 
                 if (changesFound === 0) {
-                    toastr.info('No changes would be made to these messages.', EXT_DISPLAY);
+                    toastr.info('이 메시지에는 변경할 내용이 없어요.', EXT_DISPLAY);
                     return;
                 }
 
@@ -22357,7 +22395,7 @@ function renderChatProposalCard(changes, msgEl) {
         }
 
         const applyBtn = document.createElement('button');
-        applyBtn.className = 'scp-lb-proposal-item-apply'; applyBtn.title = 'Apply'; applyBtn.textContent = '✓';
+        applyBtn.className = 'scp-lb-proposal-item-apply'; applyBtn.title = '적용'; applyBtn.textContent = '✓';
 
         const refreshValidation = () => {
             const change = editableChanges[ci];
@@ -22373,7 +22411,7 @@ function renderChatProposalCard(changes, msgEl) {
                 item.style.borderLeftColor = 'var(--scp-danger)';
                 warnEl.textContent = `Warning: ${reason}`; warnEl.style.display = 'block';
             } else {
-                applyBtn.disabled = false; applyBtn.title = 'Apply';
+                applyBtn.disabled = false; applyBtn.title = '적용';
                 item.style.borderLeftColor = '';
                 warnEl.style.display = 'none';
             }
@@ -22473,7 +22511,7 @@ function renderChatProposalCard(changes, msgEl) {
             });
         });
         const rejectBtn = document.createElement('button');
-        rejectBtn.className = 'scp-lb-proposal-item-reject'; rejectBtn.title = 'Reject'; rejectBtn.textContent = '✕';
+        rejectBtn.className = 'scp-lb-proposal-item-reject'; rejectBtn.title = '거절'; rejectBtn.textContent = '✕';
         rejectBtn.addEventListener('click', async e => {
             e.stopPropagation();
             if (!currentCard() || isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
@@ -23504,7 +23542,7 @@ function _applyDefaultPromptBySuffix(suffix) {
         'reset-lb-prompt': { key: 'lorebookManagePrompt', val: DEFAULT_LB_MANAGE_PROMPT, ids: ['scp-lb-manage-prompt', 'scp-sp-lb-manage-prompt'], label: 'Lorebook prompt', dirty: true, updCtx: false },
         'reset-chat-edit-prompt': { key: 'chatEditPrompt', val: DEFAULT_CHAT_EDIT_DIRECTIVE.trim(), ids: ['scp-sp-chat-edit-prompt', 'scp-chat-edit-prompt-st'], label: 'Chat edit prompt', dirty: true, updCtx: true },
         'reset-memory-prompt': { key: 'memoryManagePrompt', val: DEFAULT_MEMORY_PROMPT, ids: ['scp-memory-prompt', 'scp-sp-memory-prompt'], label: 'Memory prompt', dirty: false, updCtx: true },
-        'reset-prompt-editing': { key: 'promptProposalGuidance', val: DEFAULT_PROMPT_EDITING_INSTRUCTIONS, ids: ['scp-proposal-guidance', 'scp-sp-proposal-guidance'], label: 'Prompt editing instructions', dirty: true, updCtx: true },
+        'reset-prompt-editing': { key: 'promptProposalGuidance', val: DEFAULT_PROMPT_EDITING_INSTRUCTIONS, ids: ['scp-proposal-guidance', 'scp-sp-proposal-guidance'], label: '프롬프트 편집 지침', dirty: true, updCtx: true },
         'tools-reset': { key: 'toolsSystemPrompt', val: DEFAULT_TOOLS_PROMPT, ids: ['scp-sp-tools-prompt'], label: 'Tools prompt', dirty: false, updCtx: false },
     };
     if (suffix === 'reset-context-ack') {
@@ -23516,7 +23554,7 @@ function _applyDefaultPromptBySuffix(suffix) {
             getSettings().contextAcknowledgementText = DEFAULT_CONTEXT_ACKNOWLEDGEMENT;
             saveSettings();
         }
-        toastr.success('Default acknowledgement restored.', EXT_DISPLAY);
+        toastr.success('기본 확인 문구를 복원했어요.', EXT_DISPLAY);
         return;
     }
     const cfg = map[suffix];
@@ -23925,7 +23963,7 @@ async function updateProfilesList() {
         if (currentVal && Array.from(profSel.options).some(o => o.value === currentVal)) profSel.value = currentVal;
         return;
     }
-    profSel.innerHTML = '<option value="">-- Select Profile --</option>';
+    profSel.innerHTML = '<option value="">-- 프로필 선택 --</option>';
     if (currentVal && !profiles.some(p => p.id === currentVal)) { const o = document.createElement('option'); o.value = currentVal; o.textContent = 'Unavailable profile · select another'; profSel.append(o); }
     profiles.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; profSel.appendChild(o); });
     if (Array.from(profSel.options).some(o => o.value === currentVal)) profSel.value = currentVal;
@@ -23941,7 +23979,7 @@ async function updateSPConnProfileList() {
         const sel = document.getElementById(sid); if (!sel) return;
         const isOv = sid === 'scp-sp-ov-conn-profile';
         let targetVal = isOv ? (eff.connectionProfileId || '') : (s.connectionProfileId || '');
-        sel.innerHTML = '<option value="">-- Select Profile --</option>';
+        sel.innerHTML = '<option value="">-- 프로필 선택 --</option>';
         if (targetVal && !profiles.some(p => p.id === targetVal)) { const o = document.createElement('option'); o.value = targetVal; o.textContent = 'Unavailable profile · select another'; sel.append(o); }
         profiles.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.appendChild(o); });
         if (Array.from(sel.options).some(o => o.value === targetVal)) sel.value = targetVal;
@@ -24032,7 +24070,7 @@ function buildThemeEditor(containerOverride) {
     sel.addEventListener('change', async () => {
         const name = sel.value;
         if (isThemeDirty()) {
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Unsaved Changes', message: 'You have unsaved changes. Switch anyway?' });
+            const ok = await showCustomDialog({ type: 'confirm', title: '저장하지 않은 변경 사항', message: 'You have unsaved changes. Switch anyway?' });
             if (!ok) { sel.value = s.activeThemeProfile ? s.activeThemeProfile : sel.value; return; }
         }
         const s2 = getSettings();
@@ -24046,7 +24084,7 @@ function buildThemeEditor(containerOverride) {
     profileRow.querySelector('#scp-theme-save').addEventListener('click', async () => {
         const val = sel.value;
         if (val.startsWith('__preset__')) {
-            const name = await showCustomDialog({ type: 'prompt', title: 'Save as Custom Theme', message: 'Name for your custom theme:', placeholder: 'My Theme' });
+            const name = await showCustomDialog({ type: 'prompt', title: '사용자 테마로 저장', message: 'Name for your custom theme:', placeholder: 'My Theme' });
             if (!name?.trim()) return;
             const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success(`Theme "${name.trim()}" saved`, EXT_DISPLAY); _clearDirty('theme');
         } else if (val) {
@@ -24054,7 +24092,7 @@ function buildThemeEditor(containerOverride) {
         }
     });
     profileRow.querySelector('#scp-theme-create').addEventListener('click', async () => {
-        const name = await showCustomDialog({ type: 'prompt', title: 'New Theme', message: 'Enter name for new theme:', placeholder: 'My New Theme' });
+        const name = await showCustomDialog({ type: 'prompt', title: '새 테마', message: 'Enter name for new theme:', placeholder: 'My New Theme' });
         if (!name?.trim()) return;
         const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success(`Created theme "${name.trim()}"`, EXT_DISPLAY);
     });
@@ -24062,23 +24100,23 @@ function buildThemeEditor(containerOverride) {
         const val = sel.value; if (!val) return;
         const baseTheme = val.startsWith('__preset__') ? THEME_PRESETS[val.replace('__preset__', '')] : s.savedThemes[val]; if (!baseTheme) return;
         const defaultName = (val.startsWith('__preset__') ? THEME_PRESETS[val.replace('__preset__', '')].label : val) + ' (Copy)';
-        const name = await showCustomDialog({ type: 'prompt', title: 'Duplicate Theme', message: 'Name for the duplicated theme:', defaultValue: defaultName });
+        const name = await showCustomDialog({ type: 'prompt', title: '테마 복제', message: 'Name for the duplicated theme:', defaultValue: defaultName });
         if (!name?.trim()) return;
         const s2 = getSettings(); s2.savedThemes[name.trim()] = JSON.parse(JSON.stringify(baseTheme)); s2.activeThemeProfile = name.trim(); s2.customTheme = { ...s2.savedThemes[name.trim()] };
         saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success(`Theme duplicated as "${name.trim()}"`, EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-rename').addEventListener('click', async () => {
-        const val = sel.value; if (!val || val.startsWith('__preset__')) { toastr.info('Select a custom theme to rename.', EXT_DISPLAY); return; }
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Theme', message: 'Enter new name:', defaultValue: val });
+        const val = sel.value; if (!val || val.startsWith('__preset__')) { toastr.info('이름을 바꿀 사용자 테마를 선택하세요.', EXT_DISPLAY); return; }
+        const newName = await showCustomDialog({ type: 'prompt', title: '테마 이름 변경', message: 'Enter new name:', defaultValue: val });
         if (!newName?.trim() || newName.trim() === val) return;
-        const s2 = getSettings(); s2.savedThemes[newName.trim()] = s2.savedThemes[val]; delete s2.savedThemes[val]; s2.activeThemeProfile = newName.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success('Theme renamed.', EXT_DISPLAY);
+        const s2 = getSettings(); s2.savedThemes[newName.trim()] = s2.savedThemes[val]; delete s2.savedThemes[val]; s2.activeThemeProfile = newName.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success('테마 이름을 변경했어요.', EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-delete').addEventListener('click', async () => {
-        const val = sel.value; if (!val || val.startsWith('__preset__')) { toastr.info('Select a custom theme to delete.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Theme', message: `Delete "${val}"?` }); if (!ok) return;
+        const val = sel.value; if (!val || val.startsWith('__preset__')) { toastr.info('삭제할 사용자 테마를 선택하세요.', EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: '테마 삭제', message: `Delete "${val}"?` }); if (!ok) return;
         const s2 = getSettings(); delete s2.savedThemes[val]; s2.activeThemeProfile = Object.keys(s2.savedThemes)[0] || '';
         s2.customTheme = s2.activeThemeProfile ? { ...s2.savedThemes[s2.activeThemeProfile] } : { ...THEME_PRESETS.default };
-        saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success('Deleted.', EXT_DISPLAY);
+        saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success('삭제했어요.', EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-export').addEventListener('click', () => {
         const s2 = getSettings(); const val = sel.value;
@@ -24096,7 +24134,7 @@ function buildThemeEditor(containerOverride) {
                 const themeName = (data.name && typeof data.name === 'string') ? data.name : file.name.replace(/\.json$/i, '');
                 const s2 = getSettings(); s2.savedThemes[themeName] = { ...THEME_PRESETS.default, ...imported }; s2.activeThemeProfile = themeName; s2.customTheme = { ...s2.savedThemes[themeName] };
                 saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success(`Theme "${escHtml(themeName)}" imported.`, EXT_DISPLAY);
-            } catch (e) { toastr.error('Invalid theme file.', EXT_DISPLAY); }
+            } catch (e) { toastr.error('올바른 테마 파일이 아니에요.', EXT_DISPLAY); }
         };
         inp.click();
     });
@@ -24549,7 +24587,7 @@ const _ABOUT_WAIFU_POSES = [
     { file: 'waifu_confident.png', label: 'Confident' },
     { file: 'waifu_think.png', label: 'Thoughtful' },
     { file: 'waifu_thumbs.png', label: 'Encouraging' },
-    { file: 'waifu_excited.png', label: 'Delighted' },
+    { file: 'waifu_excited.png', label: '기쁨' },
 ];
 let _aboutPoseIndex = _ABOUT_WAIFU_POSES.findIndex(pose => pose.label === 'Delighted');
 let _aboutHydrated = false;
@@ -24783,7 +24821,7 @@ function _applySettingsSearch(query) {
             const resetBtn = document.createElement('button');
             resetBtn.type = 'button';
             resetBtn.className = 'scp-sp-search-banner-clear';
-            resetBtn.textContent = 'Clear';
+            resetBtn.textContent = '지우기';
             resetBtn.addEventListener('click', () => {
                 const inp = document.getElementById('scp-sp-search');
                 if (inp) { inp.value = ''; inp.focus(); }
@@ -24845,18 +24883,18 @@ function _syncBgToOverlay() {
 
 async function clearCurrentChatSessions(source, confirm = showCustomDialog) {
     const binding = captureChatStorageBinding();
-    const ok = await confirm({ type: 'confirm', title: 'Clear All Sessions', message: 'Delete all Copilot sessions in this chat? This cannot be undone.', delayConfirm: 3 });
+    const ok = await confirm({ type: 'confirm', title: '모든 세션 삭제', message: 'Delete all Copilot sessions in this chat? This cannot be undone.', delayConfirm: 3 });
     if (!ok) return { status: 'cancelled' };
     const { charId, chatId } = binding;
     if (!isChatStorageBindingCurrent(binding)) {
-        toastr.warning('The chat changed before confirmation. No sessions were cleared.', EXT_DISPLAY);
+        toastr.warning('확인 전에 채팅이 바뀌어 세션을 삭제하지 않았어요.', EXT_DISPLAY);
         return { status: 'stale' };
     }
     _dbgAdd('SESSION_CLEAR_REQUESTED', { source, charId, chatId });
     try {
         const result = await initChatBucket({ forceReset: true, expectedStorage: binding });
         if (result?.status === 'stale') {
-            toastr.warning('The chat changed before confirmation. No sessions were cleared.', EXT_DISPLAY);
+            toastr.warning('확인 전에 채팅이 바뀌어 세션을 삭제하지 않았어요.', EXT_DISPLAY);
             return result;
         }
         if (result?.status !== 'cleared' && result?.status !== 'cleared-unconfirmed') {
@@ -24871,7 +24909,7 @@ async function clearCurrentChatSessions(source, confirm = showCustomDialog) {
             chat.renderSession?.(getCurrentSession()); app.refreshSessionDropdown?.();
         });
         if (result.status === 'cleared-unconfirmed') toastr.warning('Sessions were cleared locally, but the chat link save was not confirmed. A missing-link recovery may be needed after reload.', EXT_DISPLAY);
-        else toastr.success('Sessions cleared.', EXT_DISPLAY);
+        else toastr.success('세션을 삭제했어요.', EXT_DISPLAY);
         return result;
     } catch (e) {
         _dbgAdd('SESSION_CLEAR_FAILED', { source, charId, chatId, error: e?.message || String(e), stack: e?.stack });
@@ -24909,39 +24947,39 @@ function setupSettingsHandlers() {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Char Edit Prompt', message: 'Reset to built-in default?' }); if (!ok) return;
         getSettings().charEditPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-char-edit-prompt', 'scp-sp-char-edit-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_CHAR_EDIT_DIRECTIVE.trim(); });
-        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Char edit prompt reset.', EXT_DISPLAY);
+        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('캐릭터 편집 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-reset-lb-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Lorebook Prompt', message: 'Reset to default?' }); if (!ok) return;
         getSettings().lorebookManagePrompt = ''; saveSettings();
         ['scp-lb-manage-prompt', 'scp-sp-lb-manage-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_LB_MANAGE_PROMPT; });
-        toastr.success('Lorebook prompt reset.', EXT_DISPLAY);
+        toastr.success('로어북 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-reset-chat-edit-prompt-st')?.addEventListener('click', () => _resetPrompt('chatEditPrompt', DEFAULT_CHAT_EDIT_DIRECTIVE.trim(), 'scp-chat-edit-prompt-st', 'scp-sp-chat-edit-prompt', 'Chat Edit Prompt'));
     document.getElementById('scp-reset-memory-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset memory prompt to default?' }); if (!ok) return;
         getSettings().memoryManagePrompt = ''; saveSettings();
         ['scp-memory-prompt', 'scp-sp-memory-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_MEMORY_PROMPT; });
-        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Prompt reset.', EXT_DISPLAY);
+        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
 
     // ── Profile management (ST drawer) ──
     document.getElementById('scp-profile-select')?.addEventListener('change', async () => {
         const sel = document.getElementById('scp-profile-select'); const name = sel.value;
         if (isConfigProfileDirty()) {
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Unsaved Configuration', message: 'You have unsaved changes. Switch anyway?' });
+            const ok = await showCustomDialog({ type: 'confirm', title: '저장하지 않은 설정', message: 'You have unsaved changes. Switch anyway?' });
             if (!ok) { sel.value = getSettings().activeProfile || ''; return; }
         }
         if (name) loadProfile(name); updateBindingSection();
     });
     document.getElementById('scp-profile-save')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-profile-select'); let name = sel?.value;
-        if (!name) { name = await showCustomDialog({ type: 'prompt', title: 'Save Configuration', message: 'Enter a name for this configuration:', placeholder: 'My Config' }); if (!name?.trim()) return; name = name.trim(); }
+        if (!name) { name = await showCustomDialog({ type: 'prompt', title: '설정 저장', message: 'Enter a name for this configuration:', placeholder: 'My Config' }); if (!name?.trim()) return; name = name.trim(); }
         saveProfile(name); refreshProfilesDropdown(); if (sel) sel.value = name;
         updateBindingSection(); toastr.success(`Saved "${name}"`, EXT_DISPLAY); _clearDirty('config');
     });
     document.getElementById('scp-profile-create-new')?.addEventListener('click', async () => {
-        const name = await showCustomDialog({ type: 'prompt', title: 'New Configuration', message: 'Enter a name for the new default profile:', placeholder: 'New Config' }); if (!name?.trim()) return;
+        const name = await showCustomDialog({ type: 'prompt', title: '새 설정', message: 'Enter a name for the new default profile:', placeholder: 'New Config' }); if (!name?.trim()) return;
         const n = name.trim(); const s = getSettings();
         s.profiles[n] = { systemPrompt: '', includeSystemPrompt: true, includeAuthorsNote: true, includeCharacterCard: true, includeUserPersonality: true, contextDepth: 15, localHistoryLimit: 50, connectionSource: 'default', connectionProfileId: '', thinkingEffort: 'inherit', maxTokens: 8200 };
         saveSettings(); refreshProfilesDropdown(); loadProfile(n);
@@ -24949,29 +24987,29 @@ function setupSettingsHandlers() {
         updateBindingSection(); toastr.success(`Created "${n}"`, EXT_DISPLAY);
     });
     document.getElementById('scp-profile-duplicate')?.addEventListener('click', async () => {
-        const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return toastr.info('No configuration selected.', EXT_DISPLAY);
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Duplicate Configuration', message: 'Name for the new profile:', defaultValue: sel.value + ' (Copy)' }); if (!newName?.trim()) return;
+        const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return toastr.info('설정을 선택하세요.', EXT_DISPLAY);
+        const newName = await showCustomDialog({ type: 'prompt', title: '설정 복제', message: 'Name for the new profile:', defaultValue: sel.value + ' (Copy)' }); if (!newName?.trim()) return;
         const n = newName.trim(); const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[n] = JSON.parse(JSON.stringify(p)); saveSettings(); refreshProfilesDropdown(); refreshSPProfilesDropdown(); loadProfile(n);
         const newSel = document.getElementById('scp-profile-select'); if (newSel) newSel.value = n;
         updateBindingSection(); toastr.success(`Duplicated as "${n}"`, EXT_DISPLAY);
     });
     document.getElementById('scp-profile-rename')?.addEventListener('click', async () => {
-        const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return toastr.info('No configuration selected.', EXT_DISPLAY);
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Configuration', message: 'New name:', defaultValue: sel.value }); if (!newName?.trim() || newName.trim() === sel.value) return;
+        const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return toastr.info('설정을 선택하세요.', EXT_DISPLAY);
+        const newName = await showCustomDialog({ type: 'prompt', title: '설정 이름 변경', message: 'New name:', defaultValue: sel.value }); if (!newName?.trim() || newName.trim() === sel.value) return;
         const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[newName.trim()] = p; delete s.profiles[sel.value];
         if (s.activeProfile === sel.value) s.activeProfile = newName.trim();
         for (const k in s.profileBindings) { if (s.profileBindings[k] === sel.value) s.profileBindings[k] = newName.trim(); }
         saveSettings(); refreshProfilesDropdown();
         const newSel = document.getElementById('scp-profile-select'); if (newSel) newSel.value = newName.trim();
-        updateBindingSection(); toastr.success('Renamed.', EXT_DISPLAY);
+        updateBindingSection(); toastr.success('이름을 변경했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-profile-delete')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return;
-        const s = getSettings(); if (Object.keys(s.profiles).length <= 1) { toastr.warning('Cannot delete the last remaining configuration profile.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Configuration', message: `Delete "${sel.value}"?` }); if (!ok) return;
-        deleteProfile(sel.value); refreshProfilesDropdown(); updateBindingSection(); toastr.success('Deleted.', EXT_DISPLAY);
+        const s = getSettings(); if (Object.keys(s.profiles).length <= 1) { toastr.warning('마지막 설정 프로필은 삭제할 수 없어요.', EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: '설정 삭제', message: `Delete "${sel.value}"?` }); if (!ok) return;
+        deleteProfile(sel.value); refreshProfilesDropdown(); updateBindingSection(); toastr.success('삭제했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-bind-char')?.addEventListener('click', () => {
         const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return;
@@ -25041,19 +25079,19 @@ function setupSettingsPanelListeners() {
     document.getElementById('scp-sp-profile-select')?.addEventListener('change', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return;
         if (isConfigProfileDirty()) {
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Unsaved Configuration', message: 'Unsaved changes. Switch anyway?' });
+            const ok = await showCustomDialog({ type: 'confirm', title: '저장하지 않은 설정', message: 'Unsaved changes. Switch anyway?' });
             if (!ok) { sel.value = getSettings().activeProfile || ''; return; }
         }
         loadProfile(sel.value); syncSPFromSettings(); updateSettingsUI(); updateSPBindingSection();
     });
     document.getElementById('scp-sp-profile-save')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); let name = sel?.value;
-        if (!name) { name = await showCustomDialog({ type: 'prompt', title: 'Save Configuration', message: 'Profile name:', placeholder: 'My Config' }); if (!name?.trim()) return; name = name.trim(); }
+        if (!name) { name = await showCustomDialog({ type: 'prompt', title: '설정 저장', message: 'Profile name:', placeholder: 'My Config' }); if (!name?.trim()) return; name = name.trim(); }
         saveProfile(name); refreshSPProfilesDropdown(); refreshProfilesDropdown(); if (sel) sel.value = name;
         updateSPBindingSection(); toastr.success(`Saved "${name}"`, EXT_DISPLAY); _clearDirty('config');
     });
     document.getElementById('scp-sp-profile-create')?.addEventListener('click', async () => {
-        const name = await showCustomDialog({ type: 'prompt', title: 'New Configuration', message: 'Name:', placeholder: 'New Config' }); if (!name?.trim()) return;
+        const name = await showCustomDialog({ type: 'prompt', title: '새 설정', message: 'Name:', placeholder: 'New Config' }); if (!name?.trim()) return;
         const n = name.trim(); const s = getSettings();
         s.profiles[n] = { systemPrompt: '', includeSystemPrompt: true, includeAuthorsNote: true, includeCharacterCard: true, includeUserPersonality: true, contextDepth: 15, localHistoryLimit: 50, connectionSource: 'default', connectionProfileId: '', thinkingEffort: 'inherit', maxTokens: 8200, applyRegexToContext: true };
         saveSettings(); refreshSPProfilesDropdown(); refreshProfilesDropdown(); loadProfile(n); syncSPFromSettings(); updateSettingsUI();
@@ -25061,8 +25099,8 @@ function setupSettingsPanelListeners() {
         updateSPBindingSection(); toastr.success(`Created "${n}"`, EXT_DISPLAY);
     });
     document.getElementById('scp-sp-profile-duplicate')?.addEventListener('click', async () => {
-        const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return toastr.info('No configuration selected.', EXT_DISPLAY);
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Duplicate Configuration', message: 'Name for the new profile:', defaultValue: sel.value + ' (Copy)' }); if (!newName?.trim()) return;
+        const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return toastr.info('설정을 선택하세요.', EXT_DISPLAY);
+        const newName = await showCustomDialog({ type: 'prompt', title: '설정 복제', message: 'Name for the new profile:', defaultValue: sel.value + ' (Copy)' }); if (!newName?.trim()) return;
         const n = newName.trim(); const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[n] = JSON.parse(JSON.stringify(p)); saveSettings(); refreshSPProfilesDropdown(); refreshProfilesDropdown(); loadProfile(n); syncSPFromSettings(); updateSettingsUI();
         const newSel = document.getElementById('scp-sp-profile-select'); if (newSel) newSel.value = n;
@@ -25070,20 +25108,20 @@ function setupSettingsPanelListeners() {
     });
     document.getElementById('scp-sp-profile-rename')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return;
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename', message: 'New name:', defaultValue: sel.value }); if (!newName?.trim() || newName.trim() === sel.value) return;
+        const newName = await showCustomDialog({ type: 'prompt', title: '이름 변경', message: 'New name:', defaultValue: sel.value }); if (!newName?.trim() || newName.trim() === sel.value) return;
         const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[newName.trim()] = p; delete s.profiles[sel.value];
         if (s.activeProfile === sel.value) s.activeProfile = newName.trim();
         for (const k in s.profileBindings) { if (s.profileBindings[k] === sel.value) s.profileBindings[k] = newName.trim(); }
         saveSettings(); refreshSPProfilesDropdown(); refreshProfilesDropdown();
         const newSel = document.getElementById('scp-sp-profile-select'); if (newSel) newSel.value = newName.trim();
-        updateSPBindingSection(); toastr.success('Renamed.', EXT_DISPLAY);
+        updateSPBindingSection(); toastr.success('이름을 변경했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-profile-delete')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return;
-        const s = getSettings(); if (Object.keys(s.profiles).length <= 1) { toastr.warning('Cannot delete the last profile.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Profile', message: `Delete "${sel.value}"?` }); if (!ok) return;
-        deleteProfile(sel.value); refreshSPProfilesDropdown(); refreshProfilesDropdown(); updateSPBindingSection(); toastr.success('Deleted.', EXT_DISPLAY);
+        const s = getSettings(); if (Object.keys(s.profiles).length <= 1) { toastr.warning('마지막 프로필은 삭제할 수 없어요.', EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: '프로필 삭제', message: `Delete "${sel.value}"?` }); if (!ok) return;
+        deleteProfile(sel.value); refreshSPProfilesDropdown(); refreshProfilesDropdown(); updateSPBindingSection(); toastr.success('삭제했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-bind-char')?.addEventListener('click', () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return;
@@ -25111,37 +25149,37 @@ function setupSettingsPanelListeners() {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset System Prompt', message: 'Reset to default?' }); if (!ok) return;
         getSettings().systemPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-sysprompt', 'scp-sysprompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_SYSTEM_PROMPT; });
-        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('System prompt reset.', EXT_DISPLAY);
+        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('시스템 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-lb-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset LB Prompt', message: 'Reset to default?' }); if (!ok) return;
         getSettings().lorebookManagePrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-lb-manage-prompt', 'scp-lb-manage-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_LB_MANAGE_PROMPT; });
-        toastr.success('Lorebook prompt reset.', EXT_DISPLAY);
+        toastr.success('로어북 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-char-edit-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Char Edit Prompt', message: 'Reset to built-in default?' }); if (!ok) return;
         getSettings().charEditPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-char-edit-prompt', 'scp-char-edit-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_CHAR_EDIT_DIRECTIVE.trim(); });
-        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Char edit prompt reset.', EXT_DISPLAY);
+        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('캐릭터 편집 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-chat-edit-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Chat Edit Prompt', message: 'Reset to default?' }); if (!ok) return;
         getSettings().chatEditPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-chat-edit-prompt', 'scp-chat-edit-prompt-st'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_CHAT_EDIT_DIRECTIVE.trim(); });
-        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Chat edit prompt reset.', EXT_DISPLAY);
+        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('채팅 편집 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-memory-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset memory prompt to default?' }); if (!ok) return;
         getSettings().memoryManagePrompt = ''; saveSettings();
         ['scp-sp-memory-prompt', 'scp-memory-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_MEMORY_PROMPT; });
-        toastr.success('Prompt reset.', EXT_DISPLAY);
+        toastr.success('프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-tools-reset')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset tools prompt to default?' }); if (!ok) return;
         getSettings().toolsSystemPrompt = ''; saveSettings();
         const ta = document.getElementById('scp-sp-tools-prompt'); if (ta) ta.value = DEFAULT_TOOLS_PROMPT;
-        toastr.success('Tools prompt reset.', EXT_DISPLAY);
+        toastr.success('도구 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
 
     // ── Misc SP ──
@@ -25150,10 +25188,10 @@ function setupSettingsPanelListeners() {
     document.getElementById('scp-sp-download-debug')?.addEventListener('click', () => Promise.resolve().then(function () { return utilDebug; }).then(m => m.dbgDownload()));
     document.getElementById('scp-sp-clear-sessions')?.addEventListener('click', () => clearCurrentChatSessions('settings-overlay'));
     document.getElementById('scp-sp-reset-all-overrides')?.addEventListener('click', async () => {
-        if (!hasSessionOverrides()) { toastr.info('No session overrides active.', EXT_DISPLAY); return; }
+        if (!hasSessionOverrides()) { toastr.info('세션 개별 설정이 없어요.', EXT_DISPLAY); return; }
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Session Overrides', message: 'Clear all session overrides for this session?' }); if (!ok) return;
         clearAllSessionOverrides(); syncSPFromSettings();
-        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Session overrides cleared.', EXT_DISPLAY);
+        Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('세션 개별 설정을 초기화했어요.', EXT_DISPLAY);
     });
 
     // ── Session Override bindings ──
@@ -25264,7 +25302,7 @@ function buildBackgroundSettingsUI(container) {
     const typeSel = document.createElement('select'); typeSel.className = isSP ? 'scp-sp-select text_pole' : 'text_pole'; typeSel.style.flex = '1';
 
     const renderDropdown = () => {
-        typeSel.innerHTML = '<option value="none">None</option>';
+        typeSel.innerHTML = '<option value="none">없음</option>';
         if (Object.keys(s.customBackgrounds).length) {
             const grp = document.createElement('optgroup'); grp.label = 'Custom Backgrounds';
             for (const [key, bg] of Object.entries(s.customBackgrounds)) { const o = document.createElement('option'); o.value = key; o.textContent = bg.name; grp.appendChild(o); }
@@ -25282,7 +25320,7 @@ function buildBackgroundSettingsUI(container) {
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/mp4,video/webm';
         inp.onchange = async () => {
             const file = inp.files?.[0]; if (!file) return;
-            if (file.size > 25 * 1024 * 1024) { toastr.warning('File too large (>25MB).', EXT_DISPLAY); return; }
+            if (file.size > 25 * 1024 * 1024) { toastr.warning('파일이 25MB를 초과했어요.', EXT_DISPLAY); return; }
             const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(null); r.readAsDataURL(file); });
             if (!dataUrl) return;
             const s2 = getSettings(); const id = 'bg_' + Date.now();
@@ -25341,7 +25379,7 @@ function buildQPSettingsUI(container) {
     const renderList = () => {
         list.innerHTML = '';
         const prompts = getSettings().quickPrompts || [];
-        if (!prompts.length) { list.innerHTML = `<div style="font-size:11px;color:var(--scp-text-muted);text-align:center;padding:10px 0">No quick prompts yet. Add one below.</div>`; }
+        if (!prompts.length) { list.innerHTML = `<div style="font-size:11px;color:var(--scp-text-muted);text-align:center;padding:10px 0">아래에서 빠른 프롬프트를 추가하세요.</div>`; }
         prompts.forEach((qp, idx) => {
             const row = document.createElement('div'); row.className = 'scp-qp-settings-row';
             const iconBtn = document.createElement('button');
@@ -25373,7 +25411,7 @@ function buildQPSettingsUI(container) {
             moveUpBtn.addEventListener('click', () => { if (idx === 0) return; const arr = getSettings().quickPrompts; [arr[idx-1], arr[idx]] = [arr[idx], arr[idx-1]]; saveSettings(); renderList(); Promise.resolve().then(function () { return uiWidgets; }).then(m => m.renderQuickPromptsBar()); });
             const moveDnBtn = document.createElement('button'); moveDnBtn.className = 'scp-qp-settings-move'; moveDnBtn.textContent = '↓'; moveDnBtn.title = 'Move down'; moveDnBtn.disabled = idx === prompts.length - 1;
             moveDnBtn.addEventListener('click', () => { const arr = getSettings().quickPrompts; if (idx >= arr.length - 1) return; [arr[idx], arr[idx+1]] = [arr[idx+1], arr[idx]]; saveSettings(); renderList(); Promise.resolve().then(function () { return uiWidgets; }).then(m => m.renderQuickPromptsBar()); });
-            const delBtn = document.createElement('button'); delBtn.className = 'scp-qp-settings-del'; delBtn.innerHTML = I.trash; delBtn.title = 'Delete';
+            const delBtn = document.createElement('button'); delBtn.className = 'scp-qp-settings-del'; delBtn.innerHTML = I.trash; delBtn.title = '삭제';
             delBtn.addEventListener('click', async () => { const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Prompt', message: `Delete "${qp.label || 'this prompt'}"?` }); if (!ok) return; getSettings().quickPrompts.splice(idx, 1); saveSettings(); renderList(); Promise.resolve().then(function () { return uiWidgets; }).then(m => m.renderQuickPromptsBar()); });
             const textArea = document.createElement('textarea'); textArea.className = 'scp-qp-settings-text scp-sp-textarea'; textArea.placeholder = 'Prompt text… (supports {{user}}, {{char}} macros)'; textArea.rows = 2; textArea.value = qp.text || '';
             textArea.addEventListener('input', () => { getSettings().quickPrompts[idx].text = textArea.value; saveSettings(); });
@@ -25384,9 +25422,9 @@ function buildQPSettingsUI(container) {
     };
     renderList();
 
-    const addBtn = document.createElement('button'); addBtn.className = 'scp-action-btn'; addBtn.style.marginTop = '8px'; addBtn.innerHTML = `${I.plus}<span>Add Prompt</span>`;
+    const addBtn = document.createElement('button'); addBtn.className = 'scp-action-btn'; addBtn.style.marginTop = '8px'; addBtn.innerHTML = `${I.plus}<span>프롬프트 추가</span>`;
     addBtn.addEventListener('click', async () => {
-        const label = await showCustomDialog({ type: 'prompt', title: 'New Quick Prompt', message: 'Label for this prompt:', placeholder: 'My Prompt' }); if (label === null) return;
+        const label = await showCustomDialog({ type: 'prompt', title: '새 빠른 프롬프트', message: 'Label for this prompt:', placeholder: 'My Prompt' }); if (label === null) return;
         getSettings().quickPrompts.push({ id: 'qp_'+Date.now(), label: label.trim() || 'Prompt', icon: DEFAULT_QP_ICON, text: '' }); saveSettings(); renderList(); Promise.resolve().then(function () { return uiWidgets; }).then(m => m.renderQuickPromptsBar());
     });
     container.appendChild(list); container.appendChild(addBtn);
@@ -25936,7 +25974,7 @@ function renderMarkdown(text) {
         }
         const i = codeBlocks.length;
         const escaped = code.replace(/\r?\n$/, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        codeBlocks.push(`<div class="scp-code-snippet"><div class="scp-code-toolbar"><span>${lang || 'text'}</span><button type="button" class="scp-code-copy" aria-label="Copy code" title="Copy code"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button></div><pre class="scp-code-block${lang ? ` lang-${lang}` : ''}"><code>${escaped}</code></pre></div>`);
+        codeBlocks.push(`<div class="scp-code-snippet"><div class="scp-code-toolbar"><span>${lang || 'text'}</span><button type="button" class="scp-code-copy" aria-label="Copy code" title="Copy code"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>복사</span></button></div><pre class="scp-code-block${lang ? ` lang-${lang}` : ''}"><code>${escaped}</code></pre></div>`);
         return `\x00B${i}\x00`;
     });
 
@@ -26161,13 +26199,13 @@ function createHTMLBlockEl(code) {
     label.textContent = 'HTML';
     const previewBtn = document.createElement('button');
     previewBtn.className = 'scp-html-block-btn active';
-    previewBtn.textContent = 'Preview';
+    previewBtn.textContent = '미리보기';
     const codeBtn = document.createElement('button');
     codeBtn.className = 'scp-html-block-btn';
     codeBtn.textContent = 'Code';
     const copyBtn = document.createElement('button');
     copyBtn.className = 'scp-html-block-btn';
-    copyBtn.innerHTML = '<i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span>';
+    copyBtn.innerHTML = '<i class="fa-regular fa-copy" aria-hidden="true"></i><span>복사</span>';
     copyBtn.addEventListener('click', e => { e.stopPropagation(); copyText(code); });
     toolbar.append(label, previewBtn, codeBtn, copyBtn);
 
@@ -26230,10 +26268,10 @@ function postProcessHTMLBlocks(el, inertHTML = false) {
             if (!code) return;
             try {
                 if (!await copyText(code.textContent)) return;
-                button.querySelector('span').textContent = 'Copied';
+                button.querySelector('span').textContent = '복사됨';
                 button.querySelector('i').className = 'fa-solid fa-check';
                 setTimeout(() => {
-                    button.querySelector('span').textContent = 'Copy';
+                    button.querySelector('span').textContent = '복사';
                     button.querySelector('i').className = 'fa-regular fa-copy';
                 }, 1600);
             } catch (_) { globalThis.toastr?.error('Could not copy code.'); }
@@ -26444,7 +26482,7 @@ function _renderMsgBodyContent(msgEl, msg) {
         if (!rBlock) {
             rBlock = document.createElement('details');
             rBlock.className = 'scp-reasoning-block';
-            rBlock.innerHTML = `<summary class="scp-reasoning-summary">Reasoning</summary><div class="scp-reasoning-content"></div>`;
+            rBlock.innerHTML = `<summary class="scp-reasoning-summary">추론</summary><div class="scp-reasoning-content"></div>`;
             body.insertBefore(rBlock, body.firstChild);
         }
         rBlock.style.display = '';
@@ -26859,7 +26897,7 @@ async function handleDeleteSwipe(wrap, msg) {
         msg.swipes[msg.swipeIndex || 0] !== swipe || !deleteCurrentSwipe(session, msg.id)) return;
     _renderMsgBodyContent(wrap, msg);
     updateSwipeBar(wrap, session, msg.id);
-    toastr.success('Current swipe deleted.');
+    toastr.success('현재 스와이프를 삭제했어요.');
 }
 
 function updateSwipeBar(msgEl, session, msgId) {
@@ -27261,18 +27299,18 @@ function handleEdit(wrapEl, msg) {
     const saveBtn = document.createElement('button');
     saveBtn.className = 'scp-edit-btn scp-edit-save';
     saveBtn.innerHTML = msg.role === 'user'
-        ? `${I.check}<span>Save & Resend</span>`
-        : `${I.check}<span>Save</span>`;
+        ? `${I.check}<span>저장 후 재전송</span>`
+        : `${I.check}<span>저장</span>`;
 
     const saveOnlyBtn = msg.role === 'user' ? document.createElement('button') : null;
     if (saveOnlyBtn) {
         saveOnlyBtn.className = 'scp-edit-btn scp-edit-cancel';
-        saveOnlyBtn.innerHTML = `${I.check}<span>Save</span>`;
+        saveOnlyBtn.innerHTML = `${I.check}<span>저장</span>`;
     }
 
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'scp-edit-btn scp-edit-cancel';
-    cancelBtn.innerHTML = `${I.x}<span>Cancel</span>`;
+    cancelBtn.innerHTML = `${I.x}<span>취소</span>`;
 
     row.appendChild(saveBtn);
     if (saveOnlyBtn) row.appendChild(saveOnlyBtn);
@@ -27335,7 +27373,7 @@ function handleEdit(wrapEl, msg) {
     const commitEdit = (newText, resend = false) => {
         if (getSessionActivationToken() !== activation || getCurrentSession() !== session) return false;
         const sessionObj = session.messages.find(m => m.id === msg.id);
-        if (!sessionObj || sessionObj.content !== original) { toastr.warning('The message changed while editing. Reopen the editor.'); return false; }
+        if (!sessionObj || sessionObj.content !== original) { toastr.warning('편집 중 메시지가 변경됐어요. 편집기를 다시 여세요.'); return false; }
         let receipt;
         if (newText !== original) {
             receipt = recordChangeProposalEvent(session, { id: genId('manual_message'), source: 'copilot-message', sourceMessageId: msg.id,
@@ -27517,7 +27555,7 @@ async function handleDelete(wrapEl, msg) {
     const isUser = msg.role === 'user';
     const confirmed = await showCustomDialog({
         type: 'confirm',
-        title: 'Delete Message',
+        title: '메시지 삭제',
         message: isUser
             ? 'Delete this message and all subsequent messages?'
             : 'Delete this assistant message?',
@@ -27550,7 +27588,7 @@ function renderSession(session) {
                 <div class="scp-empty-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" /><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-25 12 12)" /><circle cx="21.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" /></svg>
                 </div>
-                <div class="scp-empty-title">New Session</div>
+                <div class="scp-empty-title">새 세션</div>
                 <div class="scp-empty-sub">Ask anything about your roleplay — continuity checks, character analysis, writing feedback, worldbuilding, and more.</div>
             </div>`;
         updateMsgCount(session);
@@ -27767,7 +27805,7 @@ function reviewFailedChanges(session, ids) {
         blocks.push(block);
     }
     if (!blocks.length) {
-        toastr.warning('The original targets changed. Request fresh proposals.', EXT_DISPLAY);
+        toastr.warning('원본이 변경됐어요. 새 제안을 요청하세요.', EXT_DISPLAY);
         return;
     }
     const content = 'Retry failed changes · Check the current target before applying.' + '\n\n' + blocks.join('\n\n');
@@ -27775,7 +27813,7 @@ function reviewFailedChanges(session, ids) {
     if (!message) return;
     closeChangeJournal();
     renderSession(session);
-    if (accepted.length < ids.size) toastr.warning('Skipped changes with unavailable or changed targets.', EXT_DISPLAY);
+    if (accepted.length < ids.size) toastr.warning('대상이 없거나 변경된 항목은 건너뛰었어요.', EXT_DISPLAY);
 }
 
 function openChangeJournal() {
@@ -27926,7 +27964,7 @@ function openChangeJournal() {
         actions.appendChild(diff);
         if (row.kind === 'change' && canRetryChange(row.event, session)) {
             const again = document.createElement('button');
-            again.type = 'button'; again.textContent = 'Retry';
+            again.type = 'button'; again.textContent = '재시도';
             again.title = 'Reopen this failed edit for review';
             again.onclick = () => { if (currentJournal()) reviewFailedChanges(session, new Set([row.id])); };
             actions.appendChild(again);
@@ -27934,7 +27972,7 @@ function openChangeJournal() {
         if (row.sourceMessageId) {
             const message = messages.get(row.sourceMessageId);
             if (message) {
-                const jump = document.createElement('button'); jump.type = 'button'; jump.textContent = 'View in chat';
+                const jump = document.createElement('button'); jump.type = 'button'; jump.textContent = '채팅에서 보기';
                 jump.addEventListener('click', () => {
                     if (getSessionActivationToken() !== activationToken || getCurrentSession() !== session) return;
                     if (row.source === 'native-prompt') {
@@ -27953,7 +27991,7 @@ function openChangeJournal() {
             }
         }
         if (row.canReject) {
-            const reject = document.createElement('button'); reject.type = 'button'; reject.textContent = 'Reject';
+            const reject = document.createElement('button'); reject.type = 'button'; reject.textContent = '거절';
             reject.addEventListener('click', async () => {
                 if (row.kind === 'change' && isChangeProposalOperationLive(getChangeJournal(session).find(event => event.id === row.id))) {
                     reject.disabled = true;
@@ -27969,7 +28007,7 @@ function openChangeJournal() {
             actions.appendChild(reject);
         }
         if (row.canUndo) {
-            const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = 'Undo';
+            const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = '실행 취소';
             undo.addEventListener('click', async () => {
                 const approved = await showCustomDialog({ type: 'confirm', title: 'Undo proposed change', message: `Restore the captured prior value for ${row.target}? The value is restored only if the current target still matches the proposal.` });
                 if (!approved || getCurrentSession() !== session || getSessionActivationToken() !== activationToken || generation !== _journalGeneration) return;
@@ -28028,7 +28066,7 @@ function openChangeJournal() {
         cards.push({ row, card });
     }
     const feedback = document.getElementById('scp-journal-status');
-    const noMatches = document.createElement('div'); noMatches.className = 'scp-journal-empty'; noMatches.textContent = 'No changes match these filters.';
+    const noMatches = document.createElement('div'); noMatches.className = 'scp-journal-empty'; noMatches.textContent = '필터와 일치하는 변경 사항이 없어요.';
     filterJournal = () => {
         const q = search?.value.trim().toLowerCase() || '';
         let visible = 0;
@@ -28417,7 +28455,7 @@ function renderPickerMessages() {
 
     body.innerHTML = '';
     if (!msgs.length) {
-        body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--scp-text-muted)">No messages in current chat</div>';
+        body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--scp-text-muted)">현재 채팅에 메시지가 없어요.</div>';
         _updatePickerCountEl(0);
         return;
     }
@@ -28601,7 +28639,7 @@ function setGeneratingState(on) {
         bar.style.display = on ? 'flex' : 'none';
         if (on) {
             const t = document.getElementById('scp-thinking-text');
-            if (t) t.textContent = 'Thinking…';
+            if (t) t.textContent = '생각 중…';
         }
     }
     if (sendBtn) sendBtn.disabled = on;
@@ -28663,7 +28701,7 @@ function showGenerationError(err) {
 
     showCustomDialog({
         type: 'alert',
-        title: 'Generation Error',
+        title: '생성 오류',
         htmlMessage: `
             <div class="scp-gen-err-summary">${escHtml(errorSummary)}</div>
             <div class="scp-gen-err-hint">
@@ -28671,8 +28709,8 @@ function showGenerationError(err) {
             </div>
             <textarea class="scp-gen-err-text" readonly onclick="this.select()">${escHtml(fullError)}</textarea>
             <div class="scp-gen-err-actions">
-                <button type="button" class="scp-gen-err-btn scp-gen-err-copy">${copySvg}<span>Copy Error</span></button>
-                <button type="button" class="scp-gen-err-btn scp-gen-err-dbg">${dlSvg}<span>Download Debug Log</span></button>
+                <button type="button" class="scp-gen-err-btn scp-gen-err-copy">${copySvg}<span>복사 오류</span></button>
+                <button type="button" class="scp-gen-err-btn scp-gen-err-dbg">${dlSvg}<span>디버그 로그 다운로드</span></button>
             </div>
         `,
         onRender(overlay) {
@@ -28682,11 +28720,11 @@ function showGenerationError(err) {
             copyBtn?.addEventListener('click', () => {
                 copyText(fullError);
                 copyBtn.classList.add('copied');
-                copyBtn.innerHTML = `${checkSvg}<span>Copied!</span>`;
+                copyBtn.innerHTML = `${checkSvg}<span>복사했어요!</span>`;
                 if (copyTimer) clearTimeout(copyTimer);
                 copyTimer = setTimeout(() => {
                     copyBtn.classList.remove('copied');
-                    copyBtn.innerHTML = `${copySvg}<span>Copy Error</span>`;
+                    copyBtn.innerHTML = `${copySvg}<span>복사 오류</span>`;
                 }, 1500);
             });
             dbgBtn?.addEventListener('click', () => {
@@ -28776,7 +28814,7 @@ function setupDepthClickEdit() {
 
             const span = document.createElement('span');
             span.className = 'scp-depth-val scp-depth-clickable'; span.id = 'scp-depth-val';
-            span.title = 'Click to enter exact value'; span.textContent = val;
+            span.title = '눌러서 정확한 값 입력'; span.textContent = val;
 
             input.parentNode.replaceChild(span, input);
             setupDepthClickEdit();
@@ -29643,7 +29681,7 @@ function showWindow() {
     const windowEl = document.getElementById(WIN_ID);
     const iconEl = document.getElementById('scp-dock-icon');
     const s = getSettings();
-    if (!s.enabled) { toastr.warning('ST-Copilot is disabled.', EXT_DISPLAY); return; }
+    if (!s.enabled) { toastr.warning('Copilot이 꺼져 있어요.', EXT_DISPLAY); return; }
     s.windowVisible = true;
     s.minimized = false;
     if(windowEl) windowEl.style.display = 'flex';
@@ -29691,7 +29729,7 @@ function _setupBgUpload(btnId, inputId, onUploadSuccess) {
         inp.onchange = async () => {
             const file = inp.files[0];
             if (!file) return;
-            if (file.size > 25 * 1024 * 1024) { toastr.warning('File is too large (>25MB). Use URL instead.', 'ST-Copilot'); return; }
+            if (file.size > 25 * 1024 * 1024) { toastr.warning('25MB가 넘는 파일은 URL을 사용하세요.', 'ST-Copilot'); return; }
             const url = await _uploadBgToST(file).catch(() => null);
             if (url) {
                 getSettings().windowBgUrl = url;
@@ -29701,7 +29739,7 @@ function _setupBgUpload(btnId, inputId, onUploadSuccess) {
                 applyWindowBackground();
                 if (onUploadSuccess) onUploadSuccess();
             } else {
-                toastr.error('Failed to upload background.', 'ST-Copilot');
+                toastr.error('배경을 업로드하지 못했어요.', 'ST-Copilot');
             }
         };
         inp.click();
@@ -29735,30 +29773,30 @@ var uiWindow = /*#__PURE__*/Object.freeze({
 const FIELD_GROUPS = [
     { title: 'Identity', fields: [
         { key: 'name', label: 'Name' },
-        { key: 'tags', label: 'Tags' },
-        { key: 'description', label: 'Description', multiline: true },
-        { key: 'personality', label: 'Personality', multiline: true },
+        { key: 'tags', label: '태그' },
+        { key: 'description', label: '설명', multiline: true },
+        { key: 'personality', label: '성격', multiline: true },
     ]},
     { title: 'Scene', fields: [
-        { key: 'scenario', label: 'Scenario', multiline: true },
-        { key: 'first_mes', label: 'First Message', multiline: true },
-        { key: 'mes_example', label: 'Example Dialogue', multiline: true },
+        { key: 'scenario', label: '시나리오', multiline: true },
+        { key: 'first_mes', label: '첫 메시지', multiline: true },
+        { key: 'mes_example', label: '대화 예시', multiline: true },
     ]},
     { title: 'Advanced', fields: [
         { key: 'creator_notes', label: "Creator's Notes", multiline: true },
-        { key: 'system_prompt', label: 'Main Prompt Override', multiline: true },
-        { key: 'post_history_instructions', label: 'Post-History Instructions', multiline: true },
+        { key: 'system_prompt', label: '메인 프롬프트 재정의', multiline: true },
+        { key: 'post_history_instructions', label: '대화 기록 뒤 지침', multiline: true },
     ]},
 ];
 
 const OV_FIELDS = [
-    { key: 'tags', label: 'Tags' }, { key: 'description', label: 'Description' },
-    { key: 'personality', label: 'Personality' }, { key: 'scenario', label: 'Scenario' },
-    { key: 'first_mes', label: 'First Message' }, { key: 'mes_example', label: 'Example Dialogue' },
+    { key: 'tags', label: '태그' }, { key: 'description', label: '설명' },
+    { key: 'personality', label: '성격' }, { key: 'scenario', label: '시나리오' },
+    { key: 'first_mes', label: '첫 메시지' }, { key: 'mes_example', label: '대화 예시' },
     { key: 'authors_note', label: "Author's Note" }, { key: 'creator_notes', label: "Creator's Notes" },
-    { key: 'system_prompt', label: 'Main Prompt Override' },
-    { key: 'post_history_instructions', label: 'Post-History Instructions' },
-    { key: 'alternate_greetings', label: 'Alternate Greetings' },
+    { key: 'system_prompt', label: '메인 프롬프트 재정의' },
+    { key: 'post_history_instructions', label: '대화 기록 뒤 지침' },
+    { key: 'alternate_greetings', label: '대체 첫 메시지' },
 ];
 
 // ─── Module State ─────────────────────────────────────────────────────────────
@@ -29777,10 +29815,10 @@ function _showUnsavedDialog(onSave, onDiscard) {
     overlay.style.zIndex = 'var(--scp-z-raised-dialog)';
     overlay.innerHTML = `
         <div class="scp-dialog-box">
-            <div class="scp-dialog-title">Unsaved Changes</div>
+            <div class="scp-dialog-title">저장하지 않은 변경 사항</div>
             <div class="scp-dialog-msg">You have unsaved changes to character fields. What would you like to do?</div>
             <div class="scp-dialog-btns">
-                <button class="scp-dialog-btn scp-dialog-cancel" id="_uc_cancel">Cancel</button>
+                <button class="scp-dialog-btn scp-dialog-cancel" id="_uc_cancel">취소</button>
                 <button class="scp-dialog-btn scp-dialog-cancel" id="_uc_discard" style="color:var(--scp-danger,#ff5c5c)">Discard</button>
                 <button class="scp-dialog-btn scp-dialog-ok" id="_uc_save">Save &amp; Exit</button>
             </div>
@@ -29981,7 +30019,7 @@ function _buildFieldRow(fieldDef, getValueFn, onDirtyFn) {
     input.value = initialVal;
     row.appendChild(input);
     const pin=document.createElement('button');pin.type='button';pin.className='scp-action-btn';pin.textContent='Pin field to context';
-    pin.addEventListener('click',()=>{const entity=getActiveCharacterEntities().find(item=>item.id===_selectedEntityId);if(!entity){toastr.info('Use a text pin for persona fields.');return;}addContextPin('character',{avatar:entity.avatar,field:fieldDef.key},String(getValueFn()||''),entity.name+' · '+fieldDef.label);toastr.success('Character field pinned.');});labelRow.append(pin);
+    pin.addEventListener('click',()=>{const entity=getActiveCharacterEntities().find(item=>item.id===_selectedEntityId);if(!entity){toastr.info('페르소나 항목에는 텍스트 고정을 사용하세요.');return;}addContextPin('character',{avatar:entity.avatar,field:fieldDef.key},String(getValueFn()||''),entity.name+' · '+fieldDef.label);toastr.success('캐릭터 항목을 고정했어요.');});labelRow.append(pin);
 
     const triggerExactCalc = async (text) => {
         try {
@@ -30079,7 +30117,7 @@ function _buildCurrentInfoTab(entity, saveBtn, revertBtn) {
                 delete dirty[key];
             }
             _currentIsDirty = false;
-            toastr.success('Saved.', EXT_DISPLAY);
+            toastr.success('저장했어요.', EXT_DISPLAY);
             _renderCharDetail(entity);
             return true;
         } catch (e) {
@@ -30121,7 +30159,7 @@ function _buildOverrideRow(entity, fieldDef) {
 
     const resetBtn = document.createElement('button');
     resetBtn.className = 'scp-sp-ov-clear';
-    resetBtn.title = 'Clear override';
+    resetBtn.title = '개별 설정 해제';
     resetBtn.textContent = '↺';
 
     const refresh = () => {
@@ -30201,7 +30239,7 @@ function _renderCharDetail(entity) {
 
     const saveBtn = document.createElement('button');
     saveBtn.className = 'scp-action-btn scp-char-banner-save-btn';
-    saveBtn.innerHTML = `${I.check}<span>Save</span>`;
+    saveBtn.innerHTML = `${I.check}<span>저장</span>`;
     saveBtn.disabled = true;
     saveBtn.style.opacity = '0.4';
 
@@ -31070,7 +31108,7 @@ async function assembleMessages(session, settings, pendingUserText, pendingAtts 
     checkCurrent();
     if (pinnedBlock) {
         messages.splice(acknowledgement ? contextEnd - 1 : contextEnd, 0, { role: 'user', content: pinnedBlock });
-        catalog?.push({ id: 'context.pins', label: 'Context Pins', kind: 'context', source: 'Copilot', included: true, emittedText: pinnedBlock });
+        catalog?.push({ id: 'context.pins', label: '고정 컨텍스트', kind: 'context', source: 'Copilot', included: true, emittedText: pinnedBlock });
     }
     return messages;
 }
@@ -32403,7 +32441,7 @@ async function runToolRounds({ session, settings, result, msgEl, contentEl, excl
             } });
         } catch (error) {
             if (!accumulatedText.replace(/```tool_call\b[\s\S]*?```/gi, '').trim() || operationController?.signal.aborted || (isCurrent && !isCurrent())) throw error;
-            toastr.warning('Tool follow-up failed. Kept the response received so far.', EXT_DISPLAY);
+            toastr.warning('도구 후속 요청이 실패해 지금까지 받은 응답을 유지했어요.', EXT_DISPLAY);
             return { ...combined, text: accumulatedText, reasoning: accumulatedReasoning, interrupted: true };
         } finally {
             // The provider clears its controller on completion. Restore the
@@ -32432,7 +32470,7 @@ async function runToolRounds({ session, settings, result, msgEl, contentEl, excl
         if (!nextResult.text?.trim()) {
             const why = explainEmptyReply(nextResult.diag);
             if (nextResult.isMaxTokens) {
-                toastr.warning('Tool follow-up stopped: reached Max Response Tokens limit.', EXT_DISPLAY, { timeOut: 12000 });
+                toastr.warning('최대 응답 토큰에 도달해 도구 후속 요청을 멈췄어요.', EXT_DISPLAY, { timeOut: 12000 });
             } else if (why) {
                 toastr.warning(`Tool follow-up returned no text. ${why}`, EXT_DISPLAY, { timeOut: 15000 });
             }
@@ -32913,7 +32951,7 @@ async function runContinue(session, targetMsgId) {
         const combined = _joinContinuation(originalContent, continuation);
 
         if (isMaxTokens) {
-            toastr.warning('Generation stopped: reached Max Response Tokens limit.', EXT_DISPLAY, { timeOut: 10000 });
+            toastr.warning('최대 응답 토큰에 도달해 생성을 멈췄어요.', EXT_DISPLAY, { timeOut: 10000 });
         }
 
         setContinuationContent(combined);
@@ -33837,7 +33875,7 @@ function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dictKey = '
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'scp-preset-mgr-trigger';
-    trigger.innerHTML = `<span class="scp-pmt-label">Select a preset…</span><svg class="scp-pmt-chevron" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+    trigger.innerHTML = `<span class="scp-pmt-label">프리셋 선택…</span><svg class="scp-pmt-chevron" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 
     const labelEl = trigger.querySelector('.scp-pmt-label');
 
@@ -33898,7 +33936,7 @@ function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dictKey = '
             saveSettings();
             toastr.success(`Saved preset "${escHtml(_activeName)}"`, EXT_DISPLAY);
         } else {
-            const name = await showCustomDialog({ type: 'prompt', title: 'Save Prompt Preset', message: 'Preset name:', placeholder: 'My Preset' });
+            const name = await showCustomDialog({ type: 'prompt', title: '프롬프트 프리셋 저장', message: 'Preset name:', placeholder: 'My Preset' });
             if (!name?.trim()) return;
             s[dictKey][name.trim()] = getTextFn();
             saveSettings();
@@ -33908,7 +33946,7 @@ function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dictKey = '
     });
 
     const renameBtn = mkBtn('pen', 'Rename selected custom preset', '', async () => {
-        if (!_activeName || _activeSource !== 'custom') { toastr.info('Select a custom preset first.', EXT_DISPLAY); return; }
+        if (!_activeName || _activeSource !== 'custom') { toastr.info('사용자 프리셋을 선택하세요.', EXT_DISPLAY); return; }
         const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Preset', message: 'New name:', defaultValue: _activeName });
         if (!newName?.trim() || newName.trim() === _activeName) return;
         s[dictKey][newName.trim()] = s[dictKey][_activeName];
@@ -33918,8 +33956,8 @@ function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dictKey = '
     });
 
     const deleteBtn = mkBtn('trash', 'Delete selected custom preset', 'danger', async () => {
-        if (!_activeName || _activeSource !== 'custom') { toastr.info('Only custom presets can be deleted.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Preset', message: `Delete "${_activeName}"?` });
+        if (!_activeName || _activeSource !== 'custom') { toastr.info('사용자 프리셋만 삭제할 수 있어요.', EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: '프리셋 삭제', message: `Delete "${_activeName}"?` });
         if (!ok) return;
         delete s[dictKey][_activeName];
         saveSettings();
@@ -34009,7 +34047,7 @@ function buildQPSetManager(containerEl, onSetLoaded) {
     const saveBtn = mkBtn('floppy-disk', 'Save current prompts to active set (or new)', '', async () => {
         let name = _activeName;
         if (!name) {
-            name = await showCustomDialog({ type: 'prompt', title: 'Save Prompt Set', message: 'Set name:', placeholder: 'My Set' });
+            name = await showCustomDialog({ type: 'prompt', title: '프롬프트 세트 저장', message: 'Set name:', placeholder: 'My Set' });
             if (!name?.trim()) return;
             name = name.trim();
         }
@@ -34021,7 +34059,7 @@ function buildQPSetManager(containerEl, onSetLoaded) {
     });
 
     const saveAsBtn = mkBtn('plus', 'Save current prompts as a new set', '', async () => {
-        const name = await showCustomDialog({ type: 'prompt', title: 'New Prompt Set', message: 'Set name:', placeholder: 'My New Set' });
+        const name = await showCustomDialog({ type: 'prompt', title: '새 프롬프트 세트', message: 'Set name:', placeholder: 'My New Set' });
         if (!name?.trim()) return;
         const n = name.trim();
         s.quickPromptSets[n] = JSON.parse(JSON.stringify(s.quickPrompts));
@@ -34032,7 +34070,7 @@ function buildQPSetManager(containerEl, onSetLoaded) {
     });
 
     const renameBtn = mkBtn('pen', 'Rename selected set', '', async () => {
-        if (!_activeName) { toastr.info('Select a set first.', EXT_DISPLAY); return; }
+        if (!_activeName) { toastr.info('세트를 먼저 선택하세요.', EXT_DISPLAY); return; }
         const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Set', message: 'New name:', defaultValue: _activeName });
         if (!newName?.trim() || newName.trim() === _activeName) return;
         const n = newName.trim();
@@ -34044,7 +34082,7 @@ function buildQPSetManager(containerEl, onSetLoaded) {
     });
 
     const deleteBtn = mkBtn('trash', 'Delete selected set', 'danger', async () => {
-        if (!_activeName) { toastr.info('Select a set first.', EXT_DISPLAY); return; }
+        if (!_activeName) { toastr.info('세트를 먼저 선택하세요.', EXT_DISPLAY); return; }
         const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Set', message: `Delete set "${_activeName}"?` });
         if (!ok) return;
         delete s.quickPromptSets[_activeName];
@@ -34071,7 +34109,7 @@ function buildQPSetManager(containerEl, onSetLoaded) {
 // ─── Sounds ─────────────────────────────────────────────────────────────
 
 const _SOUND_PRESETS = {
-    none:    { label: 'None' },
+    none:    { label: '없음' },
     chime:   { label: 'Chime' },
     bell:    { label: 'Bell' },
     soft:    { label: 'Soft Ping' },
@@ -34192,10 +34230,10 @@ function buildChangelogHTML() {
     }
 
     const celebration = current.version === '3.1.0' ? `<section class="scp-release-hero">
-        <span class="scp-release-eyebrow">Review changes</span>
-        <h2>ST-Copilot <span>3.1.0</span></h2>
+        <span class="scp-release-eyebrow">변경 검토</span>
+        <h2>Copilot <span>3.1.0</span></h2>
         <p>See what changes and choose what to apply.</p>
-        <div class="scp-release-highlights"><span><i class="fa-solid fa-brain"></i> Thinking effort</span><span><i class="fa-solid fa-layer-group"></i> Diff review</span><span><i class="fa-solid fa-diagram-project"></i> Group lorebooks</span></div>
+        <div class="scp-release-highlights"><span><i class="fa-solid fa-brain"></i> 추론 강도</span><span><i class="fa-solid fa-layer-group"></i> Diff review</span><span><i class="fa-solid fa-diagram-project"></i> Group lorebooks</span></div>
     </section>` : '';
     return `${celebration}<div class="scp-cl-current">
         <div class="scp-cl-version-badge">✦ Version ${escHtml(current.version)} ${current.date ? '· ' + escHtml(current.date) : ''}</div>
@@ -34497,7 +34535,7 @@ function _buildContextInspectorHTML(messages, sectionsById = new Map()) {
         for (const section of sections) navHtml += `<button class="scp-ctx-nav-btn scp-ctx-nav-sub${section.nested ? ' scp-ctx-nav-prompt' : ''}" data-t="${section.id}"><span>${escHtml(section.label)}</span>${tokenBadge(section.tokens)}</button>`;
         bodyHtml += `<div class="scp-ctx-block" id="${blockId}"><div class="scp-ctx-block-header scp-ctx-role-${role}">${escHtml(label)} ${tokenBadge(count)}</div><div class="scp-ctx-block-sep"></div><div class="scp-ctx-block-body"><pre class="scp-ctx-pre">${highlighted}</pre></div></div>`;
     });
-    return `<div class="scp-ctx-inspector"><nav class="scp-ctx-nav"><div class="scp-ctx-nav-summary"><strong>Request context</strong>${tokenBadge(total)}<small>Text estimates; nested sections overlap</small></div><input type="search" class="scp-sp-input scp-ctx-nav-search" aria-label="Find context section" placeholder="Find a section...">${navHtml}</nav><div class="scp-ctx-body" id="scp-ctx-body">${bodyHtml}</div></div>`;
+    return `<div class="scp-ctx-inspector"><nav class="scp-ctx-nav"><div class="scp-ctx-nav-summary"><strong>요청 컨텍스트</strong>${tokenBadge(total)}<small>Text estimates; nested sections overlap</small></div><input type="search" class="scp-sp-input scp-ctx-nav-search" aria-label="Find context section" placeholder="Find a section...">${navHtml}</nav><div class="scp-ctx-body" id="scp-ctx-body">${bodyHtml}</div></div>`;
 }
 
 let _lastInspectorMessages = [];
@@ -34625,7 +34663,7 @@ async function openInspector() {
             fmtEl.style.flex = '1';
             fmtEl.style.overflow = 'hidden';
             fmtEl.style.padding = '0';
-            fmtEl.innerHTML = '<div class="scp-ctx-loading">Preparing context payload…</div>';
+            fmtEl.innerHTML = '<div class="scp-ctx-loading">컨텍스트 준비 중…</div>';
         }
         modalEl.style.display = 'flex';
         bringWindowToFront(modalEl);
@@ -34716,7 +34754,7 @@ function buildSoundSettingsUI(container) {
     const typeLbl = document.createElement(isSP ? 'label' : 'b');
     typeLbl.className = isSP ? 'scp-sp-label' : '';
     if (!isSP) typeLbl.style.fontSize = '12px';
-    typeLbl.textContent = 'Completion Sound';
+    typeLbl.textContent = '완료 알림음';
 
     const typeWrap = document.createElement('div');
     typeWrap.style.cssText = 'display:flex;gap:6px;align-items:center';
@@ -34760,7 +34798,7 @@ function buildSoundSettingsUI(container) {
 
     const testBtn = document.createElement('button');
     testBtn.className = isSP ? 'scp-action-btn' : 'menu_button interactable';
-    testBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>Test</span>`;
+    testBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>테스트</span>`;
     if (!isSP) testBtn.style.flex = '0 0 auto';
     testBtn.addEventListener('click', () => playCompletionSound(true));
 
@@ -34775,7 +34813,7 @@ function buildSoundSettingsUI(container) {
 
     const uploadBtn = document.createElement('button');
     uploadBtn.className = isSP ? 'scp-action-btn' : 'menu_button interactable';
-    uploadBtn.innerHTML = `<i class="fa-solid fa-upload"></i><span>Upload Custom</span>`;
+    uploadBtn.innerHTML = `<i class="fa-solid fa-upload"></i><span>직접 업로드</span>`;
     if (!isSP) uploadBtn.style.flex = '1';
 
     uploadBtn.addEventListener('click', () => {
@@ -34783,11 +34821,11 @@ function buildSoundSettingsUI(container) {
         inp.type = 'file'; inp.accept = 'audio/*';
         inp.onchange = async () => {
             const file = inp.files?.[0]; if (!file) return;
-            if (file.size > 5 * 1024 * 1024) { toastr.warning('Audio file too large (>5MB).', EXT_DISPLAY); return; }
+            if (file.size > 5 * 1024 * 1024) { toastr.warning('오디오 파일은 5MB까지 가능해요.', EXT_DISPLAY); return; }
 
             const { _fileToDataUrl } = await Promise.resolve().then(function () { return utilDom; });
             const dataUrl = await _fileToDataUrl(file).catch(() => null);
-            if (!dataUrl) { toastr.error('Failed to load audio', EXT_DISPLAY); return; }
+            if (!dataUrl) { toastr.error('오디오를 불러오지 못했어요.', EXT_DISPLAY); return; }
 
             const s2 = getSettings();
             const id = 'snd_' + Date.now();
@@ -34803,7 +34841,7 @@ function buildSoundSettingsUI(container) {
 
     const deleteBtn = document.createElement('button');
     deleteBtn.className = isSP ? 'scp-action-btn scp-sp-danger-btn' : 'menu_button interactable';
-    deleteBtn.innerHTML = `<i class="fa-solid fa-trash"></i><span>Delete</span>`;
+    deleteBtn.innerHTML = `<i class="fa-solid fa-trash"></i><span>삭제</span>`;
     if (!isSP) deleteBtn.style.flex = '1';
 
     deleteBtn.addEventListener('click', async () => {
@@ -34847,7 +34885,7 @@ function buildSoundSettingsUI(container) {
     const volLbl = document.createElement(isSP ? 'label' : 'b');
     volLbl.className = isSP ? 'scp-sp-label' : '';
     if (!isSP) volLbl.style.fontSize = '12px';
-    volLbl.textContent = 'Volume';
+    volLbl.textContent = '음량';
 
     const volWrap = document.createElement('div');
     volWrap.className = isSP ? 'scp-sp-row' : '';
@@ -34920,7 +34958,7 @@ let ST_WorldInfo = null;
 let ST_Utils = null;
 let ST_Host = null;
 let extVersion = '?';
-let __extPath = 'third-party/ST-Copilot';
+let __extPath = 'third-party/ST-Copilot_KO';
 
 const modulePath = new URL(import.meta.url).pathname.match(/\/scripts\/extensions\/(.+)\/[^\/]+\.js$/);
 if (modulePath) __extPath = decodeURI(modulePath[1]).replace(/\/src$/, '');
@@ -34970,7 +35008,7 @@ function refreshSessionDropdown() {
     const listEl = document.getElementById('scp-sess-list');
     if (!nameEl || !listEl) return;
     const activeSess = bucket.sessions.find(s => s.id === bucket.activeSessionId);
-    nameEl.textContent = activeSess?.name || 'No Sessions';
+    nameEl.textContent = activeSess?.name || '세션 없음';
     listEl.innerHTML = '';
 
     if (!bucket.sessions.length) {
@@ -34992,14 +35030,14 @@ function refreshSessionDropdown() {
             item.appendChild(sessionTagBadges(sess));
             if (sess.isTemporary) {
                 const badge = document.createElement('span'); badge.className = 'scp-sess-tmp-badge';
-                badge.title = 'Temporary session — will be deleted on switch'; badge.textContent = 'tmp';
+                badge.title = '임시 세션 · 다른 세션으로 전환하면 삭제됩니다'; badge.textContent = 'tmp';
                 item.appendChild(badge);
             }
 
             if (sess.id === bucket.activeSessionId) {
                 const tmpBtn = document.createElement('button');
                 tmpBtn.className = `scp-sess-tmp-btn${sess.isTemporary ? ' active' : ''}`;
-                tmpBtn.title = sess.isTemporary ? 'Make permanent' : 'Make temporary';
+                tmpBtn.title = sess.isTemporary ? '일반 세션으로 변경' : '임시 세션으로 변경';
                 tmpBtn.append(icon('history'));
                 tmpBtn.addEventListener('click', e => {
                     e.stopPropagation();
@@ -35015,8 +35053,8 @@ function refreshSessionDropdown() {
                 if (actSess && actSess.isTemporary && actSess.id !== sess.id) {
                     const ok = await showCustomDialog({
                         type: 'confirm',
-                        title: 'Delete Temporary Session?',
-                        message: 'Your current session is temporary. Switching will permanently delete it. Continue?'
+                        title: '임시 세션을 삭제할까요?',
+                        message: '다른 세션으로 전환하면 현재 임시 세션이 영구 삭제됩니다. 계속할까요?'
                     });
                     if (!ok) return;
                 }
@@ -35117,7 +35155,7 @@ function attachWindowListeners() {
     // Session dropdown
     document.getElementById('scp-sess-trigger')?.addEventListener('click', e => {
         e.stopPropagation();
-        if (state.generating) { toastr.warning('Please wait for generation to finish.', EXT_DISPLAY); return; }
+        if (state.generating) { toastr.warning('생성이 끝날 때까지 기다려 주세요.', EXT_DISPLAY); return; }
         const panel = document.getElementById('scp-sess-panel'); const trigger = document.getElementById('scp-sess-trigger');
         const isOpen = panel.classList.contains('open');
         panel.classList.toggle('open', !isOpen); trigger.classList.toggle('open', !isOpen);
@@ -35146,7 +35184,7 @@ function attachWindowListeners() {
             const ctx = SillyTavern.getContext();
             const activeChatId = (typeof ctx.getCurrentChatId === 'function' ? ctx.getCurrentChatId() : null) || ctx.chatId;
             if (activeChatId && activeChatId !== 'default') {
-                toastr.warning('Session storage needs attention before creating a new session. Opening Session files…', EXT_DISPLAY);
+                toastr.warning('새 세션을 만들기 전에 저장 상태를 확인하세요. 세션 파일을 엽니다…', EXT_DISPLAY);
                 Promise.resolve().then(function () { return uiPromptManager; }).then(m => m.openSessionStorageModal?.());
                 return;
             }
@@ -35156,8 +35194,8 @@ function attachWindowListeners() {
         if (activeSess && activeSess.isTemporary) {
             const ok = await showCustomDialog({
                 type: 'confirm',
-                title: 'Delete Temporary Session?',
-                message: 'Your current session is temporary. Creating a new one will permanently delete it. Continue?'
+                title: '임시 세션을 삭제할까요?',
+                message: '새 세션을 만들면 현재 임시 세션이 영구 삭제됩니다. 계속할까요?'
             });
             if (!ok) return;
         }
@@ -35179,7 +35217,7 @@ function attachWindowListeners() {
         const sess = getCurrentSession();
         if (!sess) return;
         const oldName = sess.name;
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Session', message: 'New session name:', defaultValue: sess.name });
+        const newName = await showCustomDialog({ type: 'prompt', title: '세션 이름 변경', message: '새 세션 이름', defaultValue: sess.name });
         if (!newName?.trim() || newName.trim() === oldName) return;
         sess.name = newName.trim();
         Promise.resolve().then(function () { return session; }).then(m => m.saveSessionsToMetadata());
@@ -35188,7 +35226,7 @@ function attachWindowListeners() {
     });
 
     document.getElementById('scp-del-sess-btn')?.addEventListener('click', async () => {
-        const result = await confirmDeleteCurrentSession(() => showCustomDialog({ type: 'confirm', title: 'Delete Session', message: 'Delete this session and all its messages? This cannot be undone.' }));
+        const result = await confirmDeleteCurrentSession(() => showCustomDialog({ type: 'confirm', title: '세션 삭제', message: '이 세션과 모든 메시지를 삭제할까요? 되돌릴 수 없어요.' }));
         if (result.status !== 'deleted') return;
         refreshSessionDropdown(); renderSession(result.session);
     });
@@ -38913,40 +38951,40 @@ function buildStorageRecoveryRow() {
         if (valid()) await refreshView(valid);
     };
     if (recovery.status === 'link-unconfirmed') note.textContent = 'The file was saved. Retry reuses it and checks the on-disk chat header; the link stays unconfirmed until that exact header pointer is observed. A later ordinary SillyTavern save may persist the in-memory pointer. An unacknowledged RAM-only draft may be lost on reload or tab close.';
-    if (recovery.status === 'link-unconfirmed') row.append(button('Retry chat link', async () => {
+    if (recovery.status === 'link-unconfirmed') row.append(button('채팅 연결 재시도', async () => {
         if (!current()) return;
         const result = await retryPendingChatLink();
         if (result.status === 'link-unconfirmed' || result.status === 'confirmed') await refreshCommittedBinding(result);
         else if (result.status !== 'stale' && current()) note.textContent = 'The saved file could not be safely linked. Its original file remains unchanged.';
     }));
-    if (recovery.status === 'load-ownerless') note.textContent = 'Session storage from an older or different Copilot build was found; ownership cannot be verified. Use Copy into this chat to open it here, or export it. The original is kept.';
-    if (recovery.status === 'load-copy') note.textContent = 'This branch still points to its parent session. The parent is read-only here. Search for an existing branch file below, or explicitly create a new branch copy.';
+    if (recovery.status === 'load-ownerless') note.textContent = '다른 버전에서 저장해 소유자를 확인할 수 없어요. 이 채팅으로 복사하거나 내보내세요. 원본은 유지돼요.';
+    if (recovery.status === 'load-copy') note.textContent = '원본 세션은 읽기 전용이에요. 아래에서 기존 분기 파일을 찾거나 분기 사본을 만드세요.';
     row.append(note);
-    if (recovery.status === 'load-ownerless') row.append(button('Copy into this chat', async () => {
+    if (recovery.status === 'load-ownerless') row.append(button('이 채팅으로 복사', async () => {
         if (!current()) return;
         const result = await copyRecoverySession(fileId);
         if (result.bodyInstalled === true && result.fileId === getCurrentSessionFileId() && sameChatOwner() &&
             getSessionActivationToken() === result.activationToken) await refreshCommittedBinding(result);
-        else note.textContent = 'Copy was not confirmed. Retry to use the same destination.';
+        else note.textContent = '복사를 확인하지 못했어요. 같은 위치로 다시 시도하세요.';
     }));
-    if (recovery.status === 'load-copy') row.append(button(recovery.knownCopy ? 'Retry known branch copy' : 'Create new branch copy', async () => {
+    if (recovery.status === 'load-copy') row.append(button(recovery.knownCopy ? '기존 분기 복사 재시도' : '분기 사본 만들기', async () => {
         if (!current()) return;
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Create a new branch copy?',
-            message: 'Search for an existing branch session first. The file list may be incomplete, so another copy may already exist. Create a new copy from the parent session?' });
+        const ok = await showCustomDialog({ type: 'confirm', title: '새 분기 사본을 만들까요?',
+            message: '기존 분기 세션부터 검색하세요. 목록에 없는 사본이 있을 수 있어요. 원본 세션을 복사할까요?' });
         if (!ok || !current()) return;
         const result = await copyRecoverySession(fileId);
         if (result.bodyInstalled === true && result.fileId === getCurrentSessionFileId() && sameChatOwner() &&
             getSessionActivationToken() === result.activationToken) await refreshCommittedBinding(result);
-        else if (current()) note.textContent = 'Copy was not confirmed. Retry to use the same destination file.';
+        else if (current()) note.textContent = '복사를 확인하지 못했어요. 같은 파일로 다시 시도하세요.';
     }));
-    if (!['reset-unconfirmed', 'link-unconfirmed', 'load-copy'].includes(recovery.status)) row.append(button(loadFailure ? 'Retry session load' : 'Retry session save check', async () => {
+    if (!['reset-unconfirmed', 'link-unconfirmed', 'load-copy'].includes(recovery.status)) row.append(button(loadFailure ? '세션 다시 불러오기' : '세션 저장 다시 확인', async () => {
         if (!current()) return;
         const result = await retryUncertainSessionSave(fileId);
         if (result.bodyInstalled === true && sameChatOwner() && !!result.fileId && result.fileId === getCurrentSessionFileId())
             await refreshCommittedBinding(result);
         else if (current()) refreshSessionStorage();
     }));
-    if (loadFailure && recovery.status !== 'load-capacity') row.append(button(recovery.deletedConfirmed ? 'Start fresh after confirmed deletion' : 'Detach link and start fresh', async () => {
+    if (loadFailure && recovery.status !== 'load-capacity') row.append(button(recovery.deletedConfirmed ? '삭제 확인 후 새로 시작' : '연결 해제 후 새로 시작', async () => {
         if (!current()) return;
         const ok = await showCustomDialog({ type: 'confirm', title: recovery.deletedConfirmed ? 'Start a fresh session?' : 'Detach link and start fresh?',
             message: recovery.deletedConfirmed
@@ -38961,7 +38999,7 @@ function buildStorageRecoveryRow() {
         else if (result.status === 'archive-full' && sameChatOwner() && current()) note.textContent = 'The recovery archive is full. Export or explicitly abandon an older archived draft, then retry Start fresh. This chat remains linked and write-blocked.';
         else if (sameChatOwner() && current()) note.textContent = 'Could not detach the link because the chat state changed. Please retry.';
     }));
-    row.append(button('Export session recovery draft', async () => {
+    row.append(button('세션 복구 초안 내보내기', async () => {
         if (!current()) return;
         const local = getUncertainSessionDraft(fileId) || await readPendingLinkSource(fileId);
         if (!current()) return;
@@ -38970,7 +39008,7 @@ function buildStorageRecoveryRow() {
         const link = document.createElement('a'); link.href = url; link.download = fileId; link.click();
         setTimeout(() => URL.revokeObjectURL(url), 0);
     }));
-    if (recovery.status === 'conflict') row.append(button('Open server session version', async () => {
+    if (recovery.status === 'conflict') row.append(button('서버에 저장된 세션 열기', async () => {
         if (!current()) return;
         if (await openUncertainServerSession(fileId)) {
             const expected = getSessionActivationToken();
@@ -38989,7 +39027,7 @@ function buildFileSearchRow() {
     const current = () => getSessionActivationToken() === activation && getChatStorageIdentity() === identity;
     const row = element('div', undefined, 'scp-pm-row scp-storage-search');
     const status = element('div', 'Reconnect an older session file to this chat. Scanning may omit some files; choose a candidate below or paste its exact file ID to verify ownership.', 'scp-storage-search-status');
-    const input = element('input', undefined, 'scp-sp-input scp-storage-search-input'); input.placeholder = 'copilot_sess_…json (exact file ID)';
+    const input = element('input', undefined, 'scp-sp-input scp-storage-search-input'); input.placeholder = 'copilot_sess_…json (정확한 파일 ID)';
     const list = element('div', undefined, 'scp-storage-candidates');
     const choose = async fileId => {
         if (!current()) return;
@@ -39000,9 +39038,9 @@ function buildFileSearchRow() {
         if (after !== getSessionActivationToken() || getCurrentSessionFileId() !== result.fileId) return;
         chat.renderSession?.(getCurrentSession()); app.refreshSessionDropdown?.(); refreshSessionStorage();
     };
-    row.append(status, input, button('Verify and attach exact file', () => choose(input.value.trim())), button('Scan loose files', async () => {
+    row.append(status, input, button('파일 확인 후 연결', () => choose(input.value.trim())), button('미연결 파일 검색', async () => {
         if (!current()) return;
-        status.textContent = 'Scanning loose files…';
+        status.textContent = '미연결 파일 검색 중…';
         try {
             const { discoverSessionFileCandidates } = await Promise.resolve().then(function () { return featureStorageCleanup; });
             const candidates = await discoverSessionFileCandidates();
@@ -39018,14 +39056,14 @@ function buildRecoveryArchiveRows() {
     return getSessionRecoveryArchives().map(archive => {
         const row = element('div', undefined, 'scp-pm-row scp-storage-card scp-storage-card-archive');
         const note = element('div', `RAM recovery draft for ${archive.fileId}. This draft lives in memory only and may be lost on reload or tab close.`, 'scp-storage-card-note');
-        row.append(note, button('Export archived recovery draft', () => {
+        row.append(note, button('보관한 복구 초안 내보내기', () => {
             const draft = getSessionRecoveryArchiveDraft(archive.key, archive.revision);
             if (!draft) { note.textContent = 'This recovery draft is no longer available for the current owner and chat.'; return; }
             const url = URL.createObjectURL(new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' }));
             const link = document.createElement('a'); link.href = url; link.download = archive.fileId; link.click();
             setTimeout(() => URL.revokeObjectURL(url), 0);
         }));
-        row.append(button('Abandon archived recovery draft', async () => {
+        row.append(button('보관한 복구 초안 폐기', async () => {
             const ok = await showCustomDialog({ type: 'confirm', title: 'Abandon this recovery draft?',
                 message: `This removes the RAM-only recovery copy for ${archive.fileId}. Export it first if you may need it.` });
             if (!ok) return;
@@ -39068,13 +39106,13 @@ function buildStorageOverviewSection(fileId, recovery, archiveCount) {
     const fileCode = element('code', fileId || 'Not created yet (saves automatically on first message)', 'scp-storage-file-id');
     fileRow.append(fileLabel, fileCode);
     if (fileId) {
-        const copyBtn = element('button', 'Copy ID', 'scp-action-btn scp-storage-copy-btn');
+        const copyBtn = element('button', 'ID 복사', 'scp-action-btn scp-storage-copy-btn');
         copyBtn.type = 'button';
         copyBtn.title = 'Copy exact session file ID';
         copyBtn.addEventListener('click', async () => {
             try { await copyText?.(fileId); } catch (_) { navigator.clipboard?.writeText?.(fileId); }
-            copyBtn.textContent = 'Copied';
-            setTimeout(() => { copyBtn.textContent = 'Copy ID'; }, 1400);
+            copyBtn.textContent = '복사됨';
+            setTimeout(() => { copyBtn.textContent = 'ID 복사'; }, 1400);
         });
         fileRow.append(copyBtn);
     }
@@ -39199,7 +39237,7 @@ function beginEdit(profile, row) {
         activation: getSessionActivationToken(), saving: false };
     editor = draft;
     const note = element('div', '', 'scp-sp-hint'); note.setAttribute('role', 'status');
-    const save = button('Save to preset', async () => {
+    const save = button('프리셋에 저장', async () => {
         if (editor !== draft || draft.saving) return;
         const next = value();
         if (!draft.changed()) { resetEditor(); refreshPromptManager(); return; }
@@ -39217,8 +39255,8 @@ function beginEdit(profile, row) {
     });
     const actions = element('div', undefined, 'scp-pm-toolbar');
     actions.append(button('Diff', () => openTextDiffModal('Prompt settings: current -> draft', JSON.stringify(row.settings, null, 2), JSON.stringify(value(), null, 2))),
-        save, button('Cancel', async () => { if (await canDiscard()) { resetEditor(); refreshPromptManager(); } }));
-    area.replaceChildren(element('strong', 'Edit ' + row.name), form, actions, note);
+        save, button('취소', async () => { if (await canDiscard()) { resetEditor(); refreshPromptManager(); } }));
+    area.replaceChildren(element('strong', '편집 ' + row.name), form, actions, note);
     enhancePromptEditor(area, inputs.content, profile, row);
     refreshPromptManager(); inputs.name.focus(); area.scrollIntoView?.({ block: 'nearest' });
 }
@@ -39333,7 +39371,7 @@ function refreshPromptManager() {
     }
     if (entry.editable && !editor) {
         const actions = element('div', undefined, 'scp-pm-toolbar');
-        actions.append(button('Edit prompt', () => beginEdit(profile, entry)));
+        actions.append(button('프롬프트 편집', () => beginEdit(profile, entry)));
         detail.append(actions);
     }
     library.append(nav, detail);
@@ -44492,9 +44530,9 @@ async function discoverSessionFileCandidates() {
     return [...await _listSessionFilesOnDisk(SillyTavern.getContext())].slice(0, MAX_LIST_ROWS);
 }
 
-async function _collectReferencedIds(ctx) {
+async function _collectReferencedIds(ctx, linked = new Set()) {
     const referenced = new Set();
-    const addMeta = meta => { const id = meta?.st_copilot?.file_id; if (id) referenced.add(id); };
+    const addMeta = meta => { const id = meta?.st_copilot?.file_id; if (id) { referenced.add(id); linked.add(id); } };
     const res = await fetch('/api/chats/recent', {
         method: 'POST', headers: { ...ctx.getRequestHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ metadata: true }),
@@ -44513,25 +44551,100 @@ async function _collectReferencedIds(ctx) {
     return referenced;
 }
 
-/** Report candidates only: the host chat list can omit unreadable chats. */
+const validName = id => /^copilot_sess_[\w-]+\.json$/.test(id);
+async function rawFile(id) {
+    if (!validName(id)) throw Error('파일명 오류');
+    const r = await fetch('/user/files/' + encodeURIComponent(id), {cache:'no-store'});
+    if (!r.ok || r.redirected) throw Error('읽기 실패');
+    return await r.text();
+}
 async function runOrphanCleanup() {
+    if (document.querySelector('#scp-ko-store')) return;
     const ctx = SillyTavern.getContext();
+    const d = document.createElement('dialog');
+    d.id = 'scp-ko-store';
+    d.style.cssText = 'width:min(680px,94vw);max-height:85dvh;background:var(--SmartThemeBlurTintColor,#24252a);color:var(--SmartThemeBodyColor,#eee);backdrop-filter:blur(28px);border:1px solid #8887;border-radius:16px;padding:16px;overflow:auto;text-align:left';
+    d.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between"><b>Copilot 저장소 관리</b><button>닫기</button></div><p>서버가 반환한 파일만 표시해요. 검색에서 누락된 채팅이 있을 수 있어요. 연결 미확인 파일도 사용 중일 수 있으니 삭제 전에 확인하세요.</p><strong>파일 검색 중…</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0"><button disabled>미확인 항목 선택</button><button disabled>선택 백업</button><button disabled>백업 확인 후 삭제</button></div><small>삭제하려면 선택 백업으로 받은 JSON을 다시 선택하세요. 백업에는 대화 원문이 포함돼요.</small><section></section>';
+    const [close,all,backup,del] = d.querySelectorAll('button');
+    for (const b of [close,all,backup,del]) b.className = 'menu_button interactable';
+    const status = d.querySelector('strong'), list = d.querySelector('section');
+    document.body.append(d); d.showModal();
+    close.onclick = () => d.close();
+    d.onclose = () => d.remove();
+    const rows = [];
+    let bytes = 0, failed = 0, busy = false;
+    const selected = () => rows.filter(x => x.box.checked && !x.box.disabled);
+    const summary = () => {
+        status.textContent = '검색 ' + rows.length + '개 · 읽은 용량 ' + (bytes/1024).toFixed(1) + ' KB · 읽기 실패 ' + failed + '개 · 선택 ' + selected().length + '개';
+        backup.disabled = del.disabled = busy || !selected().length;
+    };
     try {
-        toastr.info('Scanning Copilot session files…', EXT_DISPLAY);
-        const [onDisk, referenced] = await Promise.all([_listSessionFilesOnDisk(ctx), _collectReferencedIds(ctx)]);
-        const candidates = [...onDisk].filter(id => !referenced.has(id));
-        _dbgAdd('CLEANUP_SCAN', { onDisk: onDisk.size, referenced: referenced.size, candidates: candidates.length });
-        const rows = candidates.slice(0, MAX_LIST_ROWS);
-        const more = candidates.length > rows.length ? `\n…and ${candidates.length - rows.length} more` : '';
-        await showCustomDialog({
-            type: 'alert', title: 'Session file scan',
-            message: `${candidates.length} file(s) were not referenced by scanned chats. Some chats may not have been scanned, so no files were deleted.${rows.length ? `\n\n${rows.join('\n')}${more}` : ''}`,
-        });
-    } catch (e) {
-        _dbgAdd('CLEANUP_FAILED', { error: e?.message || String(e) });
-        console.error(`[${EXT_DISPLAY}] session file scan failed:`, e);
-        toastr.error(`Session file scan failed: ${e.message}. No files were deleted.`, EXT_DISPLAY, { timeOut: 10000 });
-    }
+        const linked = new Set();
+        const [disk, refs] = await Promise.all([_listSessionFilesOnDisk(ctx),_collectReferencedIds(ctx, linked)]);
+        for (const id of new Set([...disk,...linked])) {
+            if (!d.open) return;
+            if (!validName(id)) continue;
+            const label = document.createElement('label'), box = document.createElement('input');
+            box.type = 'checkbox'; box.disabled = true; box.onchange = summary;
+            label.style.cssText = 'display:block;padding:12px 0;border-top:1px solid #8885;overflow-wrap:anywhere;white-space:pre-line';
+            label.append(box);
+            let raw;
+            try {
+                raw = await rawFile(id);
+                const p = JSON.parse(raw);
+                if (!Array.isArray(p?.bucket?.sessions)) throw Error();
+                const size = new TextEncoder().encode(raw).length;
+                bytes += size;
+                const owner = p.owner?.id, name = (p.owner?.type === 'group' ? ctx.groups?.find(g=>String(g.id)===owner) : ctx.characters?.find(c=>c?.avatar===owner))?.name || owner || '소유자 미상';
+                box.disabled = refs.has(id) || koBusy(id) || !disk.has(id) || p.file_id !== id || p._version !== 4 || !owner;
+                label.append(' '+(box.disabled?'보호됨':'연결 미확인')+' · '+name+' / '+(p.chat_id_reference||'채팅 미상')+'\n'+id+'\n'+(size/1024).toFixed(1)+' KB · 마지막 저장 '+(p.updated_at?new Date(p.updated_at).toLocaleString('ko-KR'):'미상'));
+            } catch {
+                if (!disk.has(id)) continue;
+                failed++; label.append(' 읽기 실패 · '+id);
+            }
+            list.append(label); rows.push({box,id,raw:box.disabled?null:raw,label}); summary();
+        }
+        summary(); all.disabled = false;
+    } catch { status.textContent = '서버에서 파일 또는 채팅 목록을 가져오지 못했어요.'; return; }
+    all.onclick = () => {
+        const value = rows.some(r=>!r.box.disabled&&!r.box.checked);
+        for (const r of rows) if (!r.box.disabled) r.box.checked = value;
+        summary();
+    };
+    backup.onclick = () => {
+        const a = document.createElement('a');
+        const files = Object.fromEntries(selected().map(r=>[r.id,r.raw]));
+        a.href = URL.createObjectURL(new Blob([JSON.stringify({files})],{type:'application/json'}));
+        a.download = 'Copilot-backup-'+Date.now()+'.json'; d.append(a); a.click(); a.remove();
+        setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    };
+    del.onclick = () => {
+        const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
+        input.onchange = async () => {
+            if (!input.files.length || busy || !d.open) return;
+            const targets = selected();
+            busy = true; summary(); all.disabled = true;
+            let count = 0;
+            try {
+                const {files} = JSON.parse(await input.files[0].text());
+                if (!targets.every(r=>files?.[r.id]===r.raw)) throw Error('백업이 일치하지 않아요.');
+                if (!d.open || !confirm('연결 미확인 파일 '+targets.length+'개를 서버에서 삭제할까요? 사용 중인 채팅도 영향을 받을 수 있어요.')) return;
+                const refs = await _collectReferencedIds(SillyTavern.getContext());
+                for (const r of targets) {
+                    const remove = async () => {
+                        if (refs.has(r.id) || await rawFile(r.id)!==r.raw || koBusy(r.id) || !d.open ||
+                            SillyTavern.getContext().chatMetadata?.st_copilot?.file_id===r.id) return;
+                        if (await deleteSessionFile(r.id)) { count++; r.box.checked=false; r.box.disabled=true; r.label.textContent='삭제됨 · '+r.id; }
+                    };
+                    if (navigator.locks) await navigator.locks.request('st-copilot-ko:'+r.id,remove);
+                    else await remove();
+                }
+                alert(count+'개 삭제 완료. 목록을 다시 열면 용량이 갱신돼요.');
+            } catch(e) { alert(count+'개 삭제 후 중단 · '+e.message); }
+            finally {busy=false; all.disabled=false; summary();}
+        };
+        input.click();
+    };
 }
 
 var featureStorageCleanup = /*#__PURE__*/Object.freeze({

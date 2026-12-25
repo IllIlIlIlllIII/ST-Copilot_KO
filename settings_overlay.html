@@ -5,47 +5,47 @@
       <div class="scp-sp-header-top">
         <div class="scp-sp-header-left">
           <span class="scp-sp-header-icon" aria-hidden="true">${I.gear}</span>
-          <span class="scp-sp-title">Settings</span>
+          <span class="scp-sp-title">설정</span>
         </div>
         <div class="scp-sp-header-right">
           <div class="scp-sp-search-wrap">
             <span class="scp-sp-search-icon" aria-hidden="true">${I.search}</span>
-            <input type="search" id="scp-sp-search" class="scp-sp-search-input" placeholder="Search settings..." aria-label="Search settings" autocomplete="off">
-            <button type="button" id="scp-sp-search-clear" class="scp-sp-search-clear" title="Clear search" aria-label="Clear search" hidden>${I.x}</button>
+            <input type="search" id="scp-sp-search" class="scp-sp-search-input" placeholder="설정 검색…" aria-label="설정 검색" autocomplete="off">
+            <button type="button" id="scp-sp-search-clear" class="scp-sp-search-clear" title="검색어 지우기" aria-label="검색어 지우기" hidden>${I.x}</button>
           </div>
-          <button type="button" class="scp-sp-close-btn" id="scp-sp-close" title="Close settings" aria-label="Close settings">${I.x}</button>
+          <button type="button" class="scp-sp-close-btn" id="scp-sp-close" title="설정 닫기" aria-label="설정 닫기">${I.x}</button>
         </div>
       </div>
-      <div class="scp-sp-tabs" role="tablist" aria-label="Settings sections">
+      <div class="scp-sp-tabs" role="tablist" aria-label="설정 항목">
         <button type="button" class="scp-sp-tab active" role="tab" aria-selected="true" data-sptab="global">
           <svg class="scp-sp-tab-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          <span>Global</span>
+          <span>전역</span>
         </button>
         <button type="button" class="scp-sp-tab" role="tab" aria-selected="false" data-sptab="prompts">
           <svg class="scp-sp-tab-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          <span>Quick Prompts</span>
+          <span>빠른 프롬프트</span>
         </button>
         <button type="button" class="scp-sp-tab" role="tab" aria-selected="false" data-sptab="session">
           <svg class="scp-sp-tab-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>Session</span>
-          <span class="scp-sp-override-dot" id="scp-sp-override-dot" style="display:none" title="Session overrides active"></span>
+          <span>세션</span>
+          <span class="scp-sp-override-dot" id="scp-sp-override-dot" style="display:none" title="세션 개별 설정 사용 중"></span>
         </button>
         <button type="button" class="scp-sp-tab" role="tab" aria-selected="false" data-sptab="memory">
           <svg class="scp-sp-tab-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54"/></svg>
-          <span>Memory</span>
-          <span class="scp-sp-memory-dot" id="scp-sp-memory-dot" style="display:none" title="Memory active"></span>
+          <span>기억</span>
+          <span class="scp-sp-memory-dot" id="scp-sp-memory-dot" style="display:none" title="기억 활성화됨"></span>
         </button>
         <button type="button" class="scp-sp-tab" role="tab" aria-selected="false" data-sptab="tools">
           <svg class="scp-sp-tab-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-          <span>Tools</span>
+          <span>도구</span>
         </button>
         <button type="button" class="scp-sp-tab" role="tab" aria-selected="false" data-sptab="stats">
           <svg class="scp-sp-tab-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-          <span>Stats</span>
+          <span>통계</span>
         </button>
         <button type="button" class="scp-sp-tab" role="tab" aria-selected="false" data-sptab="about">
           <svg class="scp-sp-tab-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-          <span>About</span>
+          <span>정보</span>
         </button>
       </div>
     </div>
@@ -56,16 +56,16 @@
       <div class="scp-sp-tab-pane" id="scp-sp-pane-global">
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-sliders"></i> General</div>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-enabled"><span>Enable ST-Copilot</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-icon-persistent"><span>Always show floating icon</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-wobble-window"><span>Wobbly window drag <span class="scp-sp-hint">(jelly physics on move)</span></span></label>
-          <label class="scp-sp-check" title="Disables all blur/backdrop filters, CSS animations & transitions, heavy shadows, video backgrounds, and throttles streaming redraws & DOM scanning for low-end devices."><input type="checkbox" id="scp-sp-perf-mode"><span>Low Performance Mode (Save CPU)</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-changelog-auto"><span>Show changelog on update</span></label>
-          <button class="scp-action-btn" id="scp-sp-open-changelog" style="margin-top:4px;align-self:flex-start">${I.starFill}<span>What's New</span></button>
-          <button type="button" class="scp-action-btn scp-start-tutorial" style="margin-top:4px;align-self:flex-start"><i class="fa-solid fa-compass"></i><span>Start tutorial</span></button>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-sliders"></i> 일반</div>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-enabled"><span>Copilot 사용</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-icon-persistent"><span>플로팅 아이콘 항상 표시</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-wobble-window"><span>창 이동 시 흔들림 <span class="scp-sp-hint">(이동 시 젤리 효과)</span></span></label>
+          <label class="scp-sp-check" title="흐림 효과, 애니메이션, 그림자와 동영상 배경을 끄고 화면 갱신과 DOM 탐색 빈도를 줄입니다."><input type="checkbox" id="scp-sp-perf-mode"><span>저사양 모드 (CPU 절약)</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-changelog-auto"><span>업데이트 시 변경 내역 표시</span></label>
+          <button class="scp-action-btn" id="scp-sp-open-changelog" style="margin-top:4px;align-self:flex-start">${I.starFill}<span>업데이트 내역</span></button>
+          <button type="button" class="scp-action-btn scp-start-tutorial" style="margin-top:4px;align-self:flex-start"><i class="fa-solid fa-compass"></i><span>튜토리얼 시작</span></button>
           <div class="scp-sp-field" style="margin-top:8px">
-            <label class="scp-sp-label">Window Opacity</label>
+            <label class="scp-sp-label">창 불투명도</label>
             <div class="scp-sp-row">
               <input type="range" class="scp-slider" id="scp-sp-opacity-slider" min="20" max="100" style="flex:1">
               <span id="scp-sp-opacity-val" style="min-width:32px;text-align:right;font-size:11px;color:var(--scp-accent)">95%</span>
@@ -74,35 +74,35 @@
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-keyboard"></i> Shortcuts</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-keyboard"></i> 단축키</div>
           <div class="scp-sp-row" style="gap:8px;margin-bottom:6px">
-            <label class="scp-sp-check" style="flex:0 0 120px"><input type="checkbox" id="scp-sp-hotkey-enabled"><span>Toggle Window</span></label>
+            <label class="scp-sp-check" style="flex:0 0 120px"><input type="checkbox" id="scp-sp-hotkey-enabled"><span>창 열기/닫기</span></label>
             <input type="text" class="scp-sp-input" id="scp-sp-hotkey" placeholder="Alt+Shift+C" style="flex:1">
           </div>
           <div class="scp-sp-row" style="gap:8px;margin-bottom:6px">
-            <label class="scp-sp-check" style="flex:0 0 120px"><input type="checkbox" id="scp-sp-search-hotkey-enabled"><span>Chat Search</span></label>
+            <label class="scp-sp-check" style="flex:0 0 120px"><input type="checkbox" id="scp-sp-search-hotkey-enabled"><span>채팅 검색</span></label>
             <input type="text" class="scp-sp-input" id="scp-sp-search-hotkey" placeholder="Ctrl+F" style="flex:1">
           </div>
           <div class="scp-sp-row" style="gap:8px;margin-bottom:6px">
-            <label class="scp-sp-check" style="flex:0 0 120px"><input type="checkbox" id="scp-sp-palette-hotkey-enabled"><span>Command Palette</span></label>
+            <label class="scp-sp-check" style="flex:0 0 120px"><input type="checkbox" id="scp-sp-palette-hotkey-enabled"><span>명령 팔레트</span></label>
             <input type="text" class="scp-sp-input" id="scp-sp-palette-hotkey" placeholder="Alt+Shift+P" style="flex:1">
         </div>
         <div class="scp-sp-row" style="gap:8px">
-            <label class="scp-sp-check" style="flex:0 0 120px"><input type="checkbox" id="scp-sp-ghost-hotkey-enabled"><span>Ghost Mode</span></label>
+            <label class="scp-sp-check" style="flex:0 0 120px"><input type="checkbox" id="scp-sp-ghost-hotkey-enabled"><span>고스트 모드</span></label>
             <input type="text" class="scp-sp-input" id="scp-sp-ghost-hotkey" placeholder="Alt+Shift+G" style="flex:1">
           </div>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-volume-high"></i> Completion Sound</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-volume-high"></i> 완료 알림음</div>
           <div id="scp-sp-sound-settings"></div>
-          <label class="scp-sp-check" style="margin-top:6px"><input type="checkbox" id="scp-sp-sound-unfocused"><span>Only play when window is not focused</span></label>
+          <label class="scp-sp-check" style="margin-top:6px"><input type="checkbox" id="scp-sp-sound-unfocused"><span>창이 비활성 상태일 때만 재생</span></label>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-ghost"></i> Ghost Mode</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-ghost"></i> 고스트 모드</div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">Ghost Opacity <span class="scp-sp-hint">(window becomes transparent + click-through)</span></label>
+            <label class="scp-sp-label">고스트 모드 불투명도 <span class="scp-sp-hint">(창이 투명해지고 뒤쪽 클릭 가능)</span></label>
             <div class="scp-sp-row">
               <input type="range" class="scp-slider" id="scp-sp-ghost-opacity" min="15" max="50" style="flex:1">
               <span id="scp-sp-ghost-opacity-val" style="min-width:32px;text-align:right;font-size:11px;color:var(--scp-accent)">15%</span>
@@ -111,228 +111,228 @@
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-bookmark"></i> Configuration Profiles</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-bookmark"></i> 설정 프로필</div>
           <div class="scp-profile-bar">
             <select id="scp-sp-profile-select"></select>
-            <button class="scp-profile-icon-btn" id="scp-sp-profile-save" title="Save to profile"><i class="fa-solid fa-floppy-disk"></i></button>
-            <button class="scp-profile-icon-btn" id="scp-sp-profile-create" title="New profile"><i class="fa-solid fa-plus"></i></button>
-            <button class="scp-profile-icon-btn" id="scp-sp-profile-duplicate" title="Duplicate profile"><i class="fa-solid fa-copy"></i></button>
-            <button class="scp-profile-icon-btn" id="scp-sp-profile-rename" title="Rename"><i class="fa-solid fa-pen"></i></button>
-            <button class="scp-profile-icon-btn danger" id="scp-sp-profile-delete" title="Delete"><i class="fa-solid fa-trash"></i></button>
+            <button class="scp-profile-icon-btn" id="scp-sp-profile-save" title="프로필에 저장"><i class="fa-solid fa-floppy-disk"></i></button>
+            <button class="scp-profile-icon-btn" id="scp-sp-profile-create" title="새 프로필"><i class="fa-solid fa-plus"></i></button>
+            <button class="scp-profile-icon-btn" id="scp-sp-profile-duplicate" title="프로필 복제"><i class="fa-solid fa-copy"></i></button>
+            <button class="scp-profile-icon-btn" id="scp-sp-profile-rename" title="이름 변경"><i class="fa-solid fa-pen"></i></button>
+            <button class="scp-profile-icon-btn danger" id="scp-sp-profile-delete" title="삭제"><i class="fa-solid fa-trash"></i></button>
           </div>
           <div class="scp-binding-row" id="scp-sp-binding-section" style="display:none">
-            <span class="scp-binding-label">Auto-load for:</span>
-            <button class="scp-bind-btn" id="scp-sp-bind-char"><i class="fa-solid fa-user"></i> Character</button>
-            <button class="scp-bind-btn" id="scp-sp-bind-chat"><i class="fa-solid fa-comments"></i> Chat</button>
+            <span class="scp-binding-label">자동 불러오기 대상</span>
+            <button class="scp-bind-btn" id="scp-sp-bind-char"><i class="fa-solid fa-user"></i> 캐릭터</button>
+            <button class="scp-bind-btn" id="scp-sp-bind-chat"><i class="fa-solid fa-comments"></i> 채팅</button>
           </div>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-plug"></i> Connection</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-plug"></i> 연결</div>
           <select class="scp-sp-select" id="scp-sp-conn-source">
-            <option value="default">Use Current API</option>
-            <option value="profile">Use Specific Profile</option>
-            <option value="custom">Custom Endpoint</option>
+            <option value="default">현재 API 사용</option>
+            <option value="profile">특정 프로필 사용</option>
+            <option value="custom">사용자 지정 엔드포인트</option>
           </select>
           <div class="scp-sp-field" id="scp-sp-global-profile-group" style="display:none; margin-top:6px">
-            <label class="scp-sp-label">Connection Profile</label>
+            <label class="scp-sp-label">연결 프로필</label>
             <select class="scp-sp-select" id="scp-sp-conn-profile">
-              <option value="">-- Select Profile --</option>
+              <option value="">-- 프로필 선택 --</option>
             </select>
           </div>
           <div id="scp-sp-custom-profile-group" style="display:none; margin-top:6px">
             <div class="scp-sp-field" style="margin-bottom:4px">
-              <label class="scp-sp-label">Endpoint URL</label>
+              <label class="scp-sp-label">엔드포인트 URL</label>
               <input type="text" class="scp-sp-input" id="scp-sp-custom-url" placeholder="http://localhost:5000/v1">
             </div>
             <div class="scp-sp-field" style="margin-bottom:4px">
-              <label class="scp-sp-label">API Key (optional)</label>
+              <label class="scp-sp-label">API 키 (선택)</label>
               <input type="password" class="scp-sp-input" id="scp-sp-custom-key" placeholder="sk-...">
             </div>
             <div class="scp-sp-field">
-              <label class="scp-sp-label">Model Name</label>
+              <label class="scp-sp-label">모델명</label>
               <input type="text" class="scp-sp-input" id="scp-sp-custom-model" placeholder="e.g. llama3">
             </div>
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label" for="scp-sp-thinking-effort">Thinking effort</label>
+            <label class="scp-sp-label" for="scp-sp-thinking-effort">추론 강도</label>
             <select class="scp-sp-input" id="scp-sp-thinking-effort">
-              <option value="inherit">Use connection setting</option>
-              <option value="none">Off</option>
-              <option value="minimal">Minimal</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="xhigh">Extra high</option>
+              <option value="inherit">연결 설정 사용</option>
+              <option value="none">끄기</option>
+              <option value="minimal">최소</option>
+              <option value="low">낮음</option>
+              <option value="medium">보통</option>
+              <option value="high">높음</option>
+              <option value="xhigh">매우 높음</option>
             </select>
-            <small>Available levels depend on the model. Off requests no reasoning.</small>
+            <small>모델에 따라 지원 단계가 달라요. 끄면 추론 없이 요청합니다.</small>
           </div>
           <div class="scp-sp-field" style="margin-top:4px">
-            <label class="scp-sp-label">Max Response Tokens</label>
+            <label class="scp-sp-label">최대 응답 토큰</label>
             <input type="number" class="scp-sp-input" id="scp-sp-max-tokens" placeholder="2048" min="64" max="32768">
           </div>
           <div class="scp-sp-field" style="margin-top:4px">
-            <label class="scp-sp-label">Streaming</label>
+            <label class="scp-sp-label">스트리밍</label>
             <div style="display:flex;gap:4px">
-              <button class="scp-action-btn scp-stream-btn" data-stream="auto" id="scp-sp-stream-auto">Auto</button>
-              <button class="scp-action-btn scp-stream-btn" data-stream="on" id="scp-sp-stream-on">Force On</button>
-              <button class="scp-action-btn scp-stream-btn" data-stream="off" id="scp-sp-stream-off">Force Off</button>
+              <button class="scp-action-btn scp-stream-btn" data-stream="auto" id="scp-sp-stream-auto">자동</button>
+              <button class="scp-action-btn scp-stream-btn" data-stream="on" id="scp-sp-stream-on">강제 켜기</button>
+              <button class="scp-action-btn scp-stream-btn" data-stream="off" id="scp-sp-stream-off">강제 끄기</button>
             </div>
           </div>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-box-archive"></i> Context Payload</div>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-include-persona"><span>Include User Persona</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-auto-expand-macros"><span>Auto-expand macros in user input</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-include-hidden-msgs"><span>Include hidden messages in context</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-include-alt-swipes"><span>Include alternate swipes of the last message</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-hide-roleplay-pins"><span>Hide Pin to Context buttons on SillyTavern messages</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-strip-creator-notes-html"><span>Strip HTML from Creator's Notes before sending to context</span></label>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-box-archive"></i> 전송 컨텍스트</div>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-include-persona"><span>사용자 페르소나 포함</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-auto-expand-macros"><span>입력 시 매크로 자동 확장</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-include-hidden-msgs"><span>숨긴 메시지를 컨텍스트에 포함</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-include-alt-swipes"><span>마지막 메시지의 다른 스와이프 포함</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-hide-roleplay-pins"><span>SillyTavern 메시지에서 컨텍스트 고정 버튼 숨기기</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-strip-creator-notes-html"><span>제작자 노트에서 HTML 제거 후 전송</span></label>
           <div class="scp-sp-field" id="scp-sp-context-acknowledgement" style="margin-top:8px">
-            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-context-ack-enabled"><span>Send a context acknowledgement</span></label>
-            <label class="scp-sp-label" for="scp-sp-context-ack-text">Acknowledgement text</label>
+            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-context-ack-enabled"><span>컨텍스트 확인 문구 전송</span></label>
+            <label class="scp-sp-label" for="scp-sp-context-ack-text">확인 문구</label>
             <textarea class="scp-sp-textarea" id="scp-sp-context-ack-text" rows="2" aria-describedby="scp-sp-context-ack-hint"></textarea>
-            <div class="scp-sp-hint" id="scp-sp-context-ack-hint">Sent as an assistant message after roleplay context.</div>
-            <button type="button" class="scp-action-btn" id="scp-sp-reset-context-ack">${I.refresh}<span>Restore default text</span></button>
+            <div class="scp-sp-hint" id="scp-sp-context-ack-hint">롤플레이 컨텍스트 뒤에 AI 메시지로 전송합니다.</div>
+            <button type="button" class="scp-action-btn" id="scp-sp-reset-context-ack">${I.refresh}<span>기본 문구 복원</span></button>
           </div>
           <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:5px">
-            <div class="scp-sp-label" style="margin-bottom:2px">Character fields sent to AI context</div>
-            <label class="scp-sp-check scp-ce-master-toggle"><input type="checkbox" id="scp-sp-include-char-card"><span>Enable character fields in AI context</span></label>
+            <div class="scp-sp-label" style="margin-bottom:2px">AI에 전달할 캐릭터 항목</div>
+            <label class="scp-sp-check scp-ce-master-toggle"><input type="checkbox" id="scp-sp-include-char-card"><span>컨텍스트에 캐릭터 항목 포함</span></label>
             <div class="scp-ce-fields-list" id="scp-sp-ce-fields-list">
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-tags"><span>Tags</span></label>
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-description"><span>Description</span></label>
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-personality"><span>Personality</span></label>
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-scenario"><span>Scenario</span></label>
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-first-mes"><span>First Message</span></label>
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-mes-example"><span>Example Dialogue</span></label>
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-authors-note"><span>Author's Note</span></label>
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-creator-notes"><span>Creator's Notes</span></label>
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-system-prompt"><span>Main Prompt Override</span></label>
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-post-history"><span>Post-History Instructions</span></label>
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-alt-greetings"><span>Alternate Greetings <span class="scp-sp-hint">(off by default — can be large)</span></span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-tags"><span>태그</span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-description"><span>설명</span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-personality"><span>성격</span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-scenario"><span>시나리오</span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-first-mes"><span>첫 메시지</span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-mes-example"><span>대화 예시</span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-authors-note"><span>작가의 노트</span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-creator-notes"><span>제작자 노트</span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-system-prompt"><span>메인 프롬프트 재정의</span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-post-history"><span>대화 기록 뒤 지침</span></label>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ce-alt-greetings"><span>대체 첫 메시지 <span class="scp-sp-hint">(기본 꺼짐 · 용량이 클 수 있음)</span></span></label>
               <div id="scp-sp-ce-alt-greetings-picker" style="display:none;margin-top:4px"></div>
             </div>
           </div>
           <div class="scp-sp-field" style="margin-top:8px">
-            <label class="scp-sp-label">Main Chat Depth</label>
+            <label class="scp-sp-label">메인 채팅 깊이</label>
             <div class="scp-sp-row">
               <input type="range" class="scp-slider" id="scp-sp-depth-slider" min="0" max="100" style="flex:1">
               <span class="scp-depth-val" id="scp-sp-depth-val" style="cursor:default">15</span>
             </div>
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">Session History Limit</label>
+            <label class="scp-sp-label">세션 기록 제한</label>
             <input type="number" class="scp-sp-input" id="scp-sp-history-limit" placeholder="50" min="1" max="500">
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">Reasoning Trim Strings <span class="scp-sp-hint">(one per line)</span></label>
+            <label class="scp-sp-label">제거할 추론 문자열 <span class="scp-sp-hint">(한 줄에 하나씩)</span></label>
             <textarea class="scp-sp-textarea" id="scp-sp-reasoning-trim" rows="2" placeholder="<think></think>"></textarea>
           </div>
           <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:5px">
-            <div class="scp-sp-label" style="margin-bottom:2px">Third-party Extension Support</div>
-            <label class="scp-sp-check" title="Use ST-Regex Extension to apply regex scripts to context"><input type="checkbox" id="scp-sp-apply-regex"><span>Apply Regex to context</span></label>
-            <label class="scp-sp-check" title="Inject the active Summaryception summary into Copilot context and exclude ghosted (summarized) messages"><input type="checkbox" id="scp-sp-include-summaryception"><span>Summaryception integration</span></label>
-            <label class="scp-sp-check" title="Use active Aspect: Evolutia alter ego for character description and user persona"><input type="checkbox" id="scp-sp-use-aspect-evolutia"><span>Aspect: Evolutia integration</span></label>
+            <div class="scp-sp-label" style="margin-bottom:2px">외부 확장 지원</div>
+            <label class="scp-sp-check" title="ST 정규식 확장을 컨텍스트에 적용"><input type="checkbox" id="scp-sp-apply-regex"><span>컨텍스트에 정규식 적용</span></label>
+            <label class="scp-sp-check" title="Summaryception 요약을 넣고 요약된 숨김 메시지는 제외합니다."><input type="checkbox" id="scp-sp-include-summaryception"><span>Summaryception 연동</span></label>
+            <label class="scp-sp-check" title="Aspect: Evolutia의 현재 분신을 캐릭터 설명과 페르소나에 사용"><input type="checkbox" id="scp-sp-use-aspect-evolutia"><span>Aspect: Evolutia 연동</span></label>
           </div>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-message"></i> System Prompt</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-message"></i> 시스템 프롬프트</div>
           <textarea class="scp-sp-textarea scp-sp-textarea-lg" id="scp-sp-sysprompt" rows="7"></textarea>
-          <button class="scp-action-btn" id="scp-sp-reset-prompt" style="margin-top:6px">${I.refresh}<span>Reset to Default</span></button>
+          <button class="scp-action-btn" id="scp-sp-reset-prompt" style="margin-top:6px">${I.refresh}<span>기본값 복원</span></button>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-user-pen"></i> Character Card AI Edits</div>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-char-edit-enabled"><span>Enable AI character card editing</span></label>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-user-pen"></i> 캐릭터 카드 AI 편집</div>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-char-edit-enabled"><span>AI 캐릭터 카드 편집 허용</span></label>
           <div class="scp-sp-field" style="margin-top:6px">
-            <label class="scp-sp-label">AI Edit Prompt <span class="scp-sp-hint">macros: &#123;&#123;char_edit_fields&#125;&#125;, &#123;&#123;char_edit_format&#125;&#125;, &#123;&#123;char_create_format&#125;&#125;</span></label>
+            <label class="scp-sp-label">AI 편집 프롬프트 <span class="scp-sp-hint">macros: &#123;&#123;char_edit_fields&#125;&#125;, &#123;&#123;char_edit_format&#125;&#125;, &#123;&#123;char_create_format&#125;&#125;</span></label>
             <textarea class="scp-sp-textarea" id="scp-sp-char-edit-prompt" rows="5" style="font-family:monospace;font-size:11px"></textarea>
-            <button class="scp-action-btn" id="scp-sp-reset-char-edit-prompt" style="margin-top:4px">${I.refresh}<span>Reset to Default</span></button>
+            <button class="scp-action-btn" id="scp-sp-reset-char-edit-prompt" style="margin-top:4px">${I.refresh}<span>기본값 복원</span></button>
           </div>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-book"></i> Lorebook AI Edits</div>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-lb-ai-enabled"><span>Enable AI Lorebook Editing</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-lb-auto-kw"><span>Auto-Keywords <span class="scp-sp-hint">(inject entries matching chat keywords)</span></span></label>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-book"></i> 로어북 AI 편집</div>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-lb-ai-enabled"><span>AI 로어북 편집 허용</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-lb-auto-kw"><span>키워드 자동 감지 <span class="scp-sp-hint">(채팅 키워드와 일치하는 항목 주입)</span></span></label>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">Main chat keytriggers scan depth</label>
+            <label class="scp-sp-label">메인 채팅 키워드 탐색 깊이</label>
             <input type="number" class="scp-sp-input" id="scp-sp-lb-st-scan-depth" placeholder="5" min="0" max="200">
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">Copilot keytriggers scan depth</label>
+            <label class="scp-sp-label">Copilot 키워드 탐색 깊이</label>
             <input type="number" class="scp-sp-input" id="scp-sp-lb-copilot-scan-depth" placeholder="6" min="0" max="200">
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">AI Edit Prompt <span class="scp-sp-hint">macros: &#123;&#123;lorebook_output&#125;&#125;, &#123;&#123;active_lorebooks&#125;&#125;</span></label>
+            <label class="scp-sp-label">AI 편집 프롬프트 <span class="scp-sp-hint">macros: &#123;&#123;lorebook_output&#125;&#125;, &#123;&#123;active_lorebooks&#125;&#125;</span></label>
             <textarea class="scp-sp-textarea" id="scp-sp-lb-manage-prompt" rows="4" style="font-family:monospace;font-size:11px"></textarea>
-            <button class="scp-action-btn" id="scp-sp-reset-lb-prompt" style="margin-top:4px">${I.refresh}<span>Reset to Default</span></button>
+            <button class="scp-action-btn" id="scp-sp-reset-lb-prompt" style="margin-top:4px">${I.refresh}<span>기본값 복원</span></button>
           </div>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-comments"></i> Chat Message AI Edits</div>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-chat-edit-enabled"><span>Enable AI Chat Message Editing</span></label>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-comments"></i> 채팅 메시지 AI 편집</div>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-chat-edit-enabled"><span>AI 채팅 메시지 편집 허용</span></label>
           <div class="scp-sp-field" style="margin-top:6px">
-            <label class="scp-sp-label">AI Edit Prompt <span class="scp-sp-hint">macros: &#123;&#123;chat_edit_format&#125;&#125;, &#123;&#123;active_chat_ids&#125;&#125;</span></label>
+            <label class="scp-sp-label">AI 편집 프롬프트 <span class="scp-sp-hint">macros: &#123;&#123;chat_edit_format&#125;&#125;, &#123;&#123;active_chat_ids&#125;&#125;</span></label>
             <textarea class="scp-sp-textarea" id="scp-sp-chat-edit-prompt" rows="5" style="font-family:monospace;font-size:11px"></textarea>
-            <button class="scp-action-btn" id="scp-sp-reset-chat-edit-prompt" style="margin-top:4px">${I.refresh}<span>Reset to Default</span></button>
+            <button class="scp-action-btn" id="scp-sp-reset-chat-edit-prompt" style="margin-top:4px">${I.refresh}<span>기본값 복원</span></button>
           </div>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-layer-group"></i> Prompt Manager</div>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-import-default"><span>Include SillyTavern preset prompts in Copilot context</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-native-proposals"><span>Enable AI prompt editing</span></label>
-          <label class="scp-sp-label" for="scp-sp-proposal-guidance">Prompt editing instructions <span class="scp-sp-hint">macros: &#123;&#123;active_prompts_names&#125;&#125;, &#123;&#123;prompt_edit_format&#125;&#125;</span></label>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-layer-group"></i> 프롬프트 관리</div>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-import-default"><span>Copilot에 SillyTavern 프리셋 프롬프트 포함</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-native-proposals"><span>AI 프롬프트 편집 허용</span></label>
+          <label class="scp-sp-label" for="scp-sp-proposal-guidance">프롬프트 편집 지침 <span class="scp-sp-hint">macros: &#123;&#123;active_prompts_names&#125;&#125;, &#123;&#123;prompt_edit_format&#125;&#125;</span></label>
           <textarea id="scp-sp-proposal-guidance" rows="10" class="scp-sp-textarea"></textarea>
-          <button type="button" class="scp-action-btn" id="scp-sp-reset-prompt-editing">Reset to Default</button>
+          <button type="button" class="scp-action-btn" id="scp-sp-reset-prompt-editing">기본값 복원</button>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-ellipsis"></i> Other</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-ellipsis"></i> 기타</div>
 
           <!-- Background -->
           <div class="scp-sp-group">
-            <div class="scp-sp-group-title"><i class="fa-solid fa-image"></i> Window Background</div>
+            <div class="scp-sp-group-title"><i class="fa-solid fa-image"></i> 창 배경</div>
             <div id="scp-sp-bg-settings"></div>
           </div>
 
           <!-- Context Message Picker -->
-          <div class="scp-sp-label" style="margin-bottom:4px;color:var(--scp-text)">Context Message Picker</div>
+          <div class="scp-sp-label" style="margin-bottom:4px;color:var(--scp-text)">컨텍스트 메시지 선택</div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">Preview: first N lines</label>
+            <label class="scp-sp-label">미리보기 앞 N줄</label>
             <input type="number" class="scp-sp-input" id="scp-sp-picker-lines" min="1" max="20" placeholder="1">
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">Preview: last N lines (0 = off)</label>
+            <label class="scp-sp-label">미리보기 뒤 N줄 (0이면 끄기)</label>
             <input type="number" class="scp-sp-input" id="scp-sp-picker-last-lines" min="0" max="20" placeholder="0">
           </div>
           <div style="height:1px;background:rgba(255,255,255,0.06);margin:8px 0"></div>
 
           <!-- File Attachments -->
-          <div class="scp-sp-label" style="margin-bottom:4px;color:var(--scp-text)">File Attachments</div>
+          <div class="scp-sp-label" style="margin-bottom:4px;color:var(--scp-text)">파일 첨부</div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">Image Analysis Mode</label>
+            <label class="scp-sp-label">이미지 분석 방식</label>
             <select class="scp-sp-select" id="scp-sp-image-mode">
-              <option value="direct">Direct (send to current API)</option>
-              <option value="caption">Caption (use Image Captioning extension)</option>
+              <option value="direct">직접 전송 (현재 API)</option>
+              <option value="caption">캡션 (이미지 설명 확장 사용)</option>
             </select>
           </div>
         </div>
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-palette"></i> Interface Theme</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-palette"></i> 화면 테마</div>
           <div id="scp-sp-theme-section"></div>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone</div>
+          <div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> 주의가 필요한 작업</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="scp-action-btn scp-sp-danger-btn" id="scp-sp-clear-sessions" style="flex:1">${I.trash}<span>Clear All Sessions</span></button>
-            <button class="scp-action-btn" id="scp-sp-cleanup-files" style="flex:1" title="Find and delete leftover empty Copilot session files in user/files"><i class="fa-solid fa-trash-can-arrow-up"></i><span>Clean Up Files</span></button>
-            <button class="scp-action-btn" id="scp-sp-download-debug" style="flex:1" title="Download full debug log as text file"><i class="fa-solid fa-bug"></i><span>Download Debug Log</span></button>
+            <button class="scp-action-btn scp-sp-danger-btn" id="scp-sp-clear-sessions" style="flex:1">${I.trash}<span>모든 세션 삭제</span></button>
+            <button class="scp-action-btn" id="scp-sp-cleanup-files" style="flex:1" title="세션 파일 확인 및 선택 백업·삭제"><i class="fa-solid fa-trash-can-arrow-up"></i><span>저장소 관리</span></button>
+            <button class="scp-action-btn" id="scp-sp-download-debug" style="flex:1" title="전체 디버그 로그를 텍스트로 저장"><i class="fa-solid fa-bug"></i><span>디버그 로그 다운로드</span></button>
           </div>
         </div>
 
@@ -341,12 +341,12 @@
       <!-- ══ QUICK PROMPTS TAB ══ -->
       <div class="scp-sp-tab-pane" id="scp-sp-pane-prompts" style="display:none">
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-layer-group"></i> Prompt Sets</div>
-          <p style="font-size:11px;color:var(--scp-text-muted);margin:0 0 10px">Save and restore entire collections of quick prompts.</p>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-layer-group"></i> 프롬프트 세트</div>
+          <p style="font-size:11px;color:var(--scp-text-muted);margin:0 0 10px">빠른 프롬프트 묶음을 저장하고 복원합니다.</p>
           <div id="scp-sp-qp-set-manager"></div>
         </div>
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-bolt"></i> Current Prompts</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-bolt"></i> 현재 프롬프트</div>
           <div id="scp-sp-qp-container"></div>
         </div>
       </div>
@@ -356,283 +356,283 @@
 
         <div class="scp-sp-session-banner">
           <span>${I.edit}</span>
-          <span>Overrides global settings for the current session only.</span>
-          <button class="scp-sp-reset-all-btn" id="scp-sp-reset-all-overrides">Reset All</button>
+          <span>현재 세션에서만 전역 설정보다 우선합니다.</span>
+          <button class="scp-sp-reset-all-btn" id="scp-sp-reset-all-overrides">전체 초기화</button>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-plug"></i> Connection</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-plug"></i> 연결</div>
           <div class="scp-sp-field">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="connectionSource">Connection Source</label>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="connectionSource">연결 방식</label>
             <div class="scp-sp-ov-wrap">
               <select class="scp-sp-select" id="scp-sp-ov-conn-source">
-                <option value="default">Use Current API</option>
-                <option value="profile">Use Specific Profile</option>
-                <option value="custom">Custom Endpoint</option>
+                <option value="default">현재 API 사용</option>
+                <option value="profile">특정 프로필 사용</option>
+                <option value="custom">사용자 지정 엔드포인트</option>
               </select>
-              <button class="scp-sp-ov-clear" data-ovkey="connectionSource" title="Clear override" disabled>↺</button>
+              <button class="scp-sp-ov-clear" data-ovkey="connectionSource" title="개별 설정 해제" disabled>↺</button>
             </div>
           </div>
           <div class="scp-sp-field" id="scp-sp-ov-profile-group" style="display:none">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="connectionProfileId">Profile</label>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="connectionProfileId">프로필</label>
             <div class="scp-sp-ov-wrap">
               <select class="scp-sp-select" id="scp-sp-ov-conn-profile">
-                <option value="">-- Select Profile --</option>
+                <option value="">-- 프로필 선택 --</option>
               </select>
-              <button class="scp-sp-ov-clear" data-ovkey="connectionProfileId" title="Clear override" disabled>↺</button>
+              <button class="scp-sp-ov-clear" data-ovkey="connectionProfileId" title="개별 설정 해제" disabled>↺</button>
             </div>
           </div>
           <div id="scp-sp-ov-custom-profile-group" style="display:none; margin-top:4px">
             <div class="scp-sp-field" style="margin-bottom:4px">
-              <label class="scp-sp-ov-label scp-sp-label" data-ovkey="customUrl">Endpoint URL</label>
+              <label class="scp-sp-ov-label scp-sp-label" data-ovkey="customUrl">엔드포인트 URL</label>
               <div class="scp-sp-ov-wrap">
-                <input type="text" class="scp-sp-input" id="scp-sp-ov-custom-url" placeholder="Global default">
-                <button class="scp-sp-ov-clear" data-ovkey="customUrl" title="Clear override" disabled>↺</button>
+                <input type="text" class="scp-sp-input" id="scp-sp-ov-custom-url" placeholder="전역 기본값">
+                <button class="scp-sp-ov-clear" data-ovkey="customUrl" title="개별 설정 해제" disabled>↺</button>
               </div>
             </div>
             <div class="scp-sp-field" style="margin-bottom:4px">
-              <label class="scp-sp-ov-label scp-sp-label" data-ovkey="customKey">API Key</label>
+              <label class="scp-sp-ov-label scp-sp-label" data-ovkey="customKey">API 키</label>
               <div class="scp-sp-ov-wrap">
-                <input type="password" class="scp-sp-input" id="scp-sp-ov-custom-key" placeholder="Global default">
-                <button class="scp-sp-ov-clear" data-ovkey="customKey" title="Clear override" disabled>↺</button>
+                <input type="password" class="scp-sp-input" id="scp-sp-ov-custom-key" placeholder="전역 기본값">
+                <button class="scp-sp-ov-clear" data-ovkey="customKey" title="개별 설정 해제" disabled>↺</button>
               </div>
             </div>
             <div class="scp-sp-field">
-              <label class="scp-sp-ov-label scp-sp-label" data-ovkey="customModel">Model Name</label>
+              <label class="scp-sp-ov-label scp-sp-label" data-ovkey="customModel">모델명</label>
               <div class="scp-sp-ov-wrap">
-                <input type="text" class="scp-sp-input" id="scp-sp-ov-custom-model" placeholder="Global default">
-                <button class="scp-sp-ov-clear" data-ovkey="customModel" title="Clear override" disabled>↺</button>
+                <input type="text" class="scp-sp-input" id="scp-sp-ov-custom-model" placeholder="전역 기본값">
+                <button class="scp-sp-ov-clear" data-ovkey="customModel" title="개별 설정 해제" disabled>↺</button>
               </div>
             </div>
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="thinkingEffort" for="scp-sp-ov-thinking-effort">Thinking effort</label>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="thinkingEffort" for="scp-sp-ov-thinking-effort">추론 강도</label>
             <div class="scp-sp-ov-wrap">
             <select class="scp-sp-input" id="scp-sp-ov-thinking-effort">
-              <option value="">Use global</option>
-              <option value="inherit">Use connection setting</option>
-              <option value="none">Off</option>
-              <option value="minimal">Minimal</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="xhigh">Extra high</option>
+              <option value="">전역 설정 사용</option>
+              <option value="inherit">연결 설정 사용</option>
+              <option value="none">끄기</option>
+              <option value="minimal">최소</option>
+              <option value="low">낮음</option>
+              <option value="medium">보통</option>
+              <option value="high">높음</option>
+              <option value="xhigh">매우 높음</option>
             </select>
-              <button class="scp-sp-ov-clear" data-ovkey="thinkingEffort" title="Clear override" disabled>×</button>
+              <button class="scp-sp-ov-clear" data-ovkey="thinkingEffort" title="개별 설정 해제" disabled>×</button>
             </div>
-            <small>Available levels depend on the model. Off requests no reasoning.</small>
+            <small>모델에 따라 지원 단계가 달라요. 끄면 추론 없이 요청합니다.</small>
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="maxTokens">Max Tokens</label>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="maxTokens">최대 토큰</label>
             <div class="scp-sp-ov-wrap">
-              <input type="number" class="scp-sp-input" id="scp-sp-ov-max-tokens" placeholder="Use global" min="64" max="32768">
-              <button class="scp-sp-ov-clear" data-ovkey="maxTokens" title="Clear override" disabled>↺</button>
+              <input type="number" class="scp-sp-input" id="scp-sp-ov-max-tokens" placeholder="전역 설정 사용" min="64" max="32768">
+              <button class="scp-sp-ov-clear" data-ovkey="maxTokens" title="개별 설정 해제" disabled>↺</button>
             </div>
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="forceStreaming">Streaming</label>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="forceStreaming">스트리밍</label>
             <div class="scp-sp-ov-wrap">
               <div style="display:flex;gap:4px;flex:1">
-                <button class="scp-action-btn scp-stream-btn scp-ov-stream-btn" data-stream="auto" id="scp-sp-ov-stream-auto">Auto</button>
-                <button class="scp-action-btn scp-stream-btn scp-ov-stream-btn" data-stream="on" id="scp-sp-ov-stream-on">Force On</button>
-                <button class="scp-action-btn scp-stream-btn scp-ov-stream-btn" data-stream="off" id="scp-sp-ov-stream-off">Force Off</button>
+                <button class="scp-action-btn scp-stream-btn scp-ov-stream-btn" data-stream="auto" id="scp-sp-ov-stream-auto">자동</button>
+                <button class="scp-action-btn scp-stream-btn scp-ov-stream-btn" data-stream="on" id="scp-sp-ov-stream-on">강제 켜기</button>
+                <button class="scp-action-btn scp-stream-btn scp-ov-stream-btn" data-stream="off" id="scp-sp-ov-stream-off">강제 끄기</button>
               </div>
-              <button class="scp-sp-ov-clear" data-ovkey="forceStreaming" title="Clear override" disabled>↺</button>
+              <button class="scp-sp-ov-clear" data-ovkey="forceStreaming" title="개별 설정 해제" disabled>↺</button>
             </div>
           </div>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-box-archive"></i> Context Payload</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-box-archive"></i> 전송 컨텍스트</div>
           <div class="scp-sp-ov-check-row">
-            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-include-persona"><span>Include User Persona</span></label>
-            <button class="scp-sp-ov-clear" data-ovkey="includeUserPersonality" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-include-persona"><span>사용자 페르소나 포함</span></label>
+            <button class="scp-sp-ov-clear" data-ovkey="includeUserPersonality" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div class="scp-sp-ov-check-row">
-            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-include-alt-swipes"><span>Include alternate swipes of last message</span></label>
-            <button class="scp-sp-ov-clear" data-ovkey="includeAlternateSwipes" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-include-alt-swipes"><span>마지막 메시지의 다른 스와이프 포함</span></label>
+            <button class="scp-sp-ov-clear" data-ovkey="includeAlternateSwipes" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div class="scp-sp-field" style="margin-top:8px">
             <div class="scp-sp-ov-check-row">
-              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-context-ack-enabled"><span>Send a context acknowledgement</span></label>
-              <button type="button" class="scp-sp-ov-clear" data-ovkey="contextAcknowledgementEnabled" title="Use global setting" aria-label="Use global acknowledgement toggle" disabled>↺</button>
+              <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-context-ack-enabled"><span>컨텍스트 확인 문구 전송</span></label>
+              <button type="button" class="scp-sp-ov-clear" data-ovkey="contextAcknowledgementEnabled" title="전역 설정 사용" aria-label="확인 문구 전역 설정 적용" disabled>↺</button>
             </div>
             <div class="scp-sp-ov-label-row">
-              <label class="scp-sp-ov-label scp-sp-label" for="scp-sp-ov-context-ack-text" data-ovkey="contextAcknowledgementText">Acknowledgement text</label>
-              <button type="button" class="scp-sp-ov-clear" data-ovkey="contextAcknowledgementText" title="Use global text" aria-label="Use global acknowledgement text" disabled>↺</button>
+              <label class="scp-sp-ov-label scp-sp-label" for="scp-sp-ov-context-ack-text" data-ovkey="contextAcknowledgementText">확인 문구</label>
+              <button type="button" class="scp-sp-ov-clear" data-ovkey="contextAcknowledgementText" title="전역 문구 사용" aria-label="전역 확인 문구 사용" disabled>↺</button>
             </div>
             <textarea class="scp-sp-textarea" id="scp-sp-ov-context-ack-text" rows="2" aria-describedby="scp-sp-ov-context-ack-hint"></textarea>
-            <div class="scp-sp-hint" id="scp-sp-ov-context-ack-hint">A blank override omits the acknowledgement for this session. Use the reset arrow to restore the global text.</div>
+            <div class="scp-sp-hint" id="scp-sp-ov-context-ack-hint">비워 두면 이 세션에서 확인 문구를 생략해요. 초기화 화살표로 전역 문구를 복원하세요.</div>
           </div>
           <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)">
-            <div class="scp-sp-label" style="margin-bottom:5px">Character fields <span class="scp-sp-hint">(override global)</span></div>
+            <div class="scp-sp-label" style="margin-bottom:5px">캐릭터 항목 <span class="scp-sp-hint">(전역 설정 대신 사용)</span></div>
             <div class="scp-sp-ov-check-row">
-              <label class="scp-sp-check scp-ce-master-toggle"><input type="checkbox" id="scp-sp-ov-include-char-card"><span>Enable character fields in AI context</span></label>
-              <button class="scp-sp-ov-clear" data-ovkey="includeCharacterCard" title="Clear override" disabled>↺</button>
+              <label class="scp-sp-check scp-ce-master-toggle"><input type="checkbox" id="scp-sp-ov-include-char-card"><span>컨텍스트에 캐릭터 항목 포함</span></label>
+              <button class="scp-sp-ov-clear" data-ovkey="includeCharacterCard" title="개별 설정 해제" disabled>↺</button>
             </div>
             <div class="scp-ce-fields-list" id="scp-sp-ov-ce-fields-list">
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-tags"><span>Tags</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_tags" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-tags"><span>태그</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_tags" title="개별 설정 해제" disabled>↺</button>
               </div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-description"><span>Description</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_description" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-description"><span>설명</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_description" title="개별 설정 해제" disabled>↺</button>
               </div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-personality"><span>Personality</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_personality" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-personality"><span>성격</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_personality" title="개별 설정 해제" disabled>↺</button>
               </div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-scenario"><span>Scenario</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_scenario" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-scenario"><span>시나리오</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_scenario" title="개별 설정 해제" disabled>↺</button>
               </div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-first-mes"><span>First Message</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_first_mes" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-first-mes"><span>첫 메시지</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_first_mes" title="개별 설정 해제" disabled>↺</button>
               </div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-mes-example"><span>Example Dialogue</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_mes_example" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-mes-example"><span>대화 예시</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_mes_example" title="개별 설정 해제" disabled>↺</button>
               </div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-authors-note"><span>Author's Note</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_authors_note" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-authors-note"><span>작가의 노트</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_authors_note" title="개별 설정 해제" disabled>↺</button>
               </div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-creator-notes"><span>Creator's Notes</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_creator_notes" title="Clear override" aria-label="Use global Creator's Notes setting" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-creator-notes"><span>제작자 노트</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_creator_notes" title="개별 설정 해제" aria-label="전역 제작자 노트 설정 사용" disabled>↺</button>
               </div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-system-prompt"><span>Main Prompt Override</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_system_prompt" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-system-prompt"><span>메인 프롬프트 재정의</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_system_prompt" title="개별 설정 해제" disabled>↺</button>
               </div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-post-history"><span>Post-History Instructions</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_post_history_instructions" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-post-history"><span>대화 기록 뒤 지침</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_post_history_instructions" title="개별 설정 해제" disabled>↺</button>
               </div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-alt-greetings"><span>Alternate Greetings</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="charField_alternate_greetings" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-ce-alt-greetings"><span>대체 첫 메시지</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="charField_alternate_greetings" title="개별 설정 해제" disabled>↺</button>
               </div>
               <div id="scp-sp-ov-ce-alt-greetings-picker" style="display:none;margin-top:4px;padding-left:14px"></div>
             </div>
 
             <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:5px">
-              <div class="scp-sp-label" style="margin-bottom:2px">Third-party Extension Support</div>
+              <div class="scp-sp-label" style="margin-bottom:2px">외부 확장 지원</div>
               <div class="scp-sp-ov-check-row">
-                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-apply-regex"><span>Apply Regex to context</span></label>
-                <button class="scp-sp-ov-clear" data-ovkey="applyRegexToContext" title="Clear override" disabled>↺</button>
+                <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-apply-regex"><span>컨텍스트에 정규식 적용</span></label>
+                <button class="scp-sp-ov-clear" data-ovkey="applyRegexToContext" title="개별 설정 해제" disabled>↺</button>
               </div>
             </div>
         </div>
           <div class="scp-sp-field" style="margin-top:8px">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="contextDepth">Main Chat Depth</label>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="contextDepth">메인 채팅 깊이</label>
             <div class="scp-sp-ov-wrap">
               <input type="range" class="scp-slider" id="scp-sp-ov-depth-slider" min="0" max="100" style="flex:1">
               <span class="scp-depth-val" id="scp-sp-ov-depth-val" style="cursor:default">15</span>
-              <button class="scp-sp-ov-clear" data-ovkey="contextDepth" title="Clear override" disabled>↺</button>
+              <button class="scp-sp-ov-clear" data-ovkey="contextDepth" title="개별 설정 해제" disabled>↺</button>
             </div>
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="localHistoryLimit">History Limit</label>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="localHistoryLimit">기록 제한</label>
             <div class="scp-sp-ov-wrap">
-              <input type="number" class="scp-sp-input" id="scp-sp-ov-history-limit" placeholder="Use global" min="1" max="500">
-              <button class="scp-sp-ov-clear" data-ovkey="localHistoryLimit" title="Clear override" disabled>↺</button>
+              <input type="number" class="scp-sp-input" id="scp-sp-ov-history-limit" placeholder="전역 설정 사용" min="1" max="500">
+              <button class="scp-sp-ov-clear" data-ovkey="localHistoryLimit" title="개별 설정 해제" disabled>↺</button>
             </div>
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="reasoningTrimStrings">Reasoning Trim</label>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="reasoningTrimStrings">추론 문구 제거</label>
             <div class="scp-sp-ov-wrap scp-sp-ov-wrap-col">
-              <textarea class="scp-sp-textarea" id="scp-sp-ov-reasoning-trim" rows="2" placeholder="Use global"></textarea>
-              <button class="scp-sp-ov-clear" data-ovkey="reasoningTrimStrings" title="Clear override" disabled>↺</button>
+              <textarea class="scp-sp-textarea" id="scp-sp-ov-reasoning-trim" rows="2" placeholder="전역 설정 사용"></textarea>
+              <button class="scp-sp-ov-clear" data-ovkey="reasoningTrimStrings" title="개별 설정 해제" disabled>↺</button>
             </div>
           </div>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-message"></i> System Prompt</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-message"></i> 시스템 프롬프트</div>
           <div class="scp-sp-ov-label-row">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="systemPrompt">Prompt</label>
-            <button class="scp-sp-ov-clear" data-ovkey="systemPrompt" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="systemPrompt">프롬프트</label>
+            <button class="scp-sp-ov-clear" data-ovkey="systemPrompt" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div style="margin-bottom:8px">
-            <div class="scp-sp-label" style="margin-bottom:5px">Presets</div>
+            <div class="scp-sp-label" style="margin-bottom:5px">프리셋</div>
             <div id="scp-sp-prompt-preset-manager"></div>
           </div>
-          <textarea class="scp-sp-textarea scp-sp-textarea-lg" id="scp-sp-ov-sysprompt" placeholder="Using global system prompt…"></textarea>
+          <textarea class="scp-sp-textarea scp-sp-textarea-lg" id="scp-sp-ov-sysprompt" placeholder="전역 시스템 프롬프트 사용 중…"></textarea>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-user-pen"></i> AI Edits (Prompts)</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-user-pen"></i> AI 프롬프트 편집</div>
 
           <!-- Char Edit -->
           <div class="scp-sp-ov-check-row">
-            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-char-edit-enabled"><span>Character AI Edits</span></label>
-            <button class="scp-sp-ov-clear" data-ovkey="charEditAIEnabled" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-char-edit-enabled"><span>캐릭터 AI 편집</span></label>
+            <button class="scp-sp-ov-clear" data-ovkey="charEditAIEnabled" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div class="scp-sp-ov-label-row" style="margin-top:4px">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="charEditPrompt">Char Edit Prompt</label>
-            <button class="scp-sp-ov-clear" data-ovkey="charEditPrompt" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="charEditPrompt">캐릭터 편집 프롬프트</label>
+            <button class="scp-sp-ov-clear" data-ovkey="charEditPrompt" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div style="margin-bottom:8px">
             <div id="scp-sp-ov-char-preset-manager"></div>
           </div>
-          <textarea class="scp-sp-textarea" id="scp-sp-ov-char-edit-prompt" rows="3" placeholder="Use global..."></textarea>
+          <textarea class="scp-sp-textarea" id="scp-sp-ov-char-edit-prompt" rows="3" placeholder="전역 설정 사용…"></textarea>
 
           <div style="height:1px;background:rgba(255,255,255,0.06);margin:8px 0"></div>
 
           <!-- LB Edit -->
           <div class="scp-sp-ov-check-row">
-            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-lb-ai-enabled"><span>Lorebook AI Edits</span></label>
-            <button class="scp-sp-ov-clear" data-ovkey="lorebookAIManageEnabled" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-lb-ai-enabled"><span>로어북 AI 편집</span></label>
+            <button class="scp-sp-ov-clear" data-ovkey="lorebookAIManageEnabled" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div class="scp-sp-ov-check-row">
-            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-lb-auto-kw"><span>Auto-Keywords</span></label>
-            <button class="scp-sp-ov-clear" data-ovkey="lorebookAutoKeyword" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-lb-auto-kw"><span>키워드 자동 감지</span></label>
+            <button class="scp-sp-ov-clear" data-ovkey="lorebookAutoKeyword" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div class="scp-sp-ov-label-row" style="margin-top:4px">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="lorebookManagePrompt">Lorebook Edit Prompt</label>
-            <button class="scp-sp-ov-clear" data-ovkey="lorebookManagePrompt" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="lorebookManagePrompt">로어북 편집 프롬프트</label>
+            <button class="scp-sp-ov-clear" data-ovkey="lorebookManagePrompt" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div style="margin-bottom:8px">
             <div id="scp-sp-ov-lb-preset-manager"></div>
           </div>
-          <textarea class="scp-sp-textarea" id="scp-sp-ov-lb-manage-prompt" rows="3" placeholder="Use global..."></textarea>
+          <textarea class="scp-sp-textarea" id="scp-sp-ov-lb-manage-prompt" rows="3" placeholder="전역 설정 사용…"></textarea>
 
           <div style="height:1px;background:rgba(255,255,255,0.06);margin:8px 0"></div>
 
           <!-- Chat Edit -->
           <div class="scp-sp-ov-check-row">
-            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-chat-edit-enabled"><span>Chat Message AI Edits</span></label>
-            <button class="scp-sp-ov-clear" data-ovkey="chatEditAIEnabled" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-chat-edit-enabled"><span>채팅 메시지 AI 편집</span></label>
+            <button class="scp-sp-ov-clear" data-ovkey="chatEditAIEnabled" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div class="scp-sp-ov-label-row" style="margin-top:4px">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="chatEditPrompt">Chat Edit Prompt</label>
-            <button class="scp-sp-ov-clear" data-ovkey="chatEditPrompt" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="chatEditPrompt">채팅 편집 프롬프트</label>
+            <button class="scp-sp-ov-clear" data-ovkey="chatEditPrompt" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div style="margin-bottom:8px">
             <div id="scp-sp-ov-chat-preset-manager"></div>
           </div>
-          <textarea class="scp-sp-textarea" id="scp-sp-ov-chat-edit-prompt" rows="3" placeholder="Use global..."></textarea>
+          <textarea class="scp-sp-textarea" id="scp-sp-ov-chat-edit-prompt" rows="3" placeholder="전역 설정 사용…"></textarea>
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-layer-group"></i> Prompt Manager</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-layer-group"></i> 프롬프트 관리</div>
           <div class="scp-sp-ov-check-row">
-            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-import-default"><span>Include SillyTavern preset prompts in Copilot context</span></label>
-            <button class="scp-sp-ov-clear" data-ovkey="includeSystemPrompt" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-import-default"><span>Copilot에 SillyTavern 프리셋 프롬프트 포함</span></label>
+            <button class="scp-sp-ov-clear" data-ovkey="includeSystemPrompt" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div class="scp-sp-ov-check-row">
-            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-native-proposals"><span>Enable AI prompt editing</span></label>
-            <button class="scp-sp-ov-clear" data-ovkey="nativePromptProposals" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-check"><input type="checkbox" id="scp-sp-ov-native-proposals"><span>AI 프롬프트 편집 허용</span></label>
+            <button class="scp-sp-ov-clear" data-ovkey="nativePromptProposals" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div class="scp-sp-ov-label-row" style="margin-top:4px">
-            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="promptProposalGuidance" for="scp-sp-ov-proposal-guidance">Prompt editing instructions</label>
-            <button class="scp-sp-ov-clear" data-ovkey="promptProposalGuidance" title="Clear override" disabled>↺</button>
+            <label class="scp-sp-ov-label scp-sp-label" data-ovkey="promptProposalGuidance" for="scp-sp-ov-proposal-guidance">프롬프트 편집 지침</label>
+            <button class="scp-sp-ov-clear" data-ovkey="promptProposalGuidance" title="개별 설정 해제" disabled>↺</button>
           </div>
           <div id="scp-sp-ov-prompt-edit-preset-manager" style="margin-bottom:8px"></div>
-          <textarea class="scp-sp-textarea" id="scp-sp-ov-proposal-guidance" rows="4" placeholder="Use global..."></textarea>
+          <textarea class="scp-sp-textarea" id="scp-sp-ov-proposal-guidance" rows="4" placeholder="전역 설정 사용…"></textarea>
           <div style="margin-top:8px">
           </div>
         </div>
@@ -647,49 +647,49 @@
       <!-- ══ MEMORY TAB ══ -->
       <div class="scp-sp-tab-pane" id="scp-sp-pane-memory" style="display:none">
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-brain"></i> Memory Settings</div>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-memory-enabled"><span>Enable persistent memory</span></label>
-<label class="scp-sp-check"><input id="scp-sp-memory-approval" type="checkbox"><span>Require Memory Approval</span></label>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-memory-inject"><span>Inject memory into AI context</span></label>
-          <label class="scp-sp-check" style="margin-top:4px"><input type="checkbox" id="scp-sp-memory-notify"><span>Show toast notification when memory is saved</span></label>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-brain"></i> 기억 설정</div>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-memory-enabled"><span>장기 기억 사용</span></label>
+<label class="scp-sp-check"><input id="scp-sp-memory-approval" type="checkbox"><span>기억 저장 전 승인 요청</span></label>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-memory-inject"><span>AI 컨텍스트에 기억 주입</span></label>
+          <label class="scp-sp-check" style="margin-top:4px"><input type="checkbox" id="scp-sp-memory-notify"><span>기억 저장 시 알림 표시</span></label>
 
           <div class="scp-sp-field" style="margin-top:8px; border-top:1px solid rgba(255,255,255,.06); padding-top:8px">
-            <label class="scp-sp-label">Memory AI Prompt <span class="scp-sp-hint">macros: &#123;&#123;memory_format&#125;&#125;, &#123;&#123;current_memories&#125;&#125;</span></label>
+            <label class="scp-sp-label">기억 AI 프롬프트 <span class="scp-sp-hint">macros: &#123;&#123;memory_format&#125;&#125;, &#123;&#123;current_memories&#125;&#125;</span></label>
             <textarea class="scp-sp-textarea" id="scp-sp-memory-prompt" rows="5" style="font-family:monospace;font-size:11px"></textarea>
-            <button class="scp-action-btn" id="scp-sp-reset-memory-prompt" style="margin-top:4px">${I.refresh}<span>Reset</span></button>
+            <button class="scp-action-btn" id="scp-sp-reset-memory-prompt" style="margin-top:4px">${I.refresh}<span>초기화</span></button>
           </div>
         </div>
         <div class="scp-sp-group" id="scp-sp-memory-list-group">
           <div class="scp-sp-group-title" style="justify-content:space-between">
-            <span><i class="fa-solid fa-list"></i> Stored Memories</span>
-            <button class="scp-action-btn" id="scp-sp-memory-add-btn" style="padding:2px 8px">${I.plus}<span>Add</span></button>
+            <span><i class="fa-solid fa-list"></i> 저장된 기억</span>
+            <button class="scp-action-btn" id="scp-sp-memory-add-btn" style="padding:2px 8px">${I.plus}<span>추가</span></button>
           </div>
           <div id="scp-sp-memory-list" style="display:flex;flex-direction:column;gap:6px;min-height:20px"></div>
-          <div id="scp-sp-memory-empty" style="font-size:11px;color:var(--scp-text-muted);font-style:italic;text-align:center;padding:10px 0">No memories stored yet.<br><span style="opacity:.6">The AI will add memories automatically, or you can add them manually above.</span></div>
+          <div id="scp-sp-memory-empty" style="font-size:11px;color:var(--scp-text-muted);font-style:italic;text-align:center;padding:10px 0">저장된 기억이 없어요.<br><span style="opacity:.6">AI가 자동으로 기억을 추가하며 위에서 직접 입력할 수도 있습니다.</span></div>
         </div>
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone</div>
-          <button class="scp-action-btn scp-sp-danger-btn" id="scp-sp-memory-clear-all">${I.trash}<span>Clear All Memories</span></button>
+          <div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> 주의가 필요한 작업</div>
+          <button class="scp-action-btn scp-sp-danger-btn" id="scp-sp-memory-clear-all">${I.trash}<span>모든 기억 삭제</span></button>
         </div>
       </div>
 
       <!-- ══ TOOLS TAB ══ -->
       <div class="scp-sp-tab-pane" id="scp-sp-pane-tools" style="display:none">
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-screwdriver-wrench"></i> Tool Calls</div>
-          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-tools-enabled"><span>Enable tool calls for Copilot</span></label>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-screwdriver-wrench"></i> 도구 호출</div>
+          <label class="scp-sp-check"><input type="checkbox" id="scp-sp-tools-enabled"><span>Copilot 도구 호출 허용</span></label>
           <div class="scp-sp-field" style="margin-top:8px">
-            <label class="scp-sp-label">Max tool call rounds per generation</label>
+            <label class="scp-sp-label">생성당 최대 도구 호출 횟수</label>
             <input type="number" class="scp-sp-input" id="scp-sp-tools-max-rounds" min="1" max="10" placeholder="5" style="width:64px">
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">Tools System Prompt <span class="scp-sp-hint">macros: &#123;&#123;tools_list&#125;&#125;, &#123;&#123;tool_call_format&#125;&#125;</span></label>
-            <textarea id="scp-sp-tools-prompt" class="scp-sp-textarea scp-sp-textarea-lg" placeholder="Instructions for using tools..."></textarea>
-            <button id="scp-sp-tools-reset" class="scp-action-btn" style="margin-top:6px; align-self:flex-start"><i class="fa-solid fa-arrow-rotate-left"></i> Reset to Default</button>
+            <label class="scp-sp-label">도구 시스템 프롬프트 <span class="scp-sp-hint">macros: &#123;&#123;tools_list&#125;&#125;, &#123;&#123;tool_call_format&#125;&#125;</span></label>
+            <textarea id="scp-sp-tools-prompt" class="scp-sp-textarea scp-sp-textarea-lg" placeholder="도구 사용 지침…"></textarea>
+            <button id="scp-sp-tools-reset" class="scp-action-btn" style="margin-top:6px; align-self:flex-start"><i class="fa-solid fa-arrow-rotate-left"></i> 기본값 복원</button>
           </div>
         </div>
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-toolbox"></i> Available Tools</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-toolbox"></i> 사용 가능한 도구</div>
           <div id="scp-sp-tools-list"></div>
         </div>
       </div>
@@ -738,19 +738,19 @@
               </div>
               <div class="scp-about-hero-text">
                 <div class="scp-about-title-row">
-                  <h2 class="scp-about-title">ST-Copilot</h2>
+                  <h2 class="scp-about-title">Copilot</h2>
                   <span class="scp-about-version" id="scp-about-version">v3.1.0</span>
                 </div>
-                <p class="scp-about-tagline">An extensible, deeply customizable AI companion built for SillyTavern.</p>
+                <p class="scp-about-tagline">SillyTavern에서 원하는 대로 설정할 수 있는 AI 도우미입니다.</p>
               </div>
             </header>
 
 
             <article class="scp-about-letter" id="scp-about-author-text">
-              <div class="scp-about-eyebrow">A note from the creator</div>
+              <div class="scp-about-eyebrow">제작자의 글</div>
               <div class="scp-about-prose">
                 <p>
-                  Let’s skip the noble origin story. <strong>ST-Copilot</strong> started because I needed a simple ooc chat to tell me what the hell was going on in my own roleplays. I’m a simple creature, my brain drops the plot, the lore, and half the cast, yet keeps a photographic memory of every single spicy detail.
+                  거창한 시작 이야기는 생략할게요. <strong>Copilot</strong> started because I needed a simple ooc chat to tell me what the hell was going on in my own roleplays. I’m a simple creature, my brain drops the plot, the lore, and half the cast, yet keeps a photographic memory of every single spicy detail.
                 </p>
                 <p>
                    One lazy fix later, things got a little out of hand, and now you’re looking at this. I built it to survive my own mess, and I hope it makes your late-night sessions a little smoother too. Pull up a chair, mess with the settings, and make it yours. Good to have you here
@@ -760,9 +760,9 @@
 
 
 
-            <section class="scp-about-support" aria-label="Support development">
+            <section class="scp-about-support" aria-label="개발 후원">
               <div class="scp-about-support-copy">
-                <div class="scp-about-support-title">Support ST-Copilot on Boosty</div>
+                <div class="scp-about-support-title">Boosty에서 ST-Copilot 후원</div>
                 <p class="scp-about-support-desc">
                   ST-Copilot is crafted independently with care. If it saves you time or brings your worlds to life, a donation on Boosty directly fuels future updates and new features.
                 </p>
@@ -772,7 +772,7 @@
                     <svg class="scp-about-boosty-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <path d="M9.92 2.5L6.42 14.37h3.95l-1.93 7.13 9.14-11.24h-4.38L15.72 2.5H9.92z"/>
                     </svg>
-                    <span>Support on Boosty</span>
+                    <span>Boosty 후원</span>
                     <i class="fa-solid fa-arrow-up-right-from-square scp-about-ext-ico" aria-hidden="true"></i>
                   </a>
                 </div>
@@ -782,27 +782,27 @@
               </div>
             </section>
 
-            <section id="scp-about-supporters" class="scp-supporters" aria-label="Supporter leaderboard"></section>
+            <section id="scp-about-supporters" class="scp-supporters" aria-label="후원자 순위"></section>
 
             <footer class="scp-about-footer">
               <div class="scp-about-links">
-                <a class="scp-about-link scp-about-github-star" title="Support the project with a star on GitHub" href="https://github.com/Supker/ST-Copilot" target="_blank" rel="noopener noreferrer">
+                <a class="scp-about-link scp-about-github-star" title="GitHub에서 별표로 응원하기" href="https://github.com/Supker/ST-Copilot" target="_blank" rel="noopener noreferrer">
                   <i class="fa-brands fa-github" aria-hidden="true"></i>
-                  <span>Star on GitHub</span><i class="fa-regular fa-star" aria-hidden="true"></i>
+                  <span>GitHub 별표 주기</span><i class="fa-regular fa-star" aria-hidden="true"></i>
                 </a>
                 <button type="button" class="scp-about-link" id="scp-about-changelog-btn">
                   <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
-                  <span>What’s New</span>
+                  <span>업데이트 내역</span>
                 </button>
-                <button type="button" class="scp-about-link scp-start-tutorial"><i class="fa-solid fa-compass" aria-hidden="true"></i><span>Start tutorial</span></button>
-                <span class="scp-about-credit">by QQ-Corporation</span>
+                <button type="button" class="scp-about-link scp-start-tutorial"><i class="fa-solid fa-compass" aria-hidden="true"></i><span>튜토리얼 시작</span></button>
+                <span class="scp-about-credit">제작 QQ-Corporation</span>
               </div>
             </footer>
 
           </div>
-          <button type="button" class="scp-about-pose-btn" id="scp-about-pose-btn" title="Change expression · Delighted" aria-label="Change expression · Delighted">
+          <button type="button" class="scp-about-pose-btn" id="scp-about-pose-btn" title="표정 변경 · 기쁨" aria-label="표정 변경 · 기쁨">
             <span id="scp-about-pose-icon" aria-hidden="true"></span>
-            <span id="scp-about-pose-label" class="scp-visually-hidden">Delighted</span>
+            <span id="scp-about-pose-label" class="scp-visually-hidden">기쁨</span>
           </button>
         </div>
       </div>
