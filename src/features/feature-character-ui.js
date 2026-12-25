@@ -767,7 +767,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         }
         for (const patch of (change.patches || [])) {
             const { matched, result, reason } = applySearchReplaceToField(current, patch.search || '', patch.replace || '');
-            if (!matched) return { valid: false, reason: `SEARCH ${reason === 'ambiguous' ? 'ambiguous (matches several places)' : 'not found'}: "${(patch.search || '').slice(0, 50)}"` };
+            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 연필로 앞뒤 문구를 더 길게 지정하세요' : '원문을 찾지 못했어요'}: "${(patch.search || '').slice(0, 50)}"` };
             current = result;
         }
         return { valid: true };
@@ -1102,6 +1102,15 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         editableChanges.forEach((change, i) => { if (selection.includes(i) && !isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && !getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)?.persistence) pendingIndices.push(i); });
         const sourceVersion = JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]);
         const sourceCurrent = () => currentCard() && JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]) === sourceVersion;
+        for (const index of pendingIndices) {
+            const candidate = editableChanges[index];
+            if (candidate.action !== 'replace') continue;
+            const check = validateReplaceChange(candidate);
+            if (!check.valid) {
+                toastr.warning(check.reason, EXT_DISPLAY, { timeOut: 10000 });
+                return;
+            }
+        }
         const pending = pendingIndices.map(i => structuredClone(editableChanges[i]));
         if (!pending.length) return;
         applyAllBtn.disabled = true; applyAllBtn.textContent = 'Applying\u2026';

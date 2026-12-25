@@ -219,7 +219,8 @@ Triggers field rules:
 - Omit the field (or set it to the JSON value \`null\`) to keep the original triggers unchanged (preferred for patches, appends and partial edits)
 - Provide an array, e.g. \`"triggers":["newKw"]\`, to set new triggers`;
 
-export const CHAR_EDIT_FORMAT_BLOCK = `\`\`\`character-changes
+export const CHAR_EDIT_FORMAT_BLOCK = `For replace patches, each boundary must uniquely identify its location. Extend repeated boundaries beyond 3-4 words or use an exact unique full sentence. Preserve all unchanged text inside the span. Never guess.
+\`\`\`character-changes
 <replace char="char_name" field="FIELD_NAME">
 <<<<<<< ANCHOR
 first || last
@@ -255,7 +256,8 @@ export const CHAR_CREATE_FORMAT_BLOCK = `\`\`\`character-create
 }
 \`\`\``;
 
-export const CHAT_EDIT_FORMAT_BLOCK = `\`\`\`chat-changes
+export const CHAT_EDIT_FORMAT_BLOCK = `For replace patches, each boundary must uniquely identify its location. Extend repeated boundaries beyond 3-4 words or use an exact unique full sentence. Preserve all unchanged text inside the span. Never guess.
+\`\`\`chat-changes
 {"changes":[
   {"action":"rename_chat","name":"New Chat Display Name"},
   {"action":"prepend","msg_index":6,"content":"Text to add at the start. "},

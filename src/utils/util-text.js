@@ -239,7 +239,16 @@ export function locateAnchor(src, searchText) {
         if (first && last) {
             const fh = _locatePart(src, first);
             if (fh.length === 0) return { reason: 'not_found' };
-            if (fh.length > 1) return { reason: 'ambiguous' };
+            if (fh.length > 1) {
+                // A repeated opening after the only closing boundary cannot be a candidate.
+                // Never choose among multiple spans, or infer a pair from fuzzy matches.
+                const start = src.indexOf(first);
+                const end = start < 0 ? -1 : src.indexOf(last, start + first.length);
+                const next = start < 0 ? -1 : src.indexOf(first, start + 1);
+                if (end >= 0 && next > end - first.length && src.indexOf(last, end + 1) < 0)
+                    return { hit: { start, end: end + last.length } };
+                return { reason: 'ambiguous' };
+            }
             const rest = src.slice(fh[0].end);
             const lh = _locatePart(rest, last);
             if (lh.length === 0) return { reason: 'not_found' };

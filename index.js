@@ -607,7 +607,8 @@ Triggers field rules:
 - Omit the field (or set it to the JSON value \`null\`) to keep the original triggers unchanged (preferred for patches, appends and partial edits)
 - Provide an array, e.g. \`"triggers":["newKw"]\`, to set new triggers`;
 
-const CHAR_EDIT_FORMAT_BLOCK = `\`\`\`character-changes
+const CHAR_EDIT_FORMAT_BLOCK = `For replace patches, each boundary must uniquely identify its location. Extend repeated boundaries beyond 3-4 words or use an exact unique full sentence. Preserve all unchanged text inside the span. Never guess.
+\`\`\`character-changes
 <replace char="char_name" field="FIELD_NAME">
 <<<<<<< ANCHOR
 first || last
@@ -643,7 +644,8 @@ const CHAR_CREATE_FORMAT_BLOCK = `\`\`\`character-create
 }
 \`\`\``;
 
-const CHAT_EDIT_FORMAT_BLOCK = `\`\`\`chat-changes
+const CHAT_EDIT_FORMAT_BLOCK = `For replace patches, each boundary must uniquely identify its location. Extend repeated boundaries beyond 3-4 words or use an exact unique full sentence. Preserve all unchanged text inside the span. Never guess.
+\`\`\`chat-changes
 {"changes":[
   {"action":"rename_chat","name":"New Chat Display Name"},
   {"action":"prepend","msg_index":6,"content":"Text to add at the start. "},
@@ -1955,7 +1957,16 @@ function locateAnchor(src, searchText) {
         if (first && last) {
             const fh = _locatePart(src, first);
             if (fh.length === 0) return { reason: 'not_found' };
-            if (fh.length > 1) return { reason: 'ambiguous' };
+            if (fh.length > 1) {
+                // A repeated opening after the only closing boundary cannot be a candidate.
+                // Never choose among multiple spans, or infer a pair from fuzzy matches.
+                const start = src.indexOf(first);
+                const end = start < 0 ? -1 : src.indexOf(last, start + first.length);
+                const next = start < 0 ? -1 : src.indexOf(first, start + 1);
+                if (end >= 0 && next > end - first.length && src.indexOf(last, end + 1) < 0)
+                    return { hit: { start, end: end + last.length } };
+                return { reason: 'ambiguous' };
+            }
             const rest = src.slice(fh[0].end);
             const lh = _locatePart(rest, last);
             if (lh.length === 0) return { reason: 'not_found' };
@@ -20505,7 +20516,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         }
         for (const patch of (change.patches || [])) {
             const { matched, result, reason } = applySearchReplaceToField(current, patch.search || '', patch.replace || '');
-            if (!matched) return { valid: false, reason: `SEARCH ${reason === 'ambiguous' ? 'ambiguous (matches several places)' : 'not found'}: "${(patch.search || '').slice(0, 50)}"` };
+            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 연필로 앞뒤 문구를 더 길게 지정하세요' : '원문을 찾지 못했어요'}: "${(patch.search || '').slice(0, 50)}"` };
             current = result;
         }
         return { valid: true };
@@ -20840,6 +20851,15 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         editableChanges.forEach((change, i) => { if (selection.includes(i) && !isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && !getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)?.persistence) pendingIndices.push(i); });
         const sourceVersion = JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]);
         const sourceCurrent = () => currentCard() && JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]) === sourceVersion;
+        for (const index of pendingIndices) {
+            const candidate = editableChanges[index];
+            if (candidate.action !== 'replace') continue;
+            const check = validateReplaceChange(candidate);
+            if (!check.valid) {
+                toastr.warning(check.reason, EXT_DISPLAY, { timeOut: 10000 });
+                return;
+            }
+        }
         const pending = pendingIndices.map(i => structuredClone(editableChanges[i]));
         if (!pending.length) return;
         applyAllBtn.disabled = true; applyAllBtn.textContent = 'Applying\u2026';
@@ -22205,8 +22225,9 @@ function renderChatProposalCard(changes, msgEl) {
                     for (const idx of change.msg_indices) {
                         let content = stMsgs[idx].mes || '';
                         for (const patch of (change.patches || [])) {
-                            const { matched, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                            if (!matched) return { valid: false, reason: `ANCHOR ${reason === 'ambiguous' ? 'ambiguous (matches several places)' : 'not found'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
+                            const { matched, reason, result } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
+                            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 연필로 앞뒤 문구를 더 길게 지정하세요' : '원문을 찾지 못했어요'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
+                            content = result;
                         }
                     }
                 }
@@ -22218,8 +22239,9 @@ function renderChatProposalCard(changes, msgEl) {
             if (change.action === 'replace') {
                 let content = resolved.msg.mes || '';
                 for (const patch of (change.patches || [])) {
-                    const { matched, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                    if (!matched) return { valid: false, reason: `ANCHOR ${reason === 'ambiguous' ? 'ambiguous (matches several places)' : 'not found'}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
+                    const { matched, reason, result } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
+                    if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 연필로 앞뒤 문구를 더 길게 지정하세요' : '원문을 찾지 못했어요'}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
+                    content = result;
                 }
             }
             return { valid: true };
@@ -22904,6 +22926,15 @@ function renderChatProposalCard(changes, msgEl) {
             }
             const pendingIndices = [];
             editableChanges.forEach((change, i) => { if (selection.includes(i) && itemStates[i] === 'pending') pendingIndices.push(i); });
+            for (const index of pendingIndices) {
+                const candidate = editableChanges[index];
+                if (candidate.action !== 'replace') continue;
+                const check = validateChatChange(candidate);
+                if (!check.valid) {
+                    toastr.warning(check.reason, EXT_DISPLAY, { timeOut: 10000 });
+                    return;
+                }
+            }
             const pending = pendingIndices.map(i => {
                 const change = structuredClone(editableChanges[i]);
                 if (editableChanges[i].previewTargets) change.previewTargets = editableChanges[i].previewTargets.slice();

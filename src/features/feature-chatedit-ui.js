@@ -221,8 +221,9 @@ export function renderChatProposalCard(changes, msgEl) {
                     for (const idx of change.msg_indices) {
                         let content = stMsgs[idx].mes || '';
                         for (const patch of (change.patches || [])) {
-                            const { matched, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                            if (!matched) return { valid: false, reason: `ANCHOR ${reason === 'ambiguous' ? 'ambiguous (matches several places)' : 'not found'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
+                            const { matched, reason, result } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
+                            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 연필로 앞뒤 문구를 더 길게 지정하세요' : '원문을 찾지 못했어요'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
+                            content = result;
                         }
                     }
                 }
@@ -234,8 +235,9 @@ export function renderChatProposalCard(changes, msgEl) {
             if (change.action === 'replace') {
                 let content = resolved.msg.mes || '';
                 for (const patch of (change.patches || [])) {
-                    const { matched, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                    if (!matched) return { valid: false, reason: `ANCHOR ${reason === 'ambiguous' ? 'ambiguous (matches several places)' : 'not found'}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
+                    const { matched, reason, result } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
+                    if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 연필로 앞뒤 문구를 더 길게 지정하세요' : '원문을 찾지 못했어요'}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
+                    content = result;
                 }
             }
             return { valid: true };
@@ -924,6 +926,15 @@ export function renderChatProposalCard(changes, msgEl) {
             }
             const pendingIndices = [];
             editableChanges.forEach((change, i) => { if (selection.includes(i) && itemStates[i] === 'pending') pendingIndices.push(i); });
+            for (const index of pendingIndices) {
+                const candidate = editableChanges[index];
+                if (candidate.action !== 'replace') continue;
+                const check = validateChatChange(candidate);
+                if (!check.valid) {
+                    toastr.warning(check.reason, EXT_DISPLAY, { timeOut: 10000 });
+                    return;
+                }
+            }
             const pending = pendingIndices.map(i => {
                 const change = structuredClone(editableChanges[i]);
                 if (editableChanges[i].previewTargets) change.previewTargets = editableChanges[i].previewTargets.slice();
