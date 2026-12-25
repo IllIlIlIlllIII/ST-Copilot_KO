@@ -1,3 +1,4 @@
+import {matchPicker} from '../ui/ui-ko-match.js';
 import {reviewGuide,retryButton,reviewReason} from '../ui/ui-ko-review.js';
 import { anchorHelp, selectionFor } from '../ui/ui-proposal-review.js';
 import { populateProposalItemMeta } from '../ui/ui-proposal-template.js';
@@ -223,7 +224,7 @@ export function renderChatProposalCard(changes, msgEl) {
                         let content = stMsgs[idx].mes || '';
                         for (const patch of (change.patches || [])) {
                             const { matched, reason, result } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. ‘직접 수정’에서 찾을 원문을 더 길게 입력하세요' : '원문을 찾지 못했어요'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
+                            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 아래에서 구간을 고르거나 ‘직접 수정’을 눌러 주세요' : '원문을 찾지 못했어요'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
                             content = result;
                         }
                     }
@@ -237,7 +238,7 @@ export function renderChatProposalCard(changes, msgEl) {
                 let content = resolved.msg.mes || '';
                 for (const patch of (change.patches || [])) {
                     const { matched, reason, result } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                    if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. ‘직접 수정’에서 찾을 원문을 더 길게 입력하세요' : '원문을 찾지 못했어요'}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
+                    if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 아래에서 구간을 고르거나 ‘직접 수정’을 눌러 주세요' : '원문을 찾지 못했어요'}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
                     content = result;
                 }
             }
@@ -761,6 +762,7 @@ export function renderChatProposalCard(changes, msgEl) {
 
         refreshValidation();
 
+        if (!c.msg_indices?.length) matchPicker(item,editableChanges[ci],()=>_resolveStMsgByIndexOrId(editableChanges[ci])?.msg?.mes);
         if (c.action === 'replace' && Number.isInteger(c.msg_index) && !c.msg_indices?.length) retryButton(item,'현재 채팅의 #'+c.msg_index+' 메시지');
         list.appendChild(item);
         return item;

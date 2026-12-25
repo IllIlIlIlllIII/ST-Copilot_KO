@@ -1,3 +1,4 @@
+import {matchPicker} from '../ui/ui-ko-match.js';
 import {reviewGuide,retryButton,reviewReason} from '../ui/ui-ko-review.js';
 import { anchorHelp, selectionFor } from '../ui/ui-proposal-review.js';
 import { populateProposalItemMeta } from '../ui/ui-proposal-template.js';
@@ -768,7 +769,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         }
         for (const patch of (change.patches || [])) {
             const { matched, result, reason } = applySearchReplaceToField(current, patch.search || '', patch.replace || '');
-            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. ‘직접 수정’에서 찾을 원문을 더 길게 입력하세요' : '원문을 찾지 못했어요'}: "${(patch.search || '').slice(0, 50)}"` };
+            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 아래에서 구간을 고르거나 ‘직접 수정’을 눌러 주세요' : '원문을 찾지 못했어요'}: "${(patch.search || '').slice(0, 50)}"` };
             current = result;
         }
         return { valid: true };
@@ -1080,6 +1081,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             if (!isOpen) rebuildEditPanel();
         });
 
+        matchPicker(item,editableChanges[ci],sourceText);
         if (c.action === 'replace' && ['first_mes','alternate_greetings','description','personality','scenario','mes_example'].includes(c.field)) retryButton(item,char.name+' 캐릭터 카드의 '+getFieldLabel(c.field)+(c.index?' #'+c.index:''));
         list.appendChild(item);
         return item;
