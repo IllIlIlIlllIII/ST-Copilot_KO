@@ -17,6 +17,13 @@ function initEditMode(){
 function editFormat(format){
     const mode = document.getElementById('scp-ko-mode')?.dataset.mode;
     if (!modes.includes(mode) || mode === 'auto') return format;
+    if (mode==='overwrite') {
+        // Do not include contradictory few-shot examples for partial patches.
+        const example = format.includes('character-changes')
+            ? '```character-changes\n<overwrite char="ExactName" field="first_mes">Complete new message</overwrite>\n```\nFor an existing alternate_greetings include its 1-based index attribute.'
+            : '```chat-changes\n{"changes":[{"action":"overwrite","msg_index":0,"content":"Complete new message"}]}\n```';
+        return 'MANDATORY for revisions: use overwrite with the COMPLETE revised field or message only. Never output replace, bulk_replace, regex, prepend or append_text. If the original is incomplete ask for it. Keep macros and unaffected passages verbatim. Use the actual requested field or message index.\n'+example;
+    }
     return 'When revising existing text prefer '+mode+'. Explicit user instructions take priority. Never overwrite without the complete original. Preserve all unrelated text and macros.\n'+format;
 }
 function reviewGuide(card,header,character){
@@ -43,6 +50,14 @@ function retryButton(item,target){
 function reviewReason(s){
     if (/character write could not be confirmed|live target no longer matches/i.test(s)) return '저장 여부를 확인하지 못했어요. 원문을 확인하고 변경이 없으면 다시 요청하세요.';
     return s;
+}
+
+function blockedPartial(changes) {
+    if (document.getElementById('scp-ko-mode')?.dataset.mode !== 'overwrite') return false;
+    if (!changes.some(c=>['replace','bulk_replace','regex','prepend','append_text'].includes(c.action) ||
+        (c.action==='append' && c.field!=='alternate_greetings'))) return false;
+    toastr.warning('전체 교체 모드라 부분 수정은 저장하지 않았어요. 전체 교체로 다시 요청하거나 자동 모드로 바꿔 주세요.');
+    return true;
 }
 
 const paths = {
@@ -2002,18 +2017,19 @@ function locateAnchor(src, searchText) {
         const first = srch.slice(0, sepIdx).trim();
         const last = srch.slice(sepIdx + sepLen).trim();
         if (first && last) {
-            const fh = _locatePart(src, first);
-            if (fh.length === 0) return { reason: 'not_found' };
-            if (fh.length > 1) {
-                // A repeated opening after the only closing boundary cannot be a candidate.
-                // Never choose among multiple spans, or infer a pair from fuzzy matches.
-                const start = src.indexOf(first);
-                const end = start < 0 ? -1 : src.indexOf(last, start + first.length);
-                const next = start < 0 ? -1 : src.indexOf(first, start + 1);
-                if (end >= 0 && next > end - first.length && src.indexOf(last, end + 1) < 0)
-                    return { hit: { start, end: end + last.length } };
-                return { reason: 'ambiguous' };
+            // A short anchor can share words with its closing boundary.
+            const starts = _findLiteral(src,first), ends = _findLiteral(src,last);
+            if (starts.length && ends.length) {
+                const firstStart=starts[0], finalEnd=ends[ends.length-1];
+                const valid=(a,b)=>a.start<=b.start && a.end<=b.end;
+                if (!valid(firstStart,finalEnd)) return {reason:'not_found'};
+                if ((starts.length>1 && valid(starts[1],finalEnd)) ||
+                    (ends.length>1 && valid(firstStart,ends[ends.length-2]))) return {reason:'ambiguous'};
+                return {hit:{start:firstStart.start,end:finalEnd.end}};
             }
+            const fh = starts.length ? starts : _locatePart(src, first);
+            if (!fh.length) return {reason:'not_found'};
+            if (fh.length>1) return {reason:'ambiguous'};
             const rest = src.slice(fh[0].end);
             const lh = _locatePart(rest, last);
             if (lh.length === 0) return { reason: 'not_found' };
@@ -19807,15 +19823,52 @@ var featureLorebookUi = /*#__PURE__*/Object.freeze({
     viewLorebookEntries: viewLorebookEntries
 });
 
-// Resolve against the same intermediate text as the sequential patch engine.
+// Check each patch against the intermediate draft, never a rendered translation.
 function conflict(text, patches) {
-    if (!text) return;
-    for (const [index, p] of patches.entries()) {
-        const q = (p.search || p.anchor || '').trim();
-        const {hit, reason} = locateAnchor(text, q);
-        if (!hit) return reason === 'ambiguous' ? {index, q, text} : null;
-        text = text.slice(0,hit.start) + (p.replace || '') + text.slice(hit.end);
+    const original=text;
+    for (const [index,p] of patches.entries()) {
+        const q=(p.search||p.anchor||'').trim();
+        const {hit,reason}=locateAnchor(text,q);
+        const previous=index>0 && original!==text && (!hit || (original.includes(q) && !text.includes(q))) && locateAnchor(original,q).hit;
+        // A changed earlier anchor must not silently jump to a fuzzy substitute.
+        if (!hit || (previous && text.indexOf(q)<0 && original.includes(q))) {
+            return {index,q,text,reason:previous?'conflict':reason};
+        }
+        text=text.slice(0,hit.start)+(p.replace||'')+text.slice(hit.end);
     }
+}
+function validateSequence(text,patches) {
+    if (!patches?.length) return {valid:false,reason:'수정 구간이 비어 있어요.'};
+    const state=conflict(text||'',patches);
+    if (!state) return {valid:true};
+    const why={ambiguous:'여러 곳과 일치해요.',conflict:'앞선 수정으로 원문이 달라졌어요.',not_found:'저장된 원문과 검색 문구가 달라요.'};
+    return {valid:false,reason:'수정 '+(state.index+1)+' · '+why[state.reason]+' 아래에서 위치를 확인하거나 직접 수정하세요.'};
+}
+function suggestions(text,q,name) {
+    if (!q || !text) return [];
+    const ctx=globalThis.SillyTavern?.getContext?.()||{};
+    const queries=new Set([q]);
+    for (const [key,value] of [['user',ctx.name1],['char',name||ctx.name2]]) {
+        if (!value?.trim()) continue;
+        for(const query of [...queries]){
+            queries.add(query.split(value).join('{{'+key+'}}'));
+            queries.add(query.replace(new RegExp('\\{\\{\\s*'+key+'\\s*\\}\\}','gi'),()=>value));
+        }
+    }
+    const candidates=new Map();
+    const put=span=>candidates.set(span.start+':'+span.end,span);
+    for(const query of queries){
+        const exact=_findLiteral(text,query);
+        if (exact.length) exact.forEach(put);
+        else if(query.includes('||')) ranges(text,query).forEach(put);
+    }
+    if (!candidates.size && text.length<100000 && q.length<2000){
+        for(const match of similarAnchors(text,q.replace(/\s*\|\|\s*/g,' '))){
+            const start=text.indexOf(match);
+            if(start>=0) put({start,end:start+match.length});
+        }
+    }
+    return [...candidates.values()];
 }
 function ranges(text,q) {
     const literal = _findLiteral(text,q);
@@ -19826,7 +19879,7 @@ function ranges(text,q) {
     const result=[];
     let j=0;
     for (const left of starts) {
-        while (j<ends.length && ends[j].start<left.end) j++;
+        while (j<ends.length && (ends[j].start<left.start || ends[j].end<left.end)) j++;
         if (j===ends.length) break;
         // Offer the closest closing boundary for each opening, never an automatic write.
         result.push({start:left.start,end:ends[j].end});
@@ -19840,35 +19893,50 @@ function disambiguate(text,span,replacement) {
         let a=Math.max(0,span.start-n), b=Math.min(text.length,span.end+n);
         if (a && /[\uDC00-\uDFFF]/.test(text[a])) a--;
         if (b<text.length && /[\uDC00-\uDFFF]/.test(text[b])) b++;
+        if (span.start<span.end && /\s/.test(text[span.start]) && a===span.start) continue;
+        if (span.end>span.start && /\s/.test(text[span.end-1]) && b===span.end) continue;
         while (a<span.start && /\s/.test(text[a])) a++;
         while (b>span.end && /\s/.test(text[b-1])) b--;
         const search=text.slice(a,b);
-        if (!search || text.indexOf(search)!==a || text.lastIndexOf(search)!==a) continue;
+        if (!search || search.trim()!==search || text.indexOf(search)!==a || text.lastIndexOf(search)!==a) continue;
         const replace=text.slice(a,span.start)+replacement+text.slice(span.end,b);
         if (/\r|<{5,}\s*(SEARCH|ANCHOR)|^\s*={5,}\s*$|>{5,}\s*REPLACE/m.test(search+replace)) return;
         return {search,replace};
     }
 }
-function matchPicker(item,change,read) {
+function matchPicker(item,change,read,name) {
     if (change.action!=='replace'||!change.patches?.length) return;
     const box=document.createElement('div');
     box.className='scp-ko-match';
     item.append(box);
     const render=()=>{
         box.replaceChildren();
-        const raw=read();
+        const raw=read()||'';
         const state=conflict(raw,change.patches);
         if (!state) return;
         const {index,q,text}=state;
-        const options=ranges(text,q);
-        if (!options.length) return;
+        const options=state.reason==='ambiguous'?ranges(text,q):suggestions(text,q,name);
         const patch=change.patches[index], before=JSON.stringify(change.patches);
         const add=(tag,value,parent=box)=>{
             const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;
         };
         add('strong','수정 '+(index+1)+' · 어느 부분을 바꿀까요?');
-        add('div','강조된 원문 전체가 아래 내용으로 바뀌어요. 선택 후 변경 비교를 확인하세요.');
+        add('div','AI가 찾은 문구 · '+q.slice(0,180));
+        add('div',options.length?'노란색 범위 전체를 아래 내용으로 바꿔요. 범위가 다르면 직접 선택하세요.':'아래 내용으로 바꿀 구간을 직접 선택하세요.');
         add('pre',patch.replace || '(선택 구간 삭제)');
+        function choose(span){
+            if (read()!==raw || JSON.stringify(change.patches)!==before) {render();return toastr.warning('원문이나 수정안이 변경됐어요. 다시 확인해 주세요.');}
+            const fixed=disambiguate(text,span,patch.replace||'');
+            if (!fixed) return toastr.warning('이 구간을 구별하기 어려워요. 직접 수정에서 원문을 지정해 주세요.');
+            const panel=item.querySelector('.scp-lb-proposal-edit-panel');
+            const inputs=panel.querySelectorAll('textarea.scp-lb-pe-textarea');
+            const search=inputs[2*index], replace=inputs[2*index+1];
+            if (!search || !replace || search.disabled || replace.disabled || search.value.trim()!==q) return toastr.warning('직접 수정에서 해당 구간을 확인하세요.');
+            search.value=fixed.search;replace.value=fixed.replace;
+            Object.assign(patch,fixed);
+            for(const el of [search,replace]) el.dispatchEvent(new Event('input',{bubbles:true}));
+            toastr.info('위치를 선택했어요. 변경 비교 후 적용을 눌러 주세요.');
+        }
         let cursor=0;
         function more(){
             for (const span of options.slice(cursor,cursor+4)){
@@ -19877,20 +19945,7 @@ function matchPicker(item,change,read) {
                 add('mark',text.slice(span.start,span.end),row);
                 add('span',text.slice(span.end,span.end+55),row);
                 const btn=add('button',(++cursor)+'번 구간 선택',row);btn.type='button';
-                btn.onclick=e=>{
-                    e.stopPropagation();
-                    if (read()!==raw || JSON.stringify(change.patches)!==before) {render();return toastr.warning('원문이나 수정안이 변경됐어요. 다시 확인해 주세요.');}
-                    const fixed=disambiguate(text,span,patch.replace||'');
-                    if (!fixed) return toastr.warning('이 구간을 구별하기 어려워요. 직접 수정에서 원문을 지정해 주세요.');
-                    const panel=item.querySelector('.scp-lb-proposal-edit-panel');
-                    const inputs=panel.querySelectorAll('textarea.scp-lb-pe-textarea');
-                    const search=inputs[2*index], replace=inputs[2*index+1];
-                    if (!search || !replace || search.disabled || replace.disabled || search.value.trim()!==q) return toastr.warning('직접 수정에서 해당 구간을 확인하세요.');
-                    search.value=fixed.search;replace.value=fixed.replace;
-                    Object.assign(patch,fixed);
-                    for(const el of [search,replace]) el.dispatchEvent(new Event('input',{bubbles:true}));
-                    toastr.info('위치를 선택했어요. 변경 비교 후 적용을 눌러 주세요.');
-                };
+                btn.onclick=e=>{e.stopPropagation(); choose(span);};
             }
             if(cursor<options.length){
                 const btn=add('button','다른 구간 더 보기');btn.type='button';
@@ -19898,6 +19953,28 @@ function matchPicker(item,change,read) {
             }
         }
         more();
+        const manual=add('details','');
+        add('summary','원문에서 직접 선택',manual);
+        add('div','바꿀 부분만 길게 눌러 선택하세요. 앞선 수정까지 반영한 원문입니다.',manual);
+        const area=add('textarea','',manual);
+        area.readOnly=true; area.rows=7; area.value=text;
+        area.setAttribute('aria-label','수정할 원문 범위 선택');
+        const chosen=add('pre','선택한 문장이 여기에 표시돼요.',manual);
+        const pick=add('button','선택한 부분만 바꾸기',manual);pick.type='button';
+        let marked;
+        function remember(){
+            const a=area.selectionStart,b=area.selectionEnd;
+            if(a===b) return;
+            const offset=n=>text.includes('\r') ? (text.match(/\r\n|[\s\S]/g)||[]).slice(0,n).join('').length : n;
+            marked={start:offset(a),end:offset(b)};
+            chosen.textContent=text.slice(marked.start,marked.end);
+        }
+        for (const event of ['select','keyup','mouseup','touchend','selectionchange']) area.addEventListener(event,remember);
+        pick.onclick=e=>{
+            e.stopPropagation();
+            if(!marked) return toastr.info('바꿀 부분을 먼저 선택하세요.');
+            choose(marked);
+        };
     };
     item.addEventListener('input',render);
     item.querySelector('.scp-lb-proposal-edit-panel')?.addEventListener('input',e=>{if(!e.bubbles)render();});
@@ -20021,6 +20098,7 @@ function refreshAltGreetingsPickers() {
 }
 
 async function applyCharChanges(changes, char, afterMsgId = null, writeOptions = {}) {
+    if (blockedPartial(changes)) return [];
     if (!char) { toastr.error('[CharEdit] No active character.', EXT_DISPLAY); return []; }
     const successLog = [];
     // Apply name changes last so earlier attribute edits keep using the original card name.
@@ -20658,12 +20736,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         } else {
             current = String(getCharFieldValue(char, change.field));
         }
-        for (const patch of (change.patches || [])) {
-            const { matched, result, reason } = applySearchReplaceToField(current, patch.search || '', patch.replace || '');
-            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 아래에서 구간을 고르거나 ‘직접 수정’을 눌러 주세요' : '원문을 찾지 못했어요'}: "${(patch.search || '').slice(0, 50)}"` };
-            current = result;
-        }
-        return { valid: true };
+        return validateSequence(current,change.patches);
     };
 
     const getAppliedResult = (change) => {
@@ -20786,6 +20859,11 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             e.stopPropagation();
             if (!currentCard()) return;
             if (isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || itemStates[ci] !== 'pending' || applyBtn.disabled) return;
+            if (blockedPartial([editableChanges[ci]])) return;
+            if (c.action === 'replace') {
+                const check=validateReplaceChange(editableChanges[ci]);
+                if (!check.valid) return toastr.warning(check.reason);
+            }
             applyBtn.disabled = true; applyBtn.textContent = '\u2026';
 
             try {
@@ -20972,7 +21050,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             if (!isOpen) rebuildEditPanel();
         });
 
-        matchPicker(item,editableChanges[ci],sourceText);
+        matchPicker(item,editableChanges[ci],sourceText,char.name);
         if (c.action === 'replace' && ['first_mes','alternate_greetings','description','personality','scenario','mes_example'].includes(c.field)) retryButton(item,char.name+' 캐릭터 카드의 '+getFieldLabel(c.field)+(c.index?' #'+c.index:''));
         list.appendChild(item);
         return item;
@@ -21007,6 +21085,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         editableChanges.forEach((change, i) => { if (selection.includes(i) && !isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && !getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)?.persistence) pendingIndices.push(i); });
         const sourceVersion = JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]);
         const sourceCurrent = () => currentCard() && JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]) === sourceVersion;
+        if (blockedPartial(pendingIndices.map(i=>editableChanges[i]))) return;
         for (const index of pendingIndices) {
             const candidate = editableChanges[index];
             if (candidate.action !== 'replace') continue;
@@ -21705,6 +21784,7 @@ function selectedSnapshot(ctx, indices, structural) {
 }
 
 async function applyChatChanges(changes, afterMsgId = null, { deferReport = false, journaled = false, onHostWriteStart = null } = {}) {
+    if (blockedPartial(changes)) return [];
     if (journaled && changes.some(change => change.action === 'rename_chat')) {
         const error = new Error('Chat rename proposals cannot preserve the session binding. Rename the chat in SillyTavern. No chat write was attempted.');
         error.code = 'JOURNAL_HOST_UNAVAILABLE'; throw error;
@@ -22380,12 +22460,8 @@ function renderChatProposalCard(changes, msgEl) {
                 if (invalid.length) return { valid: false, reason: `Indices out of bounds: ${invalid.join(', ')}` };
                 if (change.action === 'replace') {
                     for (const idx of change.msg_indices) {
-                        let content = stMsgs[idx].mes || '';
-                        for (const patch of (change.patches || [])) {
-                            const { matched, reason, result } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 아래에서 구간을 고르거나 ‘직접 수정’을 눌러 주세요' : '원문을 찾지 못했어요'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
-                            content = result;
-                        }
+                        const check=validateSequence(stMsgs[idx].mes || '',change.patches);
+                        if (!check.valid) return {...check,reason:'#'+idx+' · '+check.reason};
                     }
                 }
                 return { valid: true };
@@ -22394,12 +22470,7 @@ function renderChatProposalCard(changes, msgEl) {
             if (!resolved) return { valid: false, reason: `Message not found (Index: ${change.msg_index ?? change.msg_id})` };
 
             if (change.action === 'replace') {
-                let content = resolved.msg.mes || '';
-                for (const patch of (change.patches || [])) {
-                    const { matched, reason, result } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                    if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 아래에서 구간을 고르거나 ‘직접 수정’을 눌러 주세요' : '원문을 찾지 못했어요'}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
-                    content = result;
-                }
+                return validateSequence(resolved.msg.mes || '',change.patches);
             }
             return { valid: true };
         }
@@ -22605,6 +22676,11 @@ function renderChatProposalCard(changes, msgEl) {
                 e.stopPropagation();
                 if (!currentCard() || isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
                 if (itemStates[ci] !== 'pending' || applyBtn.disabled) return;
+                if (blockedPartial([editableChanges[ci]])) return;
+                if (editableChanges[ci].action==='replace') {
+                    const check=validateChatChange(editableChanges[ci]);
+                    if (!check.valid) return toastr.warning(check.reason);
+                }
                 if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) {
                     toastr.warning('[ChatEdit] Could not save your edited draft back into the message source. No chat edit was applied.', EXT_DISPLAY);
                     return;
@@ -23085,7 +23161,8 @@ function renderChatProposalCard(changes, msgEl) {
             }
             const pendingIndices = [];
             editableChanges.forEach((change, i) => { if (selection.includes(i) && itemStates[i] === 'pending') pendingIndices.push(i); });
-            for (const index of pendingIndices) {
+            if (blockedPartial(pendingIndices.map(i=>editableChanges[i]))) return;
+        for (const index of pendingIndices) {
                 const candidate = editableChanges[index];
                 if (candidate.action !== 'replace') continue;
                 const check = validateChatChange(candidate);

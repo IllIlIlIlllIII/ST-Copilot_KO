@@ -1,4 +1,5 @@
-import {matchPicker} from '../ui/ui-ko-match.js';
+import {blockedPartial} from "../ui/ui-ko-review.js";
+import {matchPicker,validateSequence} from '../ui/ui-ko-match.js';
 import {reviewGuide,retryButton,reviewReason} from '../ui/ui-ko-review.js';
 import { anchorHelp, selectionFor } from '../ui/ui-proposal-review.js';
 import { populateProposalItemMeta } from '../ui/ui-proposal-template.js';
@@ -221,12 +222,8 @@ export function renderChatProposalCard(changes, msgEl) {
                 if (invalid.length) return { valid: false, reason: `Indices out of bounds: ${invalid.join(', ')}` };
                 if (change.action === 'replace') {
                     for (const idx of change.msg_indices) {
-                        let content = stMsgs[idx].mes || '';
-                        for (const patch of (change.patches || [])) {
-                            const { matched, reason, result } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 아래에서 구간을 고르거나 ‘직접 수정’을 눌러 주세요' : '원문을 찾지 못했어요'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
-                            content = result;
-                        }
+                        const check=validateSequence(stMsgs[idx].mes || '',change.patches);
+                        if (!check.valid) return {...check,reason:'#'+idx+' · '+check.reason};
                     }
                 }
                 return { valid: true };
@@ -235,12 +232,7 @@ export function renderChatProposalCard(changes, msgEl) {
             if (!resolved) return { valid: false, reason: `Message not found (Index: ${change.msg_index ?? change.msg_id})` };
 
             if (change.action === 'replace') {
-                let content = resolved.msg.mes || '';
-                for (const patch of (change.patches || [])) {
-                    const { matched, reason, result } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                    if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 아래에서 구간을 고르거나 ‘직접 수정’을 눌러 주세요' : '원문을 찾지 못했어요'}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
-                    content = result;
-                }
+                return validateSequence(resolved.msg.mes || '',change.patches);
             }
             return { valid: true };
         }
@@ -446,6 +438,11 @@ export function renderChatProposalCard(changes, msgEl) {
                 e.stopPropagation();
                 if (!currentCard() || isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
                 if (itemStates[ci] !== 'pending' || applyBtn.disabled) return;
+                if (blockedPartial([editableChanges[ci]])) return;
+                if (editableChanges[ci].action==='replace') {
+                    const check=validateChatChange(editableChanges[ci]);
+                    if (!check.valid) return toastr.warning(check.reason);
+                }
                 if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) {
                     toastr.warning('[ChatEdit] Could not save your edited draft back into the message source. No chat edit was applied.', EXT_DISPLAY);
                     return;
@@ -930,7 +927,8 @@ export function renderChatProposalCard(changes, msgEl) {
             }
             const pendingIndices = [];
             editableChanges.forEach((change, i) => { if (selection.includes(i) && itemStates[i] === 'pending') pendingIndices.push(i); });
-            for (const index of pendingIndices) {
+            if (blockedPartial(pendingIndices.map(i=>editableChanges[i]))) return;
+        for (const index of pendingIndices) {
                 const candidate = editableChanges[index];
                 if (candidate.action !== 'replace') continue;
                 const check = validateChatChange(candidate);

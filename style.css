@@ -5814,3 +5814,7 @@ body.scp-perf-mode .scp-bg-media[src$=".webm"] {
 .scp-ko-candidate mark{background:#ffe08a;color:#30240c;border-radius:3px}
 .scp-ko-review .scp-ko-match button{display:block;width:100%;border-radius:8px;min-height:40px;margin-top:10px;background:var(--scp-text);color:var(--scp-bg);font:inherit;font-weight:600;cursor:pointer;border:none}
 .scp-ko-review .scp-lb-proposal-item:not([data-state="pending"]) .scp-ko-match{display:none}
+.scp-ko-match details{margin:10px 0;border:1px solid var(--scp-accent-dim);border-radius:10px;padding:10px}
+.scp-ko-match summary{cursor:pointer;padding:6px 0;font-weight:700}
+.scp-ko-match details textarea{display:block;box-sizing:border-box;width:100%;min-width:0;resize:vertical;margin:8px 0;background:var(--scp-bg);color:var(--scp-text);font:inherit;line-height:1.65;user-select:text!important;-webkit-user-select:text!important;touch-action:auto}
+.scp-ko-match details textarea::selection{background:#ffe08a;color:#30240c}

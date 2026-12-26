@@ -1,4 +1,5 @@
-import {matchPicker} from '../ui/ui-ko-match.js';
+import {blockedPartial} from "../ui/ui-ko-review.js";
+import {matchPicker,validateSequence} from '../ui/ui-ko-match.js';
 import {reviewGuide,retryButton,reviewReason} from '../ui/ui-ko-review.js';
 import { anchorHelp, selectionFor } from '../ui/ui-proposal-review.js';
 import { populateProposalItemMeta } from '../ui/ui-proposal-template.js';
@@ -130,6 +131,7 @@ export function refreshAltGreetingsPickers() {
 }
 
 export async function applyCharChanges(changes, char, afterMsgId = null, writeOptions = {}) {
+    if (blockedPartial(changes)) return [];
     if (!char) { toastr.error('[CharEdit] No active character.', EXT_DISPLAY); return []; }
     const successLog = [];
     // Apply name changes last so earlier attribute edits keep using the original card name.
@@ -767,12 +769,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         } else {
             current = String(getCharFieldValue(char, change.field));
         }
-        for (const patch of (change.patches || [])) {
-            const { matched, result, reason } = applySearchReplaceToField(current, patch.search || '', patch.replace || '');
-            if (!matched) return { valid: false, reason: `수정 ${change.patches.indexOf(patch)+1} · ${reason === 'ambiguous' ? '여러 곳과 일치해요. 아래에서 구간을 고르거나 ‘직접 수정’을 눌러 주세요' : '원문을 찾지 못했어요'}: "${(patch.search || '').slice(0, 50)}"` };
-            current = result;
-        }
-        return { valid: true };
+        return validateSequence(current,change.patches);
     };
 
     const getAppliedResult = (change) => {
@@ -895,6 +892,11 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             e.stopPropagation();
             if (!currentCard()) return;
             if (isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || itemStates[ci] !== 'pending' || applyBtn.disabled) return;
+            if (blockedPartial([editableChanges[ci]])) return;
+            if (c.action === 'replace') {
+                const check=validateReplaceChange(editableChanges[ci]);
+                if (!check.valid) return toastr.warning(check.reason);
+            }
             applyBtn.disabled = true; applyBtn.textContent = '\u2026';
 
             try {
@@ -1081,7 +1083,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             if (!isOpen) rebuildEditPanel();
         });
 
-        matchPicker(item,editableChanges[ci],sourceText);
+        matchPicker(item,editableChanges[ci],sourceText,char.name);
         if (c.action === 'replace' && ['first_mes','alternate_greetings','description','personality','scenario','mes_example'].includes(c.field)) retryButton(item,char.name+' 캐릭터 카드의 '+getFieldLabel(c.field)+(c.index?' #'+c.index:''));
         list.appendChild(item);
         return item;
@@ -1116,6 +1118,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         editableChanges.forEach((change, i) => { if (selection.includes(i) && !isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && !getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)?.persistence) pendingIndices.push(i); });
         const sourceVersion = JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]);
         const sourceCurrent = () => currentCard() && JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]) === sourceVersion;
+        if (blockedPartial(pendingIndices.map(i=>editableChanges[i]))) return;
         for (const index of pendingIndices) {
             const candidate = editableChanges[index];
             if (candidate.action !== 'replace') continue;

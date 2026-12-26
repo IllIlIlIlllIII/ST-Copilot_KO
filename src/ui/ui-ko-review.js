@@ -17,6 +17,13 @@ export function initEditMode(){
 export function editFormat(format){
     const mode = document.getElementById('scp-ko-mode')?.dataset.mode;
     if (!modes.includes(mode) || mode === 'auto') return format;
+    if (mode==='overwrite') {
+        // Do not include contradictory few-shot examples for partial patches.
+        const example = format.includes('character-changes')
+            ? '```character-changes\n<overwrite char="ExactName" field="first_mes">Complete new message</overwrite>\n```\nFor an existing alternate_greetings include its 1-based index attribute.'
+            : '```chat-changes\n{"changes":[{"action":"overwrite","msg_index":0,"content":"Complete new message"}]}\n```';
+        return 'MANDATORY for revisions: use overwrite with the COMPLETE revised field or message only. Never output replace, bulk_replace, regex, prepend or append_text. If the original is incomplete ask for it. Keep macros and unaffected passages verbatim. Use the actual requested field or message index.\n'+example;
+    }
     return 'When revising existing text prefer '+mode+'. Explicit user instructions take priority. Never overwrite without the complete original. Preserve all unrelated text and macros.\n'+format;
 }
 export function reviewGuide(card,header,character){
@@ -43,4 +50,12 @@ export function retryButton(item,target){
 export function reviewReason(s){
     if (/character write could not be confirmed|live target no longer matches/i.test(s)) return '저장 여부를 확인하지 못했어요. 원문을 확인하고 변경이 없으면 다시 요청하세요.';
     return s;
+}
+
+export function blockedPartial(changes) {
+    if (document.getElementById('scp-ko-mode')?.dataset.mode !== 'overwrite') return false;
+    if (!changes.some(c=>['replace','bulk_replace','regex','prepend','append_text'].includes(c.action) ||
+        (c.action==='append' && c.field!=='alternate_greetings'))) return false;
+    toastr.warning('전체 교체 모드라 부분 수정은 저장하지 않았어요. 전체 교체로 다시 요청하거나 자동 모드로 바꿔 주세요.');
+    return true;
 }

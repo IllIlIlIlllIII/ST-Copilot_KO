@@ -237,18 +237,19 @@ export function locateAnchor(src, searchText) {
         const first = srch.slice(0, sepIdx).trim();
         const last = srch.slice(sepIdx + sepLen).trim();
         if (first && last) {
-            const fh = _locatePart(src, first);
-            if (fh.length === 0) return { reason: 'not_found' };
-            if (fh.length > 1) {
-                // A repeated opening after the only closing boundary cannot be a candidate.
-                // Never choose among multiple spans, or infer a pair from fuzzy matches.
-                const start = src.indexOf(first);
-                const end = start < 0 ? -1 : src.indexOf(last, start + first.length);
-                const next = start < 0 ? -1 : src.indexOf(first, start + 1);
-                if (end >= 0 && next > end - first.length && src.indexOf(last, end + 1) < 0)
-                    return { hit: { start, end: end + last.length } };
-                return { reason: 'ambiguous' };
+            // A short anchor can share words with its closing boundary.
+            const starts = _findLiteral(src,first), ends = _findLiteral(src,last);
+            if (starts.length && ends.length) {
+                const firstStart=starts[0], finalEnd=ends[ends.length-1];
+                const valid=(a,b)=>a.start<=b.start && a.end<=b.end;
+                if (!valid(firstStart,finalEnd)) return {reason:'not_found'};
+                if ((starts.length>1 && valid(starts[1],finalEnd)) ||
+                    (ends.length>1 && valid(firstStart,ends[ends.length-2]))) return {reason:'ambiguous'};
+                return {hit:{start:firstStart.start,end:finalEnd.end}};
             }
+            const fh = starts.length ? starts : _locatePart(src, first);
+            if (!fh.length) return {reason:'not_found'};
+            if (fh.length>1) return {reason:'ambiguous'};
             const rest = src.slice(fh[0].end);
             const lh = _locatePart(rest, last);
             if (lh.length === 0) return { reason: 'not_found' };

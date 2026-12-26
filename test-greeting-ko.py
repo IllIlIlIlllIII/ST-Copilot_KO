@@ -40,7 +40,7 @@ with sync_playwright() as pw:
  page.add_style_tag(content=Path('style.css').read_text())
  page.evaluate("""html=>{const w=document.querySelector('#scp-window');w.className='scp-window';w.style.cssText='width:335px;left:0;top:0;position:relative;height:auto';w.innerHTML=html+'<textarea id="scp-input"></textarea>';api.initEditMode();ctx.chat=[{mes:'The boy who stayed in the sunlight. The boy who stayed in the sunlight.'}];ctx.characters[0].data={first_mes:ctx.chat[0].mes};window.m=document.createElement('div');m.dataset.id='2';m.innerHTML='<div class="scp-msg-body"></div>';w.append(m);s.messages[1].content='```character-changes\\n<replace char="서현" field="first_mes">\\n<<<<<<< ANCHOR\\nThe boy who || the sunlight.\\n=======\\nNew text\\n>>>>>>> REPLACE\\n</replace>\\n```';m.prepend(api._buildCharProposalCardForCharacter(api.parseCharChangesFromText(s.messages[1].content),m,ctx.characters[0]));}""",next(x for x in Path('window.html').read_text().splitlines() if 'scp-ko-mode' in x))
  page.locator('#scp-ko-mode button').last.click()
- test("return api.editFormat('x').includes('prefer overwrite')")
+ test("return api.editFormat('x').includes('MANDATORY')")
  print(page.locator('#scp-window').inner_text()[:550])
  test("return document.querySelectorAll('.scp-ko-review').length===1 && [...document.querySelectorAll('.scp-ko-review')].every(e=>e.scrollWidth<=e.clientWidth+1)")
  page.locator('.scp-ko-retry').first.click()
@@ -53,6 +53,9 @@ with sync_playwright() as pw:
   assert card.locator('.scp-lb-proposal-item-apply').is_enabled()
   assert card.locator('.scp-ko-candidate').count()==0
  card.locator('.scp-lb-proposal-item-apply').click(timeout=2000)
+ test("return !window.sent")
+ page.locator("#scp-ko-mode button").first.click()
+ card.locator(".scp-lb-proposal-item-apply").click(timeout=2000)
  page.wait_for_function("window.sent?.value==='The boy who stayed in the sunlight. New text'",timeout=2500)
  print('PASS')
  b.close()

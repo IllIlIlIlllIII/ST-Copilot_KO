@@ -1,4 +1,4 @@
-import {editFormat} from '../ui/ui-ko-review.js';
+import {editFormat,blockedPartial} from '../ui/ui-ko-review.js';
 import { EXT_DISPLAY, CHAT_EDIT_FORMAT_BLOCK, DEFAULT_CHAT_EDIT_DIRECTIVE } from '../constants.js';
 import { getSettings, getCurrentSession, addMessage, captureChangeTargetGuard, getChatStorageIdentity, prepareChangeProposalEvent, expandReadOnlyPromptMacros } from '../session.js';
 import { applySearchReplaceToField, applyBulkReplacement, _repairJSON } from '../utils/util-text.js';
@@ -555,6 +555,7 @@ function selectedSnapshot(ctx, indices, structural) {
 }
 
 export async function applyChatChanges(changes, afterMsgId = null, { deferReport = false, journaled = false, onHostWriteStart = null } = {}) {
+    if (blockedPartial(changes)) return [];
     if (journaled && changes.some(change => change.action === 'rename_chat')) {
         const error = new Error('Chat rename proposals cannot preserve the session binding. Rename the chat in SillyTavern. No chat write was attempted.');
         error.code = 'JOURNAL_HOST_UNAVAILABLE'; throw error;
