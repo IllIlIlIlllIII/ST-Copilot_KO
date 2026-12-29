@@ -132,7 +132,7 @@ const DEFAULT_SETTINGS_SCALARS = Object.freeze({
 });
 
 const DEFAULT_SETTINGS_SCALAR_ENTRIES = Object.entries(DEFAULT_SETTINGS_SCALARS);
-// id, icon, original English label and text, Korean label and text
+// id, icon, original English label, prompt text sent to the AI (English), Korean button label, Korean text used by ko.8 and ko.9
 const DEFAULT_QUICK_PROMPTS = [
     ['qp_d1', 'search', 'Analyze', 'Analyze the current scene and character motivations in detail.', '장면 분석', '지금 장면의 상황과 인물들의 속마음, 행동 이유를 자세히 분석해 줘.'],
     ['qp_d2', 'idea', 'Ideas', 'Give me 3 creative plot twist ideas for the current scene.', '반전 아이디어', '지금 장면에 어울리는 반전 아이디어를 3개 제안해 줘.'],
@@ -152,7 +152,7 @@ const DEFAULT_SETTINGS_FACTORIES = [
     ['lorebookSelectedBooks', () => []],
     ['lorebookEntryOverrides', () => ({})],
     ['quickPrompts', () => [
-        ...DEFAULT_QUICK_PROMPTS.map(([id, icon, , , label, text]) => ({ id, label, icon, text })),
+        ...DEFAULT_QUICK_PROMPTS.map(([id, icon, , text, label]) => ({ id, label, icon, text })),
     ]],
     ['quickPromptSets', () => ({})],
     ['promptPresets', () => ({})],
@@ -229,8 +229,9 @@ function migrateQuickPromptIcons(settings) {
         for (const prompt of prompts) {
             if (!prompt || typeof prompt !== 'object') continue;
             // Translate only untouched built-ins; anything the user edited stays as written.
-            const builtIn = DEFAULT_QUICK_PROMPTS.find(([id, , label, text]) => prompt.id === id && prompt.label === label && prompt.text === text);
-            if (builtIn) { [, , , , prompt.label, prompt.text] = builtIn; changed = true; }
+            const builtIn = DEFAULT_QUICK_PROMPTS.find(([id, , label, text, koLabel, koText]) => prompt.id === id
+                && ((prompt.label === label && prompt.text === text) || (prompt.label === koLabel && prompt.text === koText)));
+            if (builtIn) { [, , , prompt.text, prompt.label] = builtIn; changed = true; }
             const icon = getQPIconId(prompt.icon);
             if (icon === prompt.icon) continue;
             prompt.icon = icon;
@@ -3382,7 +3383,7 @@ export async function prepareChangeProposalEvent(session, proposalId, patch = {}
 /** Give a failed card its buttons back, but only when the original text is provably still in place. */
 export function reopenUnwrittenCharacterProposal(session, entry, currentValue) {
     if (entry?.source !== 'character' || entry.status !== 'failed' || entry.readOnly || entry.persistence || isChangeProposalOperationLive(entry)) return null;
-    const refused = /^(?:Journal writes are unavailable|Author's Note apply is unavailable|Character save was rejected)/.test(entry.reason || '');
+    const refused = /^(?:Journal writes are unavailable|Author's Note apply is unavailable|Character save was rejected|실리태번이 저장을 거절했어요)/.test(entry.reason || '');
     const untouched = entry.undoData && JSON.stringify(entry.undoData.before) === JSON.stringify(currentValue);
     if (!refused && !untouched) return null;
     entry.status = 'pending';

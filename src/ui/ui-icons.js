@@ -65,20 +65,20 @@ export function decorateAction(node, name, tone) {
 }
 export function actionAppearance(label) {
     const rules = [
-        [/^(?:AI |Analyze)/i, 'ai', 'ai'],
-        [/^(?:Stop)/i, 'stop', 'danger'],
-        [/^(?:Delete|Remove|Reject)/i, 'trash', 'danger'],
-        [/^(?:Apply|Accept|Save|Create tag|Pin text|Add$)/i, 'check', 'success'],
-        [/^(?:Edit|Rename|Update)/i, 'edit'],
-        [/^(?:Copy)/i, 'copy'],
-        [/^(?:History|Object history|Undo|Redo|Recover)/i, 'history'],
-        [/^(?:Source|Open in|Open source)/i, 'link'],
-        [/^(?:Reset|Refresh)/i, 'reset'],
-        [/^(?:Pin|Unpin)/i, 'pin'],
-        [/^(?:Tags|Create tag)/i, 'tag'],
+        [/^(?:AI |Analyze|분석)/i, 'ai', 'ai'],
+        [/^(?:Stop|중지|멈추기)/i, 'stop', 'danger'],
+        [/^(?:Delete|Remove|Reject)|(?:삭제|거절|버리기|빼기)$/i, 'trash', 'danger'],
+        [/^(?:Apply|Accept|Save|Create tag|Pin text|Add$)|^(?:모두 적용|적용|승인|추가|만들기)$|저장$|태그 만들기$/i, 'check', 'success'],
+        [/^(?:Edit|Rename|Update)|수정$|이름 바꾸기$|바꾸기$/i, 'edit'],
+        [/^(?:Copy)|복사$/i, 'copy'],
+        [/^(?:History|Object history|Undo|Redo|Recover)|기록$|이력$|되돌리기$|다시 적용$|복구$/i, 'history'],
+        [/^(?:Source|Open in|Open source|원래)|열기$/i, 'link'],
+        [/^(?:Reset|Refresh)|초기화$|새로고침$/i, 'reset'],
+        [/^(?:Pin|Unpin)|고정(?: 풀기)?$/i, 'pin'],
+        [/^(?:Tags|Create tag|태그)/i, 'tag'],
         [/^(?:Organize Sessions|대화 정리)/i, 'layers'],
-        [/^(?:Diff)/i, 'code'],
-        [/^(?:Consolidate)/i, 'layers'],
+        [/^(?:Diff|변경 비교)/i, 'code'],
+        [/^(?:Consolidate)|합치기$/i, 'layers'],
     ];
     return rules.find(([pattern]) => pattern.test(label));
 }

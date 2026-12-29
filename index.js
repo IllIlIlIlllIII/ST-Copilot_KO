@@ -52,7 +52,7 @@ function isIndexedDbJournalAvailable() {
 }
 
 function openJournalDb() {
-    if (!isIndexedDbJournalAvailable()) return Promise.reject(new Error('IndexedDB unavailable'));
+    if (!isIndexedDbJournalAvailable()) return Promise.reject(new Error("브라우저 저장소를 사용할 수 없어요"));
     if (_idbPromise) return _idbPromise;
     _idbPromise = new Promise((resolve, reject) => {
         try {
@@ -74,7 +74,7 @@ function openJournalDb() {
             req.onerror = () => {
                 _idbDisabled = true;
                 _idbPromise = null;
-                reject(req.error || new Error('IndexedDB open failed'));
+                reject(req.error || new Error("브라우저 저장소를 열지 못했어요"));
             };
             req.onblocked = () => {
                 _idbPromise = null;
@@ -102,7 +102,7 @@ async function idbReadJournal(key) {
                 return;
             }
             if (record.version !== 1 || !Array.isArray(record.entries)) {
-                reject(new Error('Unsupported local journal data.'));
+                reject(new Error("지원하지 않는 변경 이력이에요."));
                 return;
             }
             _idbMirror.set(key, structuredClone(record.entries));
@@ -123,7 +123,7 @@ async function idbWriteJournal(key, entries) {
             _idbMirror.set(key, cloned);
             resolve(true);
         };
-        tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
+        tx.onerror = () => reject(tx.error || new Error("브라우저 저장소에 저장하지 못했어요"));
         tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
     });
 }
@@ -270,15 +270,15 @@ function createLocalJournalStore(storage, key) {
         revision = raw;
         if (!raw) return null;
         const data = JSON.parse(raw);
-        if (data.version !== 1 || !Array.isArray(data.entries)) throw new Error('Unsupported local journal data.');
+        if (data.version !== 1 || !Array.isArray(data.entries)) throw new Error("지원하지 않는 변경 이력이에요.");
         return data.entries;
     };
     const write = entries => {
         if (revision === undefined) read();
-        if (storage.getItem(key) !== revision) throw new Error('This journal changed in another tab. Reload before applying another change.');
+        if (storage.getItem(key) !== revision) throw new Error("다른 탭에서 변경 이력이 바뀌었어요. 새로고침한 뒤 적용해 주세요.");
         const raw = JSON.stringify({ version: 1, entries });
         storage.setItem(key, raw);
-        if (storage.getItem(key) !== raw) throw new Error('The local journal could not be saved.');
+        if (storage.getItem(key) !== raw) throw new Error("변경 이력을 저장하지 못했어요.");
         revision = raw;
     };
     return { read, write };
@@ -325,7 +325,7 @@ function hostState() {
     const select = document.getElementById('connection_profiles');
     const spinner = document.getElementById('connection_profile_spinner');
     if ((select && (select.value || '') !== profileId) || (spinner && !spinner.classList.contains('hidden'))) {
-        return { result, reason: 'SillyTavern is switching connection profiles.' };
+        return { result, reason: "실리태번이 연결 프로필을 바꾸는 중이에요." };
     }
     const mainApi = ctx?.mainApi || globalThis.window?.main_api;
     const mode = mainApi ? (mainApi === 'openai' ? 'cc' : 'tc') : profile?.mode || 'cc';
@@ -335,9 +335,9 @@ function hostState() {
         if (typeof system?.content === 'string') result.rows.push({
             id: 'sysprompt', name: system.name || 'System prompt', role: 'system', content: system.content,
             enabled: !!system.enabled, editable: false, marker: false,
-            reason: 'Edit this system prompt in SillyTavern Advanced Formatting.',
+            reason: "이 프롬프트는 실리태번의 고급 서식에서 수정해 주세요.",
         });
-        return { result, reason: 'Text Completion uses Advanced Formatting instead of a Chat Completion prompt list.' };
+        return { result, reason: "텍스트 완성에서는 프롬프트 목록 대신 고급 서식을 사용해요." };
     }
     const manager = ctx?.getPresetManager?.('openai');
     const cc = ctx?.chatCompletionSettings;
@@ -346,10 +346,10 @@ function hostState() {
     result.profileId = profileId || 'active-preset';
     result.presetName = active || '';
     const preset = active && manager?.getCompletionPresetByName?.(active);
-    if (!preset || !Array.isArray(preset.prompts)) return { result, reason: 'The active Chat Completion preset is missing or has no native prompt definitions.' };
-    if (active && selected && active !== selected) return { result, reason: 'SillyTavern is changing the active preset.' };
+    if (!preset || !Array.isArray(preset.prompts)) return { result, reason: "사용 중인 채팅 완성 프리셋이 없거나 프롬프트가 없어요." };
+    if (active && selected && active !== selected) return { result, reason: "실리태번이 프리셋을 바꾸는 중이에요." };
     const live = cc;
-    if (!Array.isArray(live?.prompts)) return { result, reason: 'The active preset is still loading.' };
+    if (!Array.isArray(live?.prompts)) return { result, reason: "프리셋을 불러오는 중이에요." };
     return { ctx, result, manager, preset, live };
 }
 
@@ -360,9 +360,9 @@ function matches(prompts, id) {
 function draftReason(id, liveText) {
     const popup = document.getElementById('completion_prompt_manager_popup');
     const save = document.getElementById('completion_prompt_manager_popup_entry_form_save');
-    if (popup?.classList.contains('openDrawer') && save?.dataset.pmPrompt === id) return 'Finish editing this prompt in SillyTavern before changing it here.';
+    if (popup?.classList.contains('openDrawer') && save?.dataset.pmPrompt === id) return "실리태번에서 이 프롬프트 수정을 먼저 마쳐 주세요.";
     const quick = document.getElementById(id + '_prompt_quick_edit_textarea');
-    if (quick && quick.value !== liveText) return 'Finish the pending Quick Edit in SillyTavern first.';
+    if (quick && quick.value !== liveText) return "실리태번의 빠른 편집을 먼저 마쳐 주세요.";
     return '';
 }
 
@@ -381,12 +381,12 @@ function describe(state) {
         const prompt = localRows[0], stored = matches(preset.prompts, id), placement = matches(order, id);
         const marker = prompt.marker === true;
         let reason = '';
-        if (localRows.length !== 1 || stored.length !== 1 || placement.length > 1 || lists.length > 1) reason = 'This prompt does not have a unique saved target.';
+        if (localRows.length !== 1 || stored.length !== 1 || placement.length > 1 || lists.length > 1) reason = "저장할 위치를 하나로 정할 수 없어요.";
         else if (marker || stored[0].marker) reason = 'SillyTavern fills this marker during generation.';
-        else if (typeof prompt.content !== 'string' || typeof stored[0].content !== 'string') reason = 'This prompt has no editable text.';
-        else if (live && prompt.content !== stored[0].content) reason = 'Save or discard this prompt’s unsaved SillyTavern changes first.';
+        else if (typeof prompt.content !== 'string' || typeof stored[0].content !== 'string') reason = "수정할 글이 없는 프롬프트예요.";
+        else if (live && prompt.content !== stored[0].content) reason = "실리태번에서 저장 안 한 변경을 먼저 저장하거나 버려 주세요.";
         else if (live) reason = draftReason(id, prompt.content);
-        if (!reason && typeof manager.savePreset !== 'function') reason = 'This host cannot save a native preset.';
+        if (!reason && typeof manager.savePreset !== 'function') reason = "이 실리태번에서는 프리셋을 저장할 수 없어요.";
         result.rows.push({ id, name: prompt.name || id, role: prompt.role || 'system', content: marker ? '' : prompt.content || '',
             enabled: placement[0]?.enabled === true, attached: placement.length > 0, marker, editable: !reason, reason,
             settings: nativePromptSettings(prompt, placement[0]?.enabled === true) });
@@ -396,7 +396,7 @@ function describe(state) {
 
 function readNativePromptProfile() {
     try { return describe(hostState()); }
-    catch { return { profileId: '', profileName: '', presetName: '', rows: [], reason: 'SillyTavern could not read the selected preset.' }; }
+    catch { return { profileId: '', profileName: '', presetName: '', rows: [], reason: "실리태번이 프리셋을 읽지 못했어요." }; }
 }
 
 function activeEditablePromptNames(settings) {
@@ -433,19 +433,19 @@ async function refreshNativePromptManager(loadHostModule = () => {
 
 async function writeNativePromptOrder(profile, identifiers, isCurrent = () => true, refresh = refreshNativePromptManager) {
     const state=hostState(),view=describe(state);
-    if(state.reason||!isCurrent()||view.profileId!==profile.profileId||view.presetName!==profile.presetName)throw new Error('The active preset changed. Reopen Prompt Manager.');
-    if(busyPresets.has(view.presetName))throw new Error('Another preset change is being saved.');
+    if(state.reason||!isCurrent()||view.profileId!==profile.profileId||view.presetName!==profile.presetName)throw new Error("프리셋이 바뀌었어요. 프롬프트 관리를 다시 열어 주세요.");
+    if(busyPresets.has(view.presetName))throw new Error("다른 프리셋 변경을 저장하는 중이에요.");
     const group=state.live.prompt_order?.find(g=>String(g.character_id)===orderId);
     const storedGroup=state.preset.prompt_order?.find(g=>String(g.character_id)===orderId);
-    if(!group||!storedGroup||JSON.stringify(group.order)!==JSON.stringify(storedGroup.order))throw new Error('Save the pending SillyTavern prompt order first.');
-    if(identifiers.length!==group.order.length||new Set(identifiers).size!==identifiers.length||identifiers.some(id=>!group.order.some(item=>item.identifier===id)))throw new Error('Only attached prompts can be reordered. Clear search and filters first.');
+    if(!group||!storedGroup||JSON.stringify(group.order)!==JSON.stringify(storedGroup.order))throw new Error("실리태번에서 바꾼 순서를 먼저 저장해 주세요.");
+    if(identifiers.length!==group.order.length||new Set(identifiers).size!==identifiers.length||identifiers.some(id=>!group.order.some(item=>item.identifier===id)))throw new Error("목록에 연결된 프롬프트만 순서를 바꿀 수 있어요. 검색과 필터를 먼저 지워 주세요.");
     const before=JSON.stringify(group.order),snapshot=JSON.stringify(state.preset),outgoing=structuredClone(state.preset);
     const reorder=order=>identifiers.map(id=>order.find(item=>item.identifier===id));
     outgoing.prompt_order.find(g=>String(g.character_id)===orderId).order=reorder(outgoing.prompt_order.find(g=>String(g.character_id)===orderId).order);
     busyPresets.add(view.presetName);
     try{
         await state.manager.savePreset(view.presetName,outgoing,{skipUpdate:true});
-        if(JSON.stringify(state.manager.getCompletionPresetByName(view.presetName))!==snapshot||JSON.stringify(group.order)!==before)throw new Error('The preset changed during saving. Reopen it to verify the order.');
+        if(JSON.stringify(state.manager.getCompletionPresetByName(view.presetName))!==snapshot||JSON.stringify(group.order)!==before)throw new Error("저장하는 사이 프리셋이 바뀌었어요. 다시 열어 순서를 확인해 주세요.");
         storedGroup.order=structuredClone(outgoing.prompt_order.find(g=>String(g.character_id)===orderId).order);
         group.order=reorder(group.order);state.ctx.saveSettingsDebounced?.();
         await refresh();
@@ -457,20 +457,20 @@ async function writeNativePromptSettings(target, expected, next, isCurrent = () 
         typeof next.content !== 'string' || ![0,1].includes(next.injection_position) ||
         !Number.isInteger(next.injection_depth) || next.injection_depth < 0 || next.injection_depth > 10000 ||
         !Number.isInteger(next.injection_order) || Math.abs(next.injection_order) > 100000 ||
-        !Array.isArray(next.injection_trigger) || next.injection_trigger.some(v => !['normal','continue','impersonate','swipe','regenerate','quiet'].includes(v))) throw new Error('Invalid prompt settings.');
+        !Array.isArray(next.injection_trigger) || next.injection_trigger.some(v => !['normal','continue','impersonate','swipe','regenerate','quiet'].includes(v))) throw new Error("프롬프트 설정이 올바르지 않아요.");
     return writeNativePromptText(target, expected.content, next.content, isCurrent, { expected, next });
 }
 
 async function writeNativePromptText(target, expectedText, nextText, isCurrent = () => true, config = null) {
-    if (typeof expectedText !== 'string' || typeof nextText !== 'string' || !target?.id || !target.presetName) throw new Error('Invalid native prompt target or text.');
-    if (busyPresets.has(target.presetName)) throw new Error('Another change to this preset is being saved.');
+    if (typeof expectedText !== 'string' || typeof nextText !== 'string' || !target?.id || !target.presetName) throw new Error("프롬프트나 내용이 올바르지 않아요.");
+    if (busyPresets.has(target.presetName)) throw new Error("이 프리셋의 다른 변경을 저장하는 중이에요.");
     const state = hostState(), view = describe(state);
     const row = view.rows.find(item => item.id === target.id);
-    if (!isCurrent() || view.profileId !== target.profileId || view.presetName !== target.presetName) throw new Error('The selected profile or preset has changed.');
+    if (!isCurrent() || view.profileId !== target.profileId || view.presetName !== target.presetName) throw new Error("프로필이나 프리셋이 바뀌었어요.");
     const markerToggle = row?.marker && row.reason === 'SillyTavern fills this marker during generation.' && config && Object.keys(config.expected).every(key => key === 'enabled' || sameCanonicalJson(config.expected[key], config.next[key]));
-    if (!row?.editable && !markerToggle) throw new Error(row?.reason || view.reason || 'The native prompt is unavailable.');
-    if (row.content !== expectedText) throw new Error('The native prompt has changed. Review its current text before saving.');
-    if (config && !sameCanonicalJson(row.settings, config.expected)) throw new Error('The prompt settings changed. Reopen the editor.');
+    if (!row?.editable && !markerToggle) throw new Error(row?.reason || view.reason || "프롬프트를 찾을 수 없어요.");
+    if (row.content !== expectedText) throw new Error("프롬프트가 그사이 바뀌었어요. 저장하기 전에 현재 내용을 확인해 주세요.");
+    if (config && !sameCanonicalJson(row.settings, config.expected)) throw new Error("프롬프트 설정이 바뀌었어요. 편집 창을 다시 열어 주세요.");
     if (!config && expectedText === nextText) return;
     const snapshot = JSON.stringify(state.preset);
     const outgoing = structuredClone(state.preset);
@@ -492,7 +492,7 @@ async function writeNativePromptText(target, expectedText, nextText, isCurrent =
         // skipUpdate prevents the host from selecting this preset and reapplying unrelated settings.
         await state.manager.savePreset(target.presetName, outgoing, { skipUpdate: true });
         const stored = state.manager.getCompletionPresetByName(target.presetName);
-        if (!stored || JSON.stringify(stored) !== snapshot) throw new Error('SillyTavern acknowledged the write, but the preset also changed while saving. Reopen the preset to verify it.');
+        if (!stored || JSON.stringify(stored) !== snapshot) throw new Error("저장은 됐지만 그사이 프리셋도 바뀌었어요. 다시 열어 확인해 주세요.");
         const ctx = globalThis.SillyTavern.getContext();
         const live = ctx.chatCompletionSettings;
         const activeName = live?.preset_settings_openai || state.manager.getSelectedPresetName?.();
@@ -501,7 +501,7 @@ async function writeNativePromptText(target, expectedText, nextText, isCurrent =
         const conflicted = active && (liveRows.length !== 1 || (!markerToggle && liveRows[0].marker) || (markerToggle ? liveRows[0].content || '' : liveRows[0].content) !== expectedText || (config && !sameCanonicalJson(nativePromptSettings(liveRows[0], matches(live.prompt_order?.find(g => String(g.character_id) === orderId)?.order, target.id)[0]?.enabled === true), config.expected)) || draftReason(target.id, expectedText));
         // In case host settings alias this cached object, do not erase a newly edited value.
         apply(stored, config?.next);
-        if (conflicted) throw new Error('The preset was saved, but the active editor changed during the write. Its draft was preserved.');
+        if (conflicted) throw new Error("프리셋은 저장했지만 편집 중인 내용이 바뀌었어요. 쓰던 글은 남겨 뒀어요.");
         if (active) {
             apply(live, config?.next);
             const quick = document.getElementById(target.id + '_prompt_quick_edit_textarea');
@@ -509,7 +509,7 @@ async function writeNativePromptText(target, expectedText, nextText, isCurrent =
             ctx.saveSettingsDebounced?.();
         }
         const current = hostState();
-        if (!isCurrent() || current.reason || current.result.profileId !== target.profileId || current.result.presetName !== target.presetName) throw new Error('The original preset was saved. The selected profile or session changed during the write.');
+        if (!isCurrent() || current.reason || current.result.profileId !== target.profileId || current.result.presetName !== target.presetName) throw new Error("원래 프리셋은 저장했어요. 저장하는 사이 프로필이나 대화가 바뀌었어요.");
     } finally {
         busyPresets.delete(target.presetName);
     }
@@ -1069,12 +1069,12 @@ const CHANGELOG = [
         date: '12/19/2026',
         announce: true,
         notes: [
-            '<strong>Cleaner change cards</strong> — All edit proposals (Character, Lorebook, Chat, Prompt and Memory) share a simpler, easier-to-read layout with checkboxes for applying selected changes, better anchor suggestions, and proper hiding of raw edit blocks.',
-            '<strong>Better Change Journal</strong> — Added the Settings button right inside Change Journal, limits for how many Undo copies are kept, retry for failed edits, automatic cleanup of entries from deleted messages (entries from other swipes stay and are labeled with their message and swipe number), and much more storage room so large chats stop running out of space.',
-            '<strong>Lorebook Manager upgrades</strong> — Opens immediately without getting stuck on "Loading…", shows both main and additional character lorebooks in group chats, lets you attach new books to a chosen character, lets you filter entries to specific characters or tags, and turns entry pinning into a simple header icon.',
-            '<strong>Smarter tools</strong> — Copilot can now read full lorebook entries and chat messages (including several at once in a single step), finds matching text in the middle of long messages, searches secondary keys and outlets, and handles group chat characters better.',
-            '<strong>Better model support</strong> — Pick thinking effort per profile, keep partial replies if a connection times out, use your active OpenRouter provider settings, and get clearer messages when a model returns an empty reply.',
-            '<strong>Easier settings & smoother speed</strong> — Added one switch to turn all Character Fields on or off, an Apply button right inside default prompt previews, and a much stronger Low Performance Mode. Also fixed chat scrolling back to the top when hiding the window and moved the message pin button to the left with other extensions.',
+            "<strong>수정안 화면 정리</strong> — 캐릭터, 로어북, 채팅, 프롬프트, 기억의 수정안이 같은 모양으로 나와요. 골라서 적용할 수 있고, 고칠 위치를 더 잘 추천하며, AI의 원본 코드는 숨겨요.",
+            "<strong>변경 이력 개선</strong> — 변경 이력에 설정 버튼과 되돌리기 보관 제한이 생겼어요. 실패한 수정을 다시 시도할 수 있고, 삭제된 메시지의 기록은 자동으로 정리해요. 다른 답변의 기록은 메시지와 답변 번호를 붙여 남겨요. 저장 공간도 늘었어요.",
+            "<strong>로어북 관리 개선</strong> — ‘불러오는 중’에서 멈추지 않고 바로 열려요. 그룹 채팅에서 기본·추가 로어북을 모두 보여 주고, 새 로어북을 원하는 캐릭터에 연결하거나 항목을 특정 캐릭터·태그에만 적용할 수 있어요. 고정 버튼은 제목 줄 아이콘으로 바뀌었어요.",
+            "<strong>더 똑똑한 도구</strong> — 로어북 항목과 채팅 메시지를 여러 개씩 전체 내용으로 읽어요. 긴 메시지 중간의 글, 보조 키워드, 아웃렛도 찾고 그룹 채팅 캐릭터를 더 잘 다뤄요.",
+            "<strong>모델 지원 개선</strong> — 프로필마다 고민하는 정도를 정할 수 있어요. 연결이 끊겨도 받은 답변을 남기고, OpenRouter 제공자 설정을 따르며, 빈 답변의 이유를 더 알기 쉽게 알려 줘요.",
+            "<strong>편해진 설정과 빨라진 속도</strong> — 캐릭터 항목을 한 번에 켜고 끌 수 있고, 기본값 미리 보기에서 바로 적용할 수 있어요. 저사양 모드가 강화됐어요. 창을 숨기면 채팅이 맨 위로 올라가던 문제를 고치고, 메시지 고정 버튼을 왼쪽으로 옮겼어요.",
         ],
     },
     {
@@ -1082,18 +1082,18 @@ const CHANGELOG = [
         date: '12/05/2026',
         announce: true,
         notes: [
-            '<strong>Prompt workspace</strong> — Manage the open SillyTavern preset, select context prompts, reorder them, and review prompt edits using the same proposal cards as character, lorebook and chat edits.',
-            '<strong>Change Journal</strong> — Changes are grouped by object, with saved before/after diffs and Undo/Redo that checks the current state before writing.',
-            '<strong>Memory Manager</strong> — Organize global, character, chat and session notes; filter scopes and states, lock memories, keep temporary notes and review consolidation proposals.',
-            '<strong>Context Pins</strong> — Pin roleplay or Copilot messages, jump to their source, follow source edits and remove pins when a source is deleted or swiped.',
-            '<strong>Lorebook Knowledge Graph</strong> — Explore locally inferred relationships, manage links by hand, choose layouts, search lorebooks and use fullscreen or the mini-map. AI analysis controls are hidden for now.',
-            '<strong>Activation Inspector</strong> — Follow keyword sources, scan passes, recursive paths and entry decisions. Select multiple lorebooks and entries, and save your preferred path display limit.',
-            '<strong>Extension tools</strong> — Read installed README files and linked guides, with public GitHub documentation as a fallback. Inspect mounted extension settings without changing them; credentials are redacted.',
-            '<strong>Sessions</strong> — Tag, pin, organize and branch conversations; inspect linked session files, recover drafts and delete an individual response swipe.',
-            '<strong>Raw Context Payload</strong> — Browse a searchable section tree, token breakdown and source links. Reopening the window keeps your reading position, and handled prompt proposals leave future request context.',
-            '<strong>Getting started</strong> — New users can take a short illustrated tour, including connection profiles. Replay it from Start tutorial in Settings or About.',
-            '<strong>Default prompts</strong> — An Updated badge marks a changed built-in prompt. Preview compares its previous and current versions without replacing your saved instructions.',
-            '<strong>Everyday details</strong> — The Command Palette follows your theme; Creator’s Notes are optional and off by default; About shows your companion; release and session file windows fit smaller screens.',
+            "<strong>프롬프트 관리</strong> — 실리태번 프리셋을 열어 보낼 프롬프트를 고르고 순서를 바꿀 수 있어요. 프롬프트도 다른 수정안처럼 확인하고 적용해요.",
+            "<strong>변경 이력</strong> — 변경을 대상별로 묶고 수정 전후를 저장해요. 되돌리거나 다시 적용하기 전에 현재 내용을 확인해요.",
+            "<strong>기억 관리</strong> — 전체, 캐릭터, 채팅, 대화별 기억을 정리해요. 범위와 상태로 걸러 보고, 잠그고, 임시 기억을 만들고, 중복을 합칠 수 있어요.",
+            "<strong>고정한 내용</strong> — 롤플레이나 Copilot 메시지를 고정하고 원래 위치로 갈 수 있어요. 원문을 고치면 같이 바뀌고, 삭제하거나 다른 답변으로 넘기면 고정도 사라져요.",
+            "<strong>로어북 관계도</strong> — 글에서 찾은 관계를 보고 직접 연결할 수 있어요. 배치 변경, 검색, 전체 화면, 작은 지도를 지원해요. AI 분석 기능은 아직 숨겨져 있어요.",
+            "<strong>로어북 작동 확인</strong> — 항목이 어떤 키워드와 단계로 켜졌는지 보여 줘요. 여러 로어북과 항목을 고르고 표시할 경로 수를 저장할 수 있어요.",
+            "<strong>확장 도구</strong> — 설치된 확장의 설명서와 연결된 문서를 읽고, 없으면 공개된 깃허브 문서를 찾아요. 확장 설정은 바꾸지 않고 읽기만 하며 비밀번호 같은 값은 가려요.",
+            "<strong>Copilot 대화</strong> — 대화에 태그를 붙이고, 고정하고, 갈라 만들 수 있어요. 세션 파일을 확인하고, 초안을 복구하고, 답변 하나만 삭제할 수도 있어요.",
+            "<strong>AI에게 보낼 내용</strong> — 보낼 내용을 구역별로 검색하고 토큰 수와 출처를 볼 수 있어요. 다시 열어도 읽던 위치가 유지되고, 처리한 프롬프트 수정안은 다음 요청에서 빠져요.",
+            "<strong>시작 안내</strong> — 처음 쓰는 사람을 위한 짧은 안내가 생겼어요. 설정의 ‘튜토리얼 시작’에서 다시 볼 수 있어요.",
+            "<strong>기본 규칙</strong> — 기본 규칙이 바뀌면 ‘새 기본값’ 표시가 나와요. 저장한 규칙은 그대로 두고 이전과 새 기본값을 비교할 수 있어요.",
+            "<strong>편의 개선</strong> — 빠른 명령 창이 테마를 따라가고, 제작자 노트 전송은 기본으로 꺼져 있어요. 작은 화면에서도 새 소식과 세션 파일 창이 잘 보여요.",
         ],
     },
     {
@@ -1101,12 +1101,12 @@ const CHANGELOG = [
         date: '7/2/2026',
         announce: true,
         notes: [
-            '<strong>Character Manager</strong> — New interface to edit character fields and configure per-character context inclusion rules.',
-            '<strong>Group Chat Editing</strong> — Enabled the ability for Copilot to identify and edit individual characters within group sessions.',
-            '<strong>New Tools Menu</strong> — Replaced the tools panel with a burger menu for streamlined access to Lorebook and Character managers.',
-            '<strong>Local Layouts</strong> — Window dimensions and positions are now stored in the browser instead of the server.',
-            '<strong>UI Fixes</strong> — Resolved Z-index issues with the "New Session" window and fixed chat auto-scrolling jumping upwards.',
-            '<strong>Bug Fixes</strong> — Patched various issues in Proposed Changes, along with general API and interface stability improvements.'
+            "<strong>캐릭터 관리</strong> — 캐릭터 항목을 고치고 어떤 항목을 AI에게 보낼지 정하는 화면이 생겼어요.",
+            "<strong>그룹 채팅 편집</strong> — 그룹 채팅에서 캐릭터를 구분해 각각 수정할 수 있어요.",
+            "<strong>새 도구 메뉴</strong> — 도구 패널이 메뉴 버튼으로 바뀌어 로어북과 캐릭터 관리를 더 쉽게 열 수 있어요.",
+            "<strong>창 배치 저장</strong> — 창의 크기와 위치를 서버 대신 브라우저에 저장해요.",
+            "<strong>화면 오류 수정</strong> — ‘새 대화’ 창이 가려지던 문제와 채팅이 위로 튀던 문제를 고쳤어요.",
+            "<strong>오류 수정</strong> — 수정안의 여러 문제를 고치고 API와 화면의 안정성을 높였어요."
         ],
     },
     {
@@ -1114,11 +1114,11 @@ const CHANGELOG = [
         date: '6/20/2026',
         announce: false,
         notes: [
-            '<strong>Search Enhancements</strong> — Search tools now support multiple queries simultaneously for better information retrieval.',
-            '<strong>Session Reliability</strong> — Resolved critical bugs affecting the deletion and management of Copilot sessions.',
-            '<strong>Lorebook UI</strong> — Restored lorebook source icons and fixed a bug where "Proposed Changes" would reappear after application.',
-            '<strong>World Info Drawer</strong> — Fixed various extension bugs (Special thanks to @Haruny for the debugging and fixes).',
-            '<strong>UI/UX Polishing</strong> — Addressed several layout inconsistencies and minor interface bugs.'
+            "<strong>검색 개선</strong> — 검색 도구가 여러 낱말을 한 번에 찾아요.",
+            "<strong>대화 안정성</strong> — Copilot 대화를 삭제하고 관리할 때의 심각한 오류를 고쳤어요.",
+            "<strong>로어북 화면</strong> — 로어북 출처 아이콘을 되살리고, 적용한 수정안이 다시 나타나던 문제를 고쳤어요.",
+            "<strong>로어북 창</strong> — 확장의 여러 오류를 고쳤어요. (오류를 찾고 고쳐 준 @Haruny 님께 감사드려요)",
+            "<strong>화면 다듬기</strong> — 맞지 않던 배치와 작은 화면 오류를 고쳤어요."
         ],
     },
     {
@@ -1126,11 +1126,11 @@ const CHANGELOG = [
         date: '6/16/2026',
         announce: false,
         notes: [
-            '<strong>Character Management</strong> — Copilot can now access and modify Name, Main Prompt Override, and Post-History Instructions.',
-            '<strong>Lorebook API</strong> — Added <code>get_lorebooks</code> tool and upgraded <code>search_lorebook_entries</code> with <code>is_constant</code> and <code>is_outlet</code> parameters.',
-            '<strong>Dynamic Outlets</strong> — Enabled AI autonomy for creating and modifying Lorebook Outlets (requires Lorebook Prompt reset to default).',
-            '<strong>Chat Management</strong> — Added support for renaming the current chat via Proposed Chat Changes.',
-            '<strong>Stability & Tokens</strong> — Fixed critical session deletion bugs, improved token counting accuracy, and optimized save-lock logic.'
+            "<strong>캐릭터 편집</strong> — 이름, 메인 프롬프트 재정의, 대화 기록 뒤 지침도 읽고 고칠 수 있어요.",
+            "<strong>로어북 도구</strong> — <code>get_lorebooks</code> 도구를 추가하고 <code>search_lorebook_entries</code>에 <code>is_constant</code>, <code>is_outlet</code> 조건을 넣었어요.",
+            "<strong>아웃렛</strong> — AI가 로어북 아웃렛을 만들고 고칠 수 있어요. (로어북 편집 규칙을 기본값으로 되돌려야 해요)",
+            "<strong>채팅 관리</strong> — 채팅 수정안으로 현재 채팅의 이름을 바꿀 수 있어요.",
+            "<strong>안정성과 토큰</strong> — 대화 삭제 오류를 고치고, 토큰 계산을 더 정확하게 하고, 저장 처리를 개선했어요."
         ],
     },
     {
@@ -1138,9 +1138,9 @@ const CHANGELOG = [
         date: '6/15/2026',
         announce: false,
         notes: [
-            '<strong>World Info Outlets</strong> — Added full support for the <code>{{outlet::name}}</code> macro syntax for dynamic content injection.',
-            '<strong>UI Navigation</strong> — Repositioned tab buttons in the settings panel for improved accessibility and user flow.',
-            '<strong>Stability</strong> — Fixed various minor regressions and internal logic bugs.'
+            "<strong>로어북 아웃렛</strong> — 원하는 위치에 내용을 넣는 <code>{{outlet::name}}</code> 매크로를 지원해요.",
+            "<strong>화면 이동</strong> — 설정 창의 탭 버튼을 쓰기 편한 위치로 옮겼어요.",
+            "<strong>안정성</strong> — 작은 오류와 내부 문제를 고쳤어요."
         ],
     },
     {
@@ -1148,12 +1148,12 @@ const CHANGELOG = [
         date: '6/11/2026',
         announce: false,
         notes: [
-            '<strong>Tools & Agency</strong> — Copilot can now independently gather information using the new Tools system.',
-            '<strong>Persistent Memory</strong> — Introduced cross-session memory with Global, Character, Chat, and Session scoping.',
-            '<strong>Smart Anchor Detection</strong> — New Tokenized Sliding Window Levenshtein algorithm for flawless "Proposed Changes" application.',
-            '<strong>UI & Customization</strong> — Redesigned Stats window, refreshed Settings interface, and added font size controls.',
-            '<strong>Extensions & Context</strong> — Added support for all swipes in context. Also for Summaryception, and Aspect:Evolutia extensions.',
-            '<strong>Optimization</strong> — All internal prompts are now more token-efficient; fixed DevTools UI bugs and connection profile issues.'
+            "<strong>AI 도구</strong> — Copilot이 필요한 정보를 스스로 찾아볼 수 있어요.",
+            "<strong>장기 기억</strong> — 전체, 캐릭터, 채팅, 대화별로 계속 유지되는 기억이 생겼어요.",
+            "<strong>고칠 위치 찾기</strong> — 새로운 비교 방식으로 수정안이 들어갈 위치를 더 정확히 찾아요.",
+            "<strong>화면과 꾸미기</strong> — 사용 통계와 설정 화면을 새로 만들고 글자 크기 조절을 추가했어요.",
+            "<strong>확장과 전송 내용</strong> — 모든 답변 후보를 보낼 수 있어요. Summaryception과 Aspect:Evolutia 확장도 지원해요.",
+            "<strong>최적화</strong> — 내부 규칙이 토큰을 덜 쓰고, 개발자 도구 화면과 연결 프로필 오류를 고쳤어요."
         ],
     },
     {
@@ -1161,10 +1161,10 @@ const CHANGELOG = [
         date: '5/29/2026',
         announce: false,
         notes: [
-            '<strong>Shortcuts Overlay</strong> — Introduced a dedicated "Shortcuts" configuration window in the settings panel.',
-            '<strong>Context-Aware Search</strong> — Refined the search shortcut to trigger exclusively when the Copilot window is active.',
-            '<strong>Character Factory Fixes</strong> — Resolved several bugs affecting character creation and metadata initialization.',
-            '<strong>Asset Optimization</strong> — Overhauled background storage logic for better performance and reduced storage overhead.'
+            "<strong>단축키 창</strong> — 설정에 단축키만 모아 바꾸는 창이 생겼어요.",
+            "<strong>창에 맞춘 검색</strong> — Copilot 창을 쓰고 있을 때만 검색 단축키가 작동해요.",
+            "<strong>캐릭터 만들기 수정</strong> — 캐릭터를 만들고 정보를 채울 때의 오류를 고쳤어요.",
+            "<strong>배경 저장 개선</strong> — 배경 파일의 저장 방식을 바꿔 속도를 높이고 용량을 줄였어요."
         ],
     },
     {
@@ -1172,10 +1172,10 @@ const CHANGELOG = [
         date: '5/28/2026',
         announce: false,
         notes: [
-            '<strong>Character Tagging</strong> — Added the ability to modify the "tags" field for already existing characters.',
-            '<strong>Low Performance Mode</strong> — Introduced a new toggle to optimize resource usage on lower-end hardware.',
-            '<strong>Session Stability</strong> — Completely overhauled the session saving system to prevent spontaneous session loss and data corruption.',
-            '<strong>General Optimization</strong> — Improved core logic for better performance and overall stability of ST-Copilot. Fixed AI Generation errors.'
+            "<strong>캐릭터 태그</strong> — 기존 캐릭터의 태그를 고칠 수 있어요.",
+            "<strong>저사양 모드</strong> — 사양이 낮은 기기에서 자원을 덜 쓰는 설정이 생겼어요.",
+            "<strong>대화 저장 안정화</strong> — 대화가 사라지거나 손상되지 않도록 저장 방식을 새로 만들었어요.",
+            "<strong>전반적인 최적화</strong> — 속도와 안정성을 높이고 AI 생성 오류를 고쳤어요."
         ],
     },
     {
@@ -1183,14 +1183,14 @@ const CHANGELOG = [
         date: '5/27/2026',
         announce: false,
         notes: [
-            '<strong>Proposed Chat Edits</strong> — Bulk-modify, delete, or hide message ranges using natural language instructions.',
-            '<strong>File Attachments & Vision</strong> — Support for text/image uploads with vision model integration and an internal previewer.',
-            '<strong>Message Swiping</strong> — Regenerate Copilot responses and navigate through multiple swipe iterations.',
-            '<strong>Multimedia Backgrounds</strong> — Custom image/video backgrounds (local or URL) with adjustable dimming.',
-            '<strong>Character Creator</strong> — Added "tags" field support and optimized generation prompts for AI-assisted creation.',
-            '<strong>Configuration Sync</strong> — AI settings are now linked to Configuration Profiles and Session Overrides.',
-            '<strong>UX Enhancements</strong> — Added "Always Off" Lorebook state, sender-based group selection in context picker, and focus-aware notification sounds.',
-            '<strong>UI & Maintenance</strong> — Improved "Save" button feedback, better theme support for lists, and optimized generation logic.'
+            "<strong>채팅 수정안</strong> — 말로 요청해서 여러 메시지를 한꺼번에 고치거나, 삭제하거나, 숨길 수 있어요.",
+            "<strong>파일 첨부와 이미지</strong> — 글과 이미지를 첨부할 수 있어요. 이미지를 읽는 모델과 미리 보기를 지원해요.",
+            "<strong>답변 넘기기</strong> — Copilot의 답변을 다시 만들고 여러 답변을 넘겨 볼 수 있어요.",
+            "<strong>이미지·동영상 배경</strong> — 파일이나 주소로 배경을 넣고 어둡기를 조절할 수 있어요.",
+            "<strong>캐릭터 만들기</strong> — 태그를 지원하고 AI가 캐릭터를 만드는 규칙을 개선했어요.",
+            "<strong>설정 연결</strong> — AI 설정이 설정 프로필과 대화별 설정에 연결돼요.",
+            "<strong>사용성 개선</strong> — 로어북 ‘항상 끄기’, 메시지 선택 창의 보낸 사람별 선택, 창을 보고 있지 않을 때의 알림음을 추가했어요.",
+            "<strong>화면과 정리</strong> — 저장 버튼 반응, 목록의 테마 지원, 생성 처리를 개선했어요."
         ],
     },
     {
@@ -1198,10 +1198,10 @@ const CHANGELOG = [
         date: '5/22/2026',
         announce: false,
         notes: [
-            '<strong>Continue Message</strong> — Added a "Continue" button to extend the last Copilot generation.',
-            '<strong>Debug Export</strong> — Introduced a downloadable debug log in settings for easier troubleshooting (refreshes on page load).',
-            '<strong>Smooth Streaming</strong> — Fixed chat scrolling behavior, allowing users to scroll up during active message streaming.',
-            '<strong>Bug Fixes</strong> — Potential fix for the "profile not found" error and minor stability improvements.'
+            "<strong>이어서 쓰기</strong> — 마지막 답변을 이어 쓰는 ‘계속’ 버튼을 추가했어요.",
+            "<strong>디버그 기록</strong> — 설정에서 문제 해결용 기록을 내려받을 수 있어요. (새로고침하면 비워져요)",
+            "<strong>부드러운 스크롤</strong> — 답변을 받는 중에도 위로 스크롤할 수 있어요.",
+            "<strong>오류 수정</strong> — ‘프로필을 찾을 수 없음’ 오류를 고치고 안정성을 조금 높였어요."
         ],
     },
     {
@@ -1209,13 +1209,13 @@ const CHANGELOG = [
         date: '5/20/2026',
         announce: false,
         notes: [
-            '<strong>Character Card Manager</strong> — You can now create new characters entirely from scratch or edit existing card fields directly within the extension.',
-            '<strong>Massive Token Optimization</strong> — "Proposed Changes" now uses a smart search-and-replace method, reducing token consumption by over 80% (Huge thanks to Steel-skull for the PR!).',
-            '<strong>Robust Parsing</strong> — The system now successfully finds and applies "proposed changes" blocks even if the AI makes formatting mistakes.',
-            '<strong>Session Management</strong> — Added the ability to export and import sessions. Under-the-hood session saving has also been rewritten to be much more efficient.',
-            '<strong>UI, Sounds & Polish</strong> — Added a generation-complete sound notification, soothing window wobble physics, smooth chart animations in Stats, and new Streaming modes (Auto, Force On, Force Off).',
-            '<strong>Lorebook Updates</strong> — Added a "constant" parameter for proposed changes and moved toggles to the main Settings. ⚠️ <em>Important: Please reset your Lorebook AI Edit prompt to default!</em>',
-            '<strong>Mobile & Fixes</strong> — The Enter key on mobile keyboards now correctly inserts line breaks instead of sending messages. Fixed mobile UI headers, resolved duplicate user message bugs, and redesigned system message outputs.'
+            "<strong>캐릭터 카드 관리</strong> — 확장 안에서 캐릭터를 새로 만들거나 기존 카드를 고칠 수 있어요.",
+            "<strong>토큰 절약</strong> — 수정안이 바뀌는 부분만 찾아 고쳐서 토큰을 80% 넘게 줄여요. (기능을 만들어 준 Steel-skull 님께 감사드려요!)",
+            "<strong>수정안 읽기 개선</strong> — AI가 형식을 조금 틀려도 수정안을 찾아 적용해요.",
+            "<strong>대화 관리</strong> — 대화를 내보내고 가져올 수 있고 저장 방식도 더 효율적으로 바뀌었어요.",
+            "<strong>화면과 소리</strong> — 답변 완료 알림음, 창 흔들림 효과, 통계 그래프 움직임, 새 표시 방식(자동·강제 켜기·강제 끄기)을 추가했어요.",
+            "<strong>로어북</strong> — 수정안에 ‘항상 켜짐’ 설정을 추가하고 관련 스위치를 기본 설정으로 옮겼어요. ⚠️ <em>중요: 로어북 편집 규칙을 기본값으로 되돌려 주세요!</em>",
+            "<strong>모바일과 오류 수정</strong> — 모바일 키보드의 Enter가 전송 대신 줄을 바꿔요. 모바일 제목 줄과 메시지 중복 오류를 고치고 시스템 메시지 모양을 바꿨어요."
         ],
     },
     {
@@ -1223,13 +1223,13 @@ const CHANGELOG = [
         date: '5/10/2026',
         announce: false,
         notes: [
-            '<strong>Stream Support</strong> — Added streaming support so you can see generations in real-time.',
-            '<strong>Reasoning Blocks</strong> — Added support for displaying Reasoning blocks',
-            '<strong>Regex Support</strong> — Clean up formatting and fluff from chat messages included in the context.',
-            '<strong>Preset Customization</strong> — Modify QuickPrompts and SystemPrompts presets directly (SystemPrompts handled via session override).',
-            '<strong>Favorite Messages</strong> — You can now mark specific messages as Favorites.',
-            '<strong>In-app Changelog</strong> — Added a Changelog window to easily track new updates.',
-            '<strong>Fixes & Polish</strong> — Synced chat context picker numbering with ST (0 to N), fixed Lorebook context persistence after disconnection, and improved the default Lorebook edit prompt.'
+            "<strong>실시간 표시</strong> — 답변을 작성하는 중에도 볼 수 있어요.",
+            "<strong>생각한 내용</strong> — 모델이 생각한 내용을 따로 보여 줘요.",
+            "<strong>정규식</strong> — AI에게 보낼 채팅에서 불필요한 형식을 지울 수 있어요.",
+            "<strong>프리셋 꾸미기</strong> — 빠른 프롬프트와 기본 말투 프리셋을 직접 고칠 수 있어요. (기본 말투는 대화별 설정으로 바꿔요)",
+            "<strong>별표</strong> — 메시지에 별표를 붙일 수 있어요.",
+            "<strong>업데이트 소식</strong> — 새로 바뀐 점을 볼 수 있는 창이 생겼어요.",
+            "<strong>오류 수정과 정리</strong> — 메시지 번호를 실리태번과 맞추고, 연결을 끊은 로어북이 남던 문제를 고치고, 로어북 편집 규칙을 개선했어요."
         ],
     },
     {
@@ -1237,13 +1237,13 @@ const CHANGELOG = [
         date: '5/03/2026',
         announce: false,
         notes: [
-            '<strong>Messages Payload</strong> — Handpick specific messages from the chat history and feed them directly to the AI.',
-            '<strong>Quick Prompts</strong> — Fully customizable prompt buttons with emoji icons.',
-            '<strong>Ghost Mode</strong> — Copilot can now become semi-transparent and completely click-through.',
-            '<strong>Expanded Context Awareness</strong> — Context now includes Character Note, Example of Dialogue, and respects settings overrides.',
-            '<strong>Temporary Sessions</strong> — Create sessions that automatically delete themselves when you switch.',
-            '<strong>Usage Stats</strong> — A new interactive Statistics window to track your metrics.',
-            '<strong>UI & QoL Enhancements</strong> — Save edited messages without regenerating, mobile responsive improvements, HTML support, and clean connecting lines for lists.'
+            "<strong>메시지 골라 보내기</strong> — 채팅에서 원하는 메시지만 골라 AI에게 보낼 수 있어요.",
+            "<strong>빠른 프롬프트</strong> — 아이콘이 있는 질문 버튼을 마음대로 만들 수 있어요.",
+            "<strong>창 뒤쪽 클릭</strong> — Copilot 창을 반투명하게 만들고 뒤쪽 화면을 클릭할 수 있어요.",
+            "<strong>보내는 정보 확대</strong> — 캐릭터 노트와 대화 예시도 보내고 개별 설정을 따라요.",
+            "<strong>임시 대화</strong> — 다른 대화로 옮기면 자동으로 삭제되는 대화를 만들 수 있어요.",
+            "<strong>사용 통계</strong> — 사용 기록을 보여 주는 통계 창이 생겼어요.",
+            "<strong>화면과 편의</strong> — 다시 생성하지 않고 수정한 메시지를 저장할 수 있어요. 모바일 화면과 HTML을 지원하고 목록의 연결선을 다듬었어요."
         ],
     },
     {
@@ -1251,11 +1251,11 @@ const CHANGELOG = [
         date: '4/28/2026',
         announce: false,
         notes: [
-            '<strong>Integrated Settings Window</strong> — Dedicated settings UI for seamless adjustments.',
-            '<strong>Session-Specific Configuration</strong> — Override global settings for individual sessions.',
-            '<strong>Dynamic Context Scaling</strong> — The CTX slider dynamically adjusts its range based on chat length.',
-            '<strong>Advanced In-Chat Search</strong> — Quickly locate specific information using (Ctrl + F).',
-            '<strong>Theme Portability</strong> — Import and Export custom themes as JSON. Added the new "Dark Sky" preset.'
+            "<strong>설정 창</strong> — 전용 설정 창이 생겼어요.",
+            "<strong>대화별 설정</strong> — 대화마다 기본 설정과 다르게 바꿀 수 있어요.",
+            "<strong>문맥 막대</strong> — 채팅 길이에 따라 문맥 막대의 범위가 바뀌어요.",
+            "<strong>채팅 안에서 검색</strong> — Ctrl + F로 원하는 내용을 찾아요.",
+            "<strong>테마 주고받기</strong> — 직접 만든 테마를 JSON으로 내보내고 가져와요. 새 테마 ‘Dark Sky’도 추가했어요."
         ],
     },
     {
@@ -1263,9 +1263,9 @@ const CHANGELOG = [
         date: '4/27/2026',
         announce: false,
         notes: [
-            '<strong>Comfortable Color Picker</strong> — Choose colors natively without leaving the app.',
-            '<strong>Default Colors</strong> — Individually reset specific colors to the original theme defaults.',
-            '<strong>Resizable edit window</strong> — You can now manually resize the "content" window in the Lorebook Manager.'
+            "<strong>색 고르기</strong> — 앱 안에서 바로 색을 고를 수 있어요.",
+            "<strong>기본 색</strong> — 색을 하나씩 원래대로 되돌릴 수 있어요.",
+            "<strong>편집창 크기 조절</strong> — 로어북 관리의 내용 입력창 크기를 바꿀 수 있어요."
         ],
     },
     {
@@ -1273,10 +1273,10 @@ const CHANGELOG = [
         date: '4/26/2026',
         announce: false,
         notes: [
-            '<strong>Expandable Entry Descriptions</strong> — Click to expand chat entry descriptions.',
-            '<strong>Lorebook Dropdowns</strong> — Individual Lorebook selection dropdowns for each entry proposal.',
-            '<strong>Data Protection</strong> — Added unsaved changes warnings when switching profiles.',
-            '<strong>New Macro</strong> — Added support for {{active_lorebooks}}.'
+            "<strong>항목 내용 펼치기</strong> — 눌러서 항목 내용을 펼칠 수 있어요.",
+            "<strong>로어북 고르기</strong> — 수정안마다 저장할 로어북을 고를 수 있어요.",
+            "<strong>저장 안 한 변경 보호</strong> — 저장하지 않고 프로필을 바꾸면 알려 줘요.",
+            "<strong>새 매크로</strong> — {{active_lorebooks}}를 지원해요."
         ],
     },
     {
@@ -1284,11 +1284,11 @@ const CHANGELOG = [
         date: '4/26/2026',
         announce: false,
         notes: [
-            '<strong>AI Lorebook Management</strong> — Copilot AI now actively assists in world-building (AI-Edit).',
-            '<strong>Interactive Proposals</strong> — AI generates Proposal Cards to review, edit, or reject changes via a Diff View modal.',
-            '<strong>Lorebook Manager UI</strong> — Added manual overrides, Auto-Keywords, and Active Indicators.',
-            '<strong>String Trimming</strong> — Automatically remove specific tags (like &lt;think&gt; blocks) from AI responses.',
-            '<strong>Persistent Icon</strong> — Option to keep the floating dock icon visible at all times.'
+            "<strong>AI 로어북 편집</strong> — Copilot이 로어북 항목을 만들고 고치는 일을 도와줘요.",
+            "<strong>수정안 카드</strong> — AI의 수정안을 비교 화면에서 확인하고, 고치고, 거절할 수 있어요.",
+            "<strong>로어북 관리 화면</strong> — 항목별 포함·제외, 키워드 자동 감지, 작동 표시를 추가했어요.",
+            "<strong>글자 제거</strong> — AI 답변에서 &lt;think&gt; 같은 태그를 자동으로 지워요.",
+            "<strong>아이콘 항상 보기</strong> — 떠 있는 Copilot 아이콘을 계속 표시할 수 있어요."
         ],
     }
 ];
@@ -1324,7 +1324,7 @@ const THEME_PRESETS = {
             border: '1px solid rgba(255,255,255,0.09)', font: '',
         },
         blue_ocean : {
-            label: 'Blue Ocean',
+            label: "푸른 바다",
             bg: 'rgba(18,18,22,0.94)', blur: 'blur(14px)',
             text: '#e2e2e6', textMuted: '#72728a',
             accent: '#7c6dfa', accentDim: 'rgba(124,109,250,0.45)',
@@ -1337,7 +1337,7 @@ const THEME_PRESETS = {
             border: '1px solid rgba(255,255,255,0.09)', font: '',
         },
         onyx_ivory: {
-            label: 'Onyx & Ivory',
+            label: "검정과 상아색",
             bg: 'rgba(17,17,17,0.96)', blur: 'blur(16px)',
             text: '#f4ede4', textMuted: '#b8a898',
             accent: '#d4c4b0', accentDim: 'rgba(212,196,176,0.4)',
@@ -1350,7 +1350,7 @@ const THEME_PRESETS = {
             border: '1px solid rgba(244,237,228,0.1)', font: '',
         },
         violet_sun: {
-            label: 'Violet & Sun',
+            label: "보라와 노랑",
             bg: 'rgba(20,8,42,0.97)', blur: 'blur(18px)',
             text: '#f0e8ff', textMuted: '#9a80c0',
             accent: '#ffd60a', accentDim: 'rgba(255,214,10,0.45)',
@@ -1363,7 +1363,7 @@ const THEME_PRESETS = {
             border: '1px solid rgba(90,24,154,0.3)', font: '',
         },
         forest_gold: {
-            label: 'Forest & Gold',
+            label: "숲과 금색",
             bg: 'rgba(2,16,10,0.97)', blur: 'blur(12px)',
             text: '#e8dfc8', textMuted: '#8a9e80',
             accent: '#d4a373', accentDim: 'rgba(212,163,115,0.45)',
@@ -1376,7 +1376,7 @@ const THEME_PRESETS = {
             border: '1px solid rgba(212,163,115,0.15)', font: '',
         },
         crimson_cream: {
-            label: 'Crimson & Cream',
+            label: "진홍과 크림색",
             bg: 'rgba(28,4,4,0.97)', blur: 'blur(14px)',
             text: '#fff3e0', textMuted: '#c09070',
             accent: '#e85555', accentDim: 'rgba(214,40,40,0.45)',
@@ -1389,7 +1389,7 @@ const THEME_PRESETS = {
             border: '1px solid rgba(214,40,40,0.2)', font: '',
         },
         teal_midnight: {
-            label: 'Teal & Midnight',
+            label: "청록과 밤색",
             bg: 'rgba(10,12,24,0.97)', blur: 'blur(16px)',
             text: '#d8f0ee', textMuted: '#5a8a88',
             accent: '#2ec4b6', accentDim: 'rgba(46,196,182,0.4)',
@@ -1402,7 +1402,7 @@ const THEME_PRESETS = {
             border: '1px solid rgba(46,196,182,0.15)', font: '',
         },
         ember_sand: {
-            label: 'Ember & Sand',
+            label: "불씨와 모래",
             bg: 'rgba(22,10,4,0.97)', blur: 'blur(14px)',
             text: '#f5ebe0', textMuted: '#b08060',
             accent: '#ff6f3c', accentDim: 'rgba(255,111,60,0.4)',
@@ -1415,7 +1415,7 @@ const THEME_PRESETS = {
             border: '1px solid rgba(255,111,60,0.18)', font: '',
         },
         sage_mist: {
-            label: 'Sage & Mist',
+            label: "세이지와 안개",
             bg: 'rgba(10,18,14,0.96)', blur: 'blur(16px)',
             text: '#e7edeb', textMuted: '#7a9a88',
             accent: '#69a481', accentDim: 'rgba(105,164,129,0.4)',
@@ -1428,7 +1428,7 @@ const THEME_PRESETS = {
             border: '1px solid rgba(105,164,129,0.15)', font: '',
         },
         glass: {
-            label: 'Glass',
+            label: "유리",
             bg: 'rgba(40,40,55,0.55)', blur: 'blur(22px) saturate(1.6)',
             text: '#f0efff', textMuted: '#9898b8',
             accent: '#a78bfa', accentDim: 'rgba(167,139,250,0.5)',
@@ -1441,7 +1441,7 @@ const THEME_PRESETS = {
             border: '1px solid rgba(255,255,255,0.18)', font: '',
         },
         hacker: {
-            label: 'Hacker',
+            label: "해커",
             bg: 'rgba(6,14,6,0.97)', blur: 'blur(0px)',
             text: '#88ee88', textMuted: '#3a6640',
             accent: '#00ff88', accentDim: 'rgba(0,255,136,0.45)',
@@ -1491,7 +1491,7 @@ const THEME_VAR_DEFS = [
         { key: 'blur',       label: '배경 흐림',          hint: 'blur(14px)' },
         { key: 'border',     label: '테두리',        hint: '1px solid rgba(...)' },
         { key: 'radius',     label: '모서리 둥글기', hint: '10px' },
-        { key: 'shadow',     label: '그림자',        hint: 'CSS box-shadow' },
+        { key: 'shadow',     label: '그림자',        hint: "CSS box-shadow 값" },
         { key: 'font',       label: '글꼴',   hint: "system-ui, sans-serif" },
         { key: 'fontSize',   label: '글자 크기',     hint: '13px' },
     ];
@@ -2409,7 +2409,7 @@ function fallbackCopy(text) {
     document.body.appendChild(ta);
     ta.focus(); ta.select();
     try {
-        if (!document.execCommand?.('copy')) throw new Error('Copy is unavailable in this browser. Select the text and copy it manually.');
+        if (!document.execCommand?.('copy')) throw new Error("이 브라우저에서는 복사할 수 없어요. 글을 선택해서 직접 복사해 주세요.");
         return true;
     } finally {
         ta.remove();
@@ -2424,10 +2424,10 @@ async function copyText(text) {
             try { await navigator.clipboard.writeText(String(text)); }
             catch { fallbackCopy(String(text)); }
         } else fallbackCopy(String(text));
-        globalThis.toastr?.success('Copied', EXT_DISPLAY);
+        globalThis.toastr?.success("복사했어요", EXT_DISPLAY);
         return true;
     } catch (error) {
-        globalThis.toastr?.error(error.message || 'Copy is unavailable. Select the text and copy it manually.', EXT_DISPLAY);
+        globalThis.toastr?.error(error.message || "복사할 수 없어요. 글을 선택해서 직접 복사해 주세요.", EXT_DISPLAY);
         return false;
     }
 }
@@ -2449,8 +2449,8 @@ function showCustomDialog({ type = 'alert', title = '', message = '', htmlMessag
                 ${message ? `<div class="scp-dialog-msg">${escHtml(message)}</div>` : (htmlMessage ? `<div class="scp-dialog-msg">${htmlMessage}</div>` : '')}
                 ${isPrompt ? `<input type="text" class="scp-dialog-input" value="${escHtml(defaultValue)}" placeholder="${escHtml(placeholder)}">` : ''}
                 <div class="scp-dialog-btns">
-                    ${(isPrompt || isConfirm) ? `<button class="scp-dialog-btn scp-dialog-cancel">Cancel</button>` : ''}
-                    <button class="scp-dialog-btn scp-dialog-ok${isConfirm ? ' danger' : ''}">${isConfirm ? 'Confirm' : 'OK'}</button>
+                    ${(isPrompt || isConfirm) ? `<button class="scp-dialog-btn scp-dialog-cancel">취소</button>` : ''}
+                    <button class="scp-dialog-btn scp-dialog-ok${isConfirm ? ' danger' : ''}">${isConfirm ? "확인" : "확인"}</button>
                 </div>
             </div>`;
         document.body.appendChild(overlay);
@@ -2513,7 +2513,7 @@ async function _fileToDataUrl(file) {
         const r = new FileReader();
         r.onload = () => res(r.result);
         r.onerror = () => {
-            rej(new Error('Read failed'));
+            rej(new Error("파일을 읽지 못했어요"));
         };
         r.readAsDataURL(file);
     });
@@ -2661,7 +2661,7 @@ const DEFAULT_SETTINGS_SCALARS = Object.freeze({
 });
 
 const DEFAULT_SETTINGS_SCALAR_ENTRIES = Object.entries(DEFAULT_SETTINGS_SCALARS);
-// id, icon, original English label and text, Korean label and text
+// id, icon, original English label, prompt text sent to the AI (English), Korean button label, Korean text used by ko.8 and ko.9
 const DEFAULT_QUICK_PROMPTS = [
     ['qp_d1', 'search', 'Analyze', 'Analyze the current scene and character motivations in detail.', '장면 분석', '지금 장면의 상황과 인물들의 속마음, 행동 이유를 자세히 분석해 줘.'],
     ['qp_d2', 'idea', 'Ideas', 'Give me 3 creative plot twist ideas for the current scene.', '반전 아이디어', '지금 장면에 어울리는 반전 아이디어를 3개 제안해 줘.'],
@@ -2681,7 +2681,7 @@ const DEFAULT_SETTINGS_FACTORIES = [
     ['lorebookSelectedBooks', () => []],
     ['lorebookEntryOverrides', () => ({})],
     ['quickPrompts', () => [
-        ...DEFAULT_QUICK_PROMPTS.map(([id, icon, , , label, text]) => ({ id, label, icon, text })),
+        ...DEFAULT_QUICK_PROMPTS.map(([id, icon, , text, label]) => ({ id, label, icon, text })),
     ]],
     ['quickPromptSets', () => ({})],
     ['promptPresets', () => ({})],
@@ -2758,8 +2758,9 @@ function migrateQuickPromptIcons(settings) {
         for (const prompt of prompts) {
             if (!prompt || typeof prompt !== 'object') continue;
             // Translate only untouched built-ins; anything the user edited stays as written.
-            const builtIn = DEFAULT_QUICK_PROMPTS.find(([id, , label, text]) => prompt.id === id && prompt.label === label && prompt.text === text);
-            if (builtIn) { [, , , , prompt.label, prompt.text] = builtIn; changed = true; }
+            const builtIn = DEFAULT_QUICK_PROMPTS.find(([id, , label, text, koLabel, koText]) => prompt.id === id
+                && ((prompt.label === label && prompt.text === text) || (prompt.label === koLabel && prompt.text === koText)));
+            if (builtIn) { [, , , prompt.text, prompt.label] = builtIn; changed = true; }
             const icon = getQPIconId(prompt.icon);
             if (icon === prompt.icon) continue;
             prompt.icon = icon;
@@ -2932,13 +2933,13 @@ function isPromptProposalWriteInProgress(session, proposalId) {
     return !!fileName && _activePromptProposalWrites.has(_promptProposalWriteKey(fileName, proposalId));
 }
 function getPromptProposalDecisionBlockReason(session, proposalId) {
-    if (!isActiveSessionReady() || getActiveSession(false) !== session || !_currentSessionFileId) return 'The active session is unavailable.';
+    if (!isActiveSessionReady() || getActiveSession(false) !== session || !_currentSessionFileId) return "열린 대화가 없어요.";
     const fileName = _currentSessionFileId;
-    if (_uncertainWrites.has(fileName) || _hasAmbiguousWrite(fileName)) return 'The session file has an uncertain save. Resolve its recovery state before applying this proposal.';
+    if (_uncertainWrites.has(fileName) || _hasAmbiguousWrite(fileName)) return "세션 파일의 저장 결과를 확인하지 못했어요. 적용하기 전에 세션 파일 창에서 확인해 주세요.";
     const latest = session.promptProposalEvents?.filter(event => event?.id === proposalId).at(-1);
-    if (!latest || latest.status !== 'pending') return 'This proposal already has a recorded decision.';
-    if (latest.readOnly) return latest.reason || 'This proposal is read-only.';
-    if (_proposalWrites.has(fileName) || _activePromptProposalWrites.has(_promptProposalWriteKey(fileName, proposalId))) return 'Another session decision is being saved. Wait for it to finish.';
+    if (!latest || latest.status !== 'pending') return "이미 처리한 수정안이에요.";
+    if (latest.readOnly) return latest.reason || "볼 수만 있는 수정안이에요.";
+    if (_proposalWrites.has(fileName) || _activePromptProposalWrites.has(_promptProposalWriteKey(fileName, proposalId))) return "다른 내용을 저장하는 중이에요. 끝날 때까지 기다려 주세요.";
     return null;
 }
 function beginPromptProposalDecision(session, proposalId, decision) {
@@ -3574,7 +3575,7 @@ function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _save
             _uncertainWrites.set(fileId, { candidate: resolved, base: base ? { ...base } : null,
                 bucket: latestBucket, chatId: resolved.chat_id_reference, owner: _copyPayload(_fileOwners.get(fileId)), resolution: 'confirmed', status: 'unsaved' });
             if (!_saveQueue.has(fileId)) _saveQueue.set(fileId, { timer: null, payload: resolved, bucketRef: latestBucket });
-            if (_currentSessionFileId === fileId) toastr.warning('세션 변경 사항을 저장하지 못했어요. 세션 → 세션 파일에서 재시도하거나 내보내세요. 새로고침하거나 탭을 닫으면 임시 내용이 사라질 수 있어요.', EXT_DISPLAY, { timeOut: 15000 });
+            if (_currentSessionFileId === fileId) toastr.warning('대화 변경 사항을 저장하지 못했어요. 대화 → 세션 파일에서 재시도하거나 내보내세요. 새로고침하거나 탭을 닫으면 임시 내용이 사라질 수 있어요.', EXT_DISPLAY, { timeOut: 15000 });
         }
         let published = false;
         if (success === true) {
@@ -4126,7 +4127,7 @@ function _retryUncertainSessionSave(fileId) {
                 record.status = 'unsaved';
                 const old = _saveQueue.get(fileId); if (old) clearTimeout(old.timer);
                 _saveQueue.set(fileId, { timer: null, payload: latest, bucketRef: record.bucket });
-                if (_currentSessionFileId === fileId) toastr.warning('The latest session changes are not saved. Retry or export this RAM-only draft before reload or tab close, when it may be lost.', EXT_DISPLAY, { timeOut: 15000 });
+                if (_currentSessionFileId === fileId) toastr.warning("최근 내용이 아직 저장되지 않았어요. 새로고침하기 전에 다시 시도하거나 초안을 내보내세요.", EXT_DISPLAY, { timeOut: 15000 });
                 return { status: 'unsaved' };
             }
             trusted = await _trustedFile(latest);
@@ -4748,10 +4749,10 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
             owner: _owner(ctx),
         });
         if (notify || capacityDenied) toastr.warning(kind === 'ownerless'
-            ? 'Session storage from an older or different Copilot build was found; ownership cannot be verified. Open Sessions → Session files and use Copy into this chat to open it here. The original is kept.'
+            ? "다른 버전의 Copilot에서 만든 세션 저장 정보가 있어요. 세션 파일 창에서 확인해 주세요."
             : kind === 'copy'
-                ? '이 분기는 원본 세션에 연결되어 있어요. 세션 파일에서 복사를 다시 시도하세요.'
-                : '세션을 불러오지 못했어요. 원본 파일 연결은 유지돼요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
+                ? '이 분기는 원본 대화에 연결되어 있어요. 세션 파일에서 복사를 다시 시도하세요.'
+                : '대화를 불러오지 못했어요. 원본 파일 연결은 유지돼요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
     };
     const autoForkPayload = async (sourceFileId, sourcePayload, source = null, reason = 'auto-fork') => {
         blockLoad(sourceFileId, 'copy', sourcePayload, source, false, reason);
@@ -4759,7 +4760,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
         if (getSessionRecoveryStatus()?.status === 'load-copy') {
             const result = await copyRecoverySession(sourceFileId);
             if (!result?.bodyInstalled && !superseded()) {
-                toastr.warning('세션을 자동 복사하지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning('대화를 자동 복사하지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return result;
         }
@@ -4829,7 +4830,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
             const retainedBucket = conflict?.draft?.bucket || conflict?.bucket || uncertainConflict?.bucket ||
                 queuedConflict?.bucketRef || holdConflict?.bucket || _reservations.get(protectedConflictId)?.bucket || null;
             if (retainedBucket && !_archiveRecoveryDraft(_owner(ctx), chatId, protectedConflictId, _snapshotBucket(retainedBucket), conflict?.identity || identity)) {
-                toastr.warning('Recovery storage is full. Start fresh was stopped; export or abandon an archived recovery draft first.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning("복구용 공간이 가득 차서 새로 시작하지 못했어요. 보관된 초안을 내보내거나 버려 주세요.", EXT_DISPLAY, { timeOut: 15000 });
                 return { status: 'capacity' };
             }
             if (retainedBucket && conflict) conflict.draft = { _version: 4, chat_id_reference: chatId, bucket: _snapshotBucket(retainedBucket) };
@@ -4857,7 +4858,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
         if (!noChat) {
             replacementFileId = _newFileId();
             if (!_hasRecoveryCapacity(_owner(ctx), chatId, replacementFileId)) {
-                toastr.warning('Recovery storage is full. Clear All was stopped; export or abandon an archived draft first.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning("복구용 공간이 가득 차서 삭제하지 못했어요. 보관된 초안을 내보내거나 버려 주세요.", EXT_DISPLAY, { timeOut: 15000 });
                 return { status: 'capacity' };
             }
             replacementReservation = { identity, chatId, onDisk: false, bucket: _emptyBucket(), pendingActivation: true };
@@ -4885,7 +4886,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
                 // Otherwise the server delete could remove the only recoverable copy.
                 if (!_bucketHasContent(deletingHold.bucket)) _pendingLinkHolds.delete(deletingHoldKey);
                 else if (!_archivePendingLinkHold(deletingHoldKey) && _pendingLinkHolds.has(deletingHoldKey)) {
-                    toastr.warning('The RAM recovery draft could not be archived safely. Clear All was stopped; export it before retrying.', EXT_DISPLAY, { timeOut: 15000 });
+                    toastr.warning("초안을 보관하지 못해 삭제를 멈췄어요. 먼저 내보낸 뒤 다시 시도해 주세요.", EXT_DISPLAY, { timeOut: 15000 });
                     releaseReplacement();
                     return { status: 'unconfirmed' };
                 }
@@ -4893,7 +4894,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
             const deleted = !_hasAmbiguousWrite(oldFileId) && await deleteSessionFile(oldFileId);
             if (!deleted) {
                 _dbgAdd('SESSION_FILE_DELETE_FAILED', { oldFileId });
-                toastr.warning('Could not confirm deletion of the old session file. The existing session is preserved and saving is paused.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning("이전 세션 파일이 삭제됐는지 확인하지 못했어요. 지금 대화는 그대로이고 저장은 잠시 멈췄어요.", EXT_DISPLAY, { timeOut: 15000 });
                 if (pending) _saveQueue.set(oldFileId, { ...pending, timer: null });
                 releaseReplacement();
                 return { status: 'unconfirmed' };
@@ -5054,7 +5055,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
             blockLoad(ackedLink.sourceId, 'copy', copyFailure.draft || null, null, false);
             const restored = await copyRecoverySession(ackedLink.sourceId);
             if (!restored?.bodyInstalled && !superseded()) {
-                toastr.warning('원본 세션 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning('원본 대화 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return restored;
         }
@@ -5202,7 +5203,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
         if (failure?.acked) {
             const restored = await copyRecoverySession(reservation.sourceId);
             if (!restored?.bodyInstalled && !superseded()) {
-                toastr.warning('원본 세션 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning('원본 대화 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return restored;
         }
@@ -5261,7 +5262,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
             blockLoad(sourceId, 'copy', prior.draft || null, null, false);
             const restored = await copyRecoverySession(sourceId);
             if (!restored?.bodyInstalled && !superseded()) {
-                toastr.warning('원본 세션 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning('원본 대화 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return restored;
         }
@@ -5290,7 +5291,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
             if (priorCopy.kind === 'copy' && priorCopy.acked) {
                 const restored = await copyRecoverySession(meta.file_id);
                 if (!restored?.bodyInstalled && !superseded()) {
-                    toastr.warning('원본 세션 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
+                    toastr.warning('원본 대화 복사를 마치지 못했어요. 세션 파일에서 다시 시도하세요.', EXT_DISPLAY, { timeOut: 15000 });
                 }
                 return restored;
             }
@@ -5299,7 +5300,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
         const closedDraft = _closedDrafts.get(meta.file_id);
         if (_closedFiles.has(meta.file_id) && _recordMatches(closedDraft, meta.file_id, ctx)) {
             _applyLoadedState({ fileId: meta.file_id, bucket: closedDraft.bucket, onDisk: true, chatId, identity });
-            toastr.warning('Session deletion was not confirmed. Saving is paused; export the draft or retry Clear All.', EXT_DISPLAY, { timeOut: 15000 });
+            toastr.warning("삭제됐는지 확인하지 못해 저장을 멈췄어요. 초안을 내보내거나 ‘모든 세션 삭제’를 다시 시도해 주세요.", EXT_DISPLAY, { timeOut: 15000 });
             return;
         }
         // Never attach or flush another owner or chat's unresolved draft.
@@ -5320,7 +5321,7 @@ async function initChatBucket({ forceReset = false, expectedStorage = null, allo
             const recovery = await retryUncertainSessionSave(meta.file_id);
             if (superseded()) return;
             _applyLoadedState({ fileId: meta.file_id, bucket: recoveryRecord.bucket, onDisk: recovery.status === 'confirmed' || recoveryRecord.base?.kind === 'file', chatId, identity });
-            if (_uncertainWrites.has(meta.file_id)) toastr.warning('Session changes are not yet saved. Open the proposal to retry the save check.', EXT_DISPLAY, { timeOut: 15000 });
+            if (_uncertainWrites.has(meta.file_id)) toastr.warning("변경 내용이 아직 저장되지 않았어요. 수정안을 열어 저장을 다시 확인해 주세요.", EXT_DISPLAY, { timeOut: 15000 });
             return;
         }
         const canSafeAutoForkV4 = (p, fileId) => {
@@ -5597,16 +5598,16 @@ function genId(prefix) { return `${prefix}_${createId()}`; }
 const _liveJournalOperations = new WeakMap();
 const _journalAcknowledged = new WeakMap();
 const _provisionalPromptEvents = new WeakSet();
-const getAcknowledgedPromptProposalEvents = session => (session?.promptProposalEvents || []).filter(event => !_provisionalPromptEvents.has(event)).map(event => event.scope === 'session' && event.status === 'applied' && !isValidPromptUndoEvent(event) ? { ...event, readOnly: true, reason: 'Unsupported prompt undo data. This history is read-only.' } : event);
+const getAcknowledgedPromptProposalEvents = session => (session?.promptProposalEvents || []).filter(event => !_provisionalPromptEvents.has(event)).map(event => event.scope === 'session' && event.status === 'applied' && !isValidPromptUndoEvent(event) ? { ...event, readOnly: true, reason: "지원하지 않는 기록이라 볼 수만 있어요." } : event);
 function isChangeProposalIdUnique(session, id) { return getChangeJournal(session).filter(entry => entry.id === id).length === 1; }
 function getAcknowledgedChangeJournal(session) {
     return getChangeJournal(session).map(entry => {
         const acknowledged = _journalAcknowledged.get(entry) || entry;
         if (!isChangeProposalIdUnique(session, entry.id)) {
-            return { ...acknowledged, readOnly: true, reversible: false, reason: 'Duplicate proposal ID. This imported history is read-only.' };
+            return { ...acknowledged, readOnly: true, reversible: false, reason: "가져온 기록과 번호가 겹쳐 볼 수만 있어요." };
         }
         if (entry.source === 'native-prompt' && acknowledged.reversible && !isValidNativePromptUndoData(acknowledged.undoData)) {
-            return { ...acknowledged, readOnly: true, reversible: false, reason: 'The stored preset target is invalid. Undo is unavailable.' };
+            return { ...acknowledged, readOnly: true, reversible: false, reason: "저장된 프리셋 정보가 올바르지 않아 되돌릴 수 없어요." };
         }
         return acknowledged;
     });
@@ -5846,14 +5847,14 @@ function persistLocalJournalNow(session) {
 
 /** Record a proposal in the active Copilot session payload, outside capped messages. */
 function recordChangeProposalEvent(session, proposal) {
-    if (!isActiveSessionReady() || getActiveSession(false) !== session) throw new Error('The active session changed.');
-    if (!proposal || typeof proposal.id !== 'string' || !proposal.id || !['lorebook', 'character', 'chat-edit', 'native-prompt', 'memory', 'copilot-message'].includes(proposal.source)) throw new Error('Invalid proposal journal entry.');
+    if (!isActiveSessionReady() || getActiveSession(false) !== session) throw new Error("다른 대화로 바뀌었어요.");
+    if (!proposal || typeof proposal.id !== 'string' || !proposal.id || !['lorebook', 'character', 'chat-edit', 'native-prompt', 'memory', 'copilot-message'].includes(proposal.source)) throw new Error("변경 기록이 올바르지 않아요.");
     getChangeJournal(session); // Hydrate this session's local history before admitting another proposal.
     session.changeJournal ||= [];
-    if (session.changeJournal.filter(item => item.id === proposal.id).length > 1) throw new Error('Ambiguous proposal ID collision.');
+    if (session.changeJournal.filter(item => item.id === proposal.id).length > 1) throw new Error("수정안 번호가 겹쳐 처리할 수 없어요.");
     const existing = session.changeJournal.find(item => item.id === proposal.id);
     if (existing) {
-        if (existing.source !== proposal.source || existing.sourceMessageId !== (proposal.sourceMessageId || '') || (existing.sourceSwipeId ? existing.sourceSwipeId !== (proposal.sourceSwipeId || '') : (existing.sourceSwipeIndex || 0) !== (proposal.sourceSwipeIndex || 0))) throw new Error('Proposal ID collision.');
+        if (existing.source !== proposal.source || existing.sourceMessageId !== (proposal.sourceMessageId || '') || (existing.sourceSwipeId ? existing.sourceSwipeId !== (proposal.sourceSwipeId || '') : (existing.sourceSwipeIndex || 0) !== (proposal.sourceSwipeIndex || 0))) throw new Error("수정안 번호가 겹쳐 처리할 수 없어요.");
         return existing;
     }
     const entry = {
@@ -5863,7 +5864,7 @@ function recordChangeProposalEvent(session, proposal) {
         sourceSwipeIndex: proposal.sourceSwipeIndex || 0,
         sourceSwipeId: proposal.sourceSwipeId || '',
         ...(typeof proposal.sourceItemVersion === 'string' ? { sourceItemVersion: proposal.sourceItemVersion.slice(0, 64) } : {}),
-        target: String(proposal.target || 'Unknown target').slice(0, 240),
+        target: String(proposal.target || "알 수 없는 대상").slice(0, 240),
         preview: String(proposal.preview || '').slice(0, 1200),
         ...(typeof proposal.sourceBlockVersion === 'string' ? { sourceBlockVersion: proposal.sourceBlockVersion.slice(0, 64) } : {}),
         status: 'pending',
@@ -5911,7 +5912,7 @@ async function prepareChangeProposalEvent(session, proposalId, patch = {}) {
 /** Give a failed card its buttons back, but only when the original text is provably still in place. */
 function reopenUnwrittenCharacterProposal(session, entry, currentValue) {
     if (entry?.source !== 'character' || entry.status !== 'failed' || entry.readOnly || entry.persistence || isChangeProposalOperationLive(entry)) return null;
-    const refused = /^(?:Journal writes are unavailable|Author's Note apply is unavailable|Character save was rejected)/.test(entry.reason || '');
+    const refused = /^(?:Journal writes are unavailable|Author's Note apply is unavailable|Character save was rejected|실리태번이 저장을 거절했어요)/.test(entry.reason || '');
     const untouched = entry.undoData && JSON.stringify(entry.undoData.before) === JSON.stringify(currentValue);
     if (!refused && !untouched) return null;
     entry.status = 'pending';
@@ -5945,7 +5946,7 @@ async function recordManualLorebookApplyRequest(session, source, operations, own
             status: 'failed', manualApplyRequested: true, updatedAt: timestamp, submittedChange: change,
             target: String(target).slice(0, 240),
             preview: `${change.action}: ${String(change.content || change.patches?.map(patch => `${patch.search} -> ${patch.replace}`).join('\n') || change.action).slice(0, 1000)}`,
-            reason: 'Check this lorebook in SillyTavern. The request may be interrupted before dispatch, and SillyTavern does not confirm the save.',
+            reason: "실리태번에서 로어북을 확인해 주세요. 요청이 중간에 끊겼을 수 있고, 저장됐는지 알 수 없어요.",
         });
         entry.history.push(_journalEvent('manual apply requested', timestamp));
     }
@@ -6009,7 +6010,7 @@ async function transitionChangeProposalEvent(session, proposalId, status, patch 
     entry.history ||= [];
     entry.history.push(_journalEvent(status));
     if (status === 'applied' && before.status === 'pending' && getSettings().journalPolicy?.undo === false) {
-        compactSnapshots([entry], 'Undo was off when this change was applied.');
+        compactSnapshots([entry], "되돌리기를 끈 상태에서 적용한 수정이에요.");
     }
     const rejected = status === 'rejected' ? _copyPayload(entry) : null;
     const saved = await persistChangeJournal(session).finally(() => {
@@ -6188,11 +6189,11 @@ async function undoSessionPromptProposal(session, proposalId, isTargetCurrent = 
 
 /** Persist proposal history outside conversation messages and model context. */
 function recordPromptProposalEvent(session, proposal, status) {
-    if (!isActiveSessionReady() || getActiveSession(false) !== session) throw new Error('The active session changed.');
-    if (!['pending', 'applied', 'rejected'].includes(status)) throw new Error('Invalid proposal status.');
+    if (!isActiveSessionReady() || getActiveSession(false) !== session) throw new Error("다른 대화로 바뀌었어요.");
+    if (!['pending', 'applied', 'rejected'].includes(status)) throw new Error("변경 기록의 상태가 올바르지 않아요.");
     if (!Array.isArray(session.promptProposalEvents)) session.promptProposalEvents = [];
     const previous = session.promptProposalEvents.filter(event => event && typeof event === 'object' && event.id === proposal.id).at(-1);
-    if ((status === 'pending' && previous) || (status !== 'pending' && previous?.status !== 'pending')) throw new Error('Invalid proposal transition.');
+    if ((status === 'pending' && previous) || (status !== 'pending' && previous?.status !== 'pending')) throw new Error("변경 기록의 상태를 바꿀 수 없어요.");
     const event = { ...proposal, status, timestamp: Date.now() };
     session.promptProposalEvents.push(event);
     saveSessionsToMetadata();
@@ -6265,7 +6266,7 @@ async function commitSessionPromptProposal(session, proposal, target, replacemen
         if (!_saveQueue.has(id)) _saveQueue.set(id, { timer: null, payload: pending?.payload || {
             _version: 4, chat_id_reference: value.chat_id_reference, updated_at: Date.now(), bucket: _snapshotBucket(originalBucket),
         } });
-        if (_currentSessionFileId === id) toastr.warning('Session save could not be confirmed. Writes are paused; retry from the proposal editor.', EXT_DISPLAY, { timeOut: 15000 });
+        if (_currentSessionFileId === id) toastr.warning("저장됐는지 확인하지 못해 저장을 멈췄어요. 수정안에서 다시 시도해 주세요.", EXT_DISPLAY, { timeOut: 15000 });
         return null;
     });
     if (success === null) return null;
@@ -6298,7 +6299,7 @@ function createSession(name, isTemporary = false, recordStats = true) {
     }
     const bucket = getChatBucket();
     const id = genId('sess');
-    const sess = { id, name: name || `Session ${bucket.sessions.length + 1}`, created: Date.now(), messages: [], isTemporary };
+    const sess = { id, name: name || `대화 ${bucket.sessions.length + 1}`, created: Date.now(), messages: [], isTemporary };
 
     if (recordStats) {
         const prev = bucket.sessions.find(s => s.id === bucket.activeSessionId);
@@ -6321,9 +6322,9 @@ function createSession(name, isTemporary = false, recordStats = true) {
 }
 
 function branchSessionAtMessage(source, messageId) {
-    if (!isActiveSessionReady() || !_inMemoryBucket.sessions.includes(source)) throw new Error('The source session is unavailable.');
+    if (!isActiveSessionReady() || !_inMemoryBucket.sessions.includes(source)) throw new Error("원래 대화를 찾을 수 없어요.");
     const index = source.messages.findIndex(message => message.id === messageId);
-    if (index < 0 || source.messages.slice(0, index + 1).some(message => message._streamPending)) throw new Error('Wait for the message to finish before branching.');
+    if (index < 0 || source.messages.slice(0, index + 1).some(message => message._streamPending)) throw new Error("메시지가 끝난 뒤 갈라 만들 수 있어요.");
     const messages = structuredClone(source.messages.slice(0, index + 1));
     for (const message of messages) {
         message.id = genId('msg'); message._branchHistorical = true;
@@ -6331,7 +6332,7 @@ function branchSessionAtMessage(source, messageId) {
         delete message._tcTemp; delete message._streamPending;
         for (const call of message.toolCalls || []) {call.historical = true;if(call.status==='running'){call.status='warning';call.result??='Historical call; no operation was resumed in this branch.';}}
     }
-    const branch = createSession(`${source.name || 'Session'} — branch`, false, false);
+    const branch = createSession(`${source.name || "대화"} (갈라 나온 대화)`, false, false);
     if (!branch) throw new Error('세션 저장소가 준비되지 않았어요.');
     Object.assign(branch, { messages, overrides: structuredClone(source.overrides || {}),
         pickedChatIndices: structuredClone(source.pickedChatIndices || []), tags: [...(source.tags || [])],
@@ -6639,9 +6640,9 @@ function exportCurrentSession() {
         a.download = `st-copilot-session-${safeName}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        toastr.success('세션을 내보냈어요.', EXT_DISPLAY);
+        toastr.success('대화를 내보냈어요.', EXT_DISPLAY);
     } catch (e) {
-        toastr.error(`Export failed: ${e.message}`, EXT_DISPLAY);
+        toastr.error(`내보내지 못했어요: ${e.message}`, EXT_DISPLAY);
     }
 }
 
@@ -6666,18 +6667,18 @@ function importSession(onSuccessCallback) {
             }
             const ok = await showCustomDialog({
                 type: 'confirm',
-                title: 'Import Session',
-                message: `Import session "${data.session.name || 'unnamed'}"${data.charName ? ` (from ${data.charName})` : ''}? It will be added to the current chat metadata.`,
+                title: "대화 가져오기",
+                message: `‘${data.session.name || 'unnamed'}’${data.charName ? ` (원래 채팅: ${data.charName})` : ''} 대화를 이 채팅에 추가할까요?`,
             });
             if (!ok || !isChatStorageBindingCurrent(binding)) return;
             const bucket = getChatBucket();
-            const imported = { ...data.session, id: genId('sess'), name: `${data.session.name || 'Imported'} (imported)` };
+            const imported = { ...data.session, id: genId('sess'), name: `${data.session.name || "가져온 대화"} (가져옴)` };
             imported.isTemporary = false;
             for (const event of imported.promptProposalEvents || []) {
                 if (event.status === 'applied' && !isValidPromptUndoEvent(event)) { event.readOnly = true; event.reason = 'Unsupported imported prompt undo data. This history is read-only.'; }
             }
             for (const entry of imported.changeJournal || []) {
-                if (!isChangeProposalIdUnique(imported, entry.id)) { entry.readOnly = true; entry.reversible = false; entry.reason = 'Duplicate proposal ID. This imported history is read-only.'; }
+                if (!isChangeProposalIdUnique(imported, entry.id)) { entry.readOnly = true; entry.reversible = false; entry.reason = "가져온 기록과 번호가 겹쳐 볼 수만 있어요."; }
                 if (entry.source === 'native-prompt') {
                     entry.readOnly = true;
                     entry.reversible = false;
@@ -6694,10 +6695,10 @@ function importSession(onSuccessCallback) {
             bucket.activeSessionId = imported.id;
             _activationGeneration++;
             saveSessionsToMetadata();
-            toastr.success(`Session "${escHtml(imported.name)}" imported.`, EXT_DISPLAY);
+            toastr.success(`‘${escHtml(imported.name)}’ 대화를 가져왔어요.`, EXT_DISPLAY);
             if (onSuccessCallback) onSuccessCallback();
         } catch (e) {
-            toastr.error(`Import failed: ${e.message}`, EXT_DISPLAY);
+            toastr.error(`가져오지 못했어요: ${e.message}`, EXT_DISPLAY);
         }
     };
     inp.click();
@@ -6709,16 +6710,16 @@ function showSessionDialog({ defaultName = '' } = {}) {
         overlay.className = 'scp-dialog-overlay';
         overlay.innerHTML = `
             <div class="scp-dialog-box">
-                <div class="scp-dialog-title">New Session</div>
-                <div class="scp-dialog-msg">Session name:</div>
+                <div class="scp-dialog-title">새 대화</div>
+                <div class="scp-dialog-msg">대화 이름</div>
                 <input type="text" class="scp-dialog-input" value="${escHtml(defaultName)}" placeholder="${escHtml(defaultName)}">
                 <label class="scp-sess-tmp-label">
                     <div class="scp-lb-toggle" id="scp-sess-tmp-toggle"><div class="scp-lb-toggle-knob"></div></div>
-                    <span>Temporary — auto-delete when switching</span>
+                    <span>임시 대화 (다른 대화로 옮기면 삭제)</span>
                 </label>
                 <div class="scp-dialog-btns">
-                    <button class="scp-dialog-btn scp-dialog-cancel">Cancel</button>
-                    <button class="scp-dialog-btn scp-dialog-ok">Create</button>
+                    <button class="scp-dialog-btn scp-dialog-cancel">취소</button>
+                    <button class="scp-dialog-btn scp-dialog-ok">만들기</button>
                 </div>
             </div>`;
         document.body.appendChild(overlay);
@@ -7200,20 +7201,20 @@ function decorateAction(node, name, tone) {
 }
 function actionAppearance(label) {
     const rules = [
-        [/^(?:AI |Analyze)/i, 'ai', 'ai'],
-        [/^(?:Stop)/i, 'stop', 'danger'],
-        [/^(?:Delete|Remove|Reject)/i, 'trash', 'danger'],
-        [/^(?:Apply|Accept|Save|Create tag|Pin text|Add$)/i, 'check', 'success'],
-        [/^(?:Edit|Rename|Update)/i, 'edit'],
-        [/^(?:Copy)/i, 'copy'],
-        [/^(?:History|Object history|Undo|Redo|Recover)/i, 'history'],
-        [/^(?:Source|Open in|Open source)/i, 'link'],
-        [/^(?:Reset|Refresh)/i, 'reset'],
-        [/^(?:Pin|Unpin)/i, 'pin'],
-        [/^(?:Tags|Create tag)/i, 'tag'],
+        [/^(?:AI |Analyze|분석)/i, 'ai', 'ai'],
+        [/^(?:Stop|중지|멈추기)/i, 'stop', 'danger'],
+        [/^(?:Delete|Remove|Reject)|(?:삭제|거절|버리기|빼기)$/i, 'trash', 'danger'],
+        [/^(?:Apply|Accept|Save|Create tag|Pin text|Add$)|^(?:모두 적용|적용|승인|추가|만들기)$|저장$|태그 만들기$/i, 'check', 'success'],
+        [/^(?:Edit|Rename|Update)|수정$|이름 바꾸기$|바꾸기$/i, 'edit'],
+        [/^(?:Copy)|복사$/i, 'copy'],
+        [/^(?:History|Object history|Undo|Redo|Recover)|기록$|이력$|되돌리기$|다시 적용$|복구$/i, 'history'],
+        [/^(?:Source|Open in|Open source|원래)|열기$/i, 'link'],
+        [/^(?:Reset|Refresh)|초기화$|새로고침$/i, 'reset'],
+        [/^(?:Pin|Unpin)|고정(?: 풀기)?$/i, 'pin'],
+        [/^(?:Tags|Create tag|태그)/i, 'tag'],
         [/^(?:Organize Sessions|대화 정리)/i, 'layers'],
-        [/^(?:Diff)/i, 'code'],
-        [/^(?:Consolidate)/i, 'layers'],
+        [/^(?:Diff|변경 비교)/i, 'code'],
+        [/^(?:Consolidate)|합치기$/i, 'layers'],
     ];
     return rules.find(([pattern]) => pattern.test(label));
 }
@@ -7227,7 +7228,7 @@ function el(tag, text, className = '') {
 function assertCurrentContext(node) {
     for (let parent = node; parent; parent = parent.parentElement) {
         if (parent._scpContextCheck && !parent._scpContextCheck()) {
-            throw new Error('The active context changed. Reopen this tool before continuing.');
+            throw new Error("대화가 바뀌었어요. 창을 다시 열어 주세요.");
         }
     }
 }
@@ -7341,6 +7342,16 @@ function modal(id, title, { wide = false, onClose, isCurrent, animate = false } 
             'Create tag': 'tag',
             'Edit tag': 'tag',
             'Search & Command Palette': 'terminal',
+            '기억 관리': 'memory',
+            '고정한 내용': 'pin',
+            '로어북 관계도': 'graph',
+            '로어북 작동 확인': 'activity',
+            '변경 이력': 'history',
+            'Copilot 대화': 'chat',
+            '대화 태그': 'tag',
+            '태그 만들기': 'tag',
+            '태그 수정': 'tag',
+            '검색과 빠른 명령': 'terminal',
         }[title];
     if (titleIcon) heading.prepend(icon(titleIcon));
     header.append(heading, action('×', close, 'scp-hbtn scp-hbtn-close'));
@@ -7578,6 +7589,101 @@ function setupOnboarding() {
     return true;
 }
 
+// 저장값은 영어로 두고 화면에 보일 때만 한국어로 바꿉니다.
+const STATUS = {
+    pending: '대기 중', applied: '적용됨', undone: '되돌림', reapplied: '다시 적용됨', conflict: '충돌', failed: '실패',
+    rejected: '거절됨', dismissed: '닫음', superseded: '새 수정안으로 바뀜', expired: '기간 지남', accepted: '적용됨', approved: '승인됨',
+    'undo-pending': '되돌리는 중', 'redo-pending': '다시 적용하는 중', 'manual apply requested': '적용 요청함', edited: '수정됨',
+    requested: '요청함', interrupted: '중단됨', recovered: '복구됨', unknown: '알 수 없음', 'non-revertible': '되돌릴 수 없음', uncertain: '확인 안 됨', unconfirmed: '확인 안 됨',
+};
+const koStatus = value => Object.hasOwn(STATUS, value) ? STATUS[value] : value;
+
+const KIND = {
+    character: '캐릭터', persona: '페르소나', lorebook: '로어북', chat: '채팅', roleplay: '롤플레이 채팅', prompt: '프롬프트', preset: '프리셋',
+    memory: '기억', message: '메시지', copilot: 'Copilot 메시지', text: '직접 적은 글', global: '전체', session: 'Copilot 대화', change: '수정안', 'chat-edit': '채팅', 'native-prompt': '프리셋 프롬프트', 'copilot-message': 'Copilot 메시지', 'message-edit': 'Copilot 메시지', manual: '직접 수정',
+};
+const koKind = value => Object.hasOwn(KIND, value) ? KIND[value] : value;
+
+const TERM = {
+    normal: '일반 전송', continue: '이어 쓰기', impersonate: '대신 쓰기', swipe: '스와이프', regenerate: '다시 생성', quiet: '보이지 않는 생성',
+    user: '사용자', assistant: 'AI', system: '시스템', Default: '기본', cover: '꽉 채우기', contain: '전체 보이기', fill: '늘려서 채우기', center: '원래 크기',
+    Compact: '촘촘하게', Balanced: '기본', Expanded: '넓게',
+};
+const koTerm = value => Object.hasOwn(TERM, value) ? TERM[value] : value;
+
+const PALETTE = {
+    Commands: '명령', Characters: '캐릭터', Lorebooks: '로어북', 'Lorebook entries': '로어북 항목', Memory: '기억', Memories: '기억',
+    'Quick Prompts': '빠른 프롬프트', Prompts: '프롬프트', Sessions: '대화', 'Copilot messages': 'Copilot 메시지',
+    'Roleplay history': '롤플레이 채팅', Journal: '변경 이력', 'Context Pins': '고정한 내용', All: '전체', 'Recent commands': '최근 명령',
+};
+const koPaletteType = value => Object.hasOwn(PALETTE, value) ? PALETTE[value] : value;
+
+const PIN_STATE = [
+    [/^Current$/, '원문과 같음'],
+    [/^Source changed; saved pin retained$/, '원문이 바뀌었지만 고정한 내용은 그대로예요'],
+    [/^Source unavailable; saved pin retained$/, '원문을 찾을 수 없지만 고정한 내용은 그대로예요'],
+];
+const LABEL = [
+    [/^Roleplay message #(\d+)$/, '롤플레이 메시지 #$1'], [/^Scan message #(\d+)$/, '확인한 메시지 #$1'], [/^Test text$/, '시험 문장'],
+    [/^Extension prompt:\s*/, '확장 프롬프트: '], [/^Roleplay #(\d+) · User$/, '롤플레이 #$1 · 사용자'],
+    [/^Roleplay #(\d+) · Character$/, '롤플레이 #$1 · 캐릭터'], [/^Roleplay #(\d+)/, '롤플레이 #$1'],
+    [/^(?:User )?Persona(?: description)?$/i, '페르소나 설명'], [/^Character description$/i, '캐릭터 설명'],
+    [/^Character personality$/i, '캐릭터 성격'], [/^Scenario$/i, '시나리오'], [/^Creator'?s? notes$/i, '제작자 노트'],
+    [/^Character depth prompt$/i, '캐릭터 노트'],
+];
+const swap = (rules, value) => {
+    const rule = typeof value === 'string' && rules.find(([pattern]) => pattern.test(value));
+    return rule ? value.replace(rule[0], rule[1]) : value;
+};
+const koPinState = value => swap(PIN_STATE, value);
+const koLabel = value => swap(LABEL, value);
+
+const REASON = [
+    [/^disabled$/i, '꺼 둔 항목이에요.'],
+    [/skipped by generation type trigger/i, '이 생성 방식에서는 작동하지 않는 항목이에요.'],
+    [/filtered out by (?:character|tag)/i, '캐릭터·태그 조건에 맞지 않아요.'],
+    [/suppressed by delay until recursion/i, '다른 항목이 먼저 켜져야 작동해요.'],
+    [/suppressed by delay/i, '아직 시작 전 대기 중이에요.'],
+    [/suppressed by cooldown/i, '다시 켜지기까지 쉬는 중이에요.'],
+    [/dont_activate/i, '켜지 않도록 표시된 항목이에요.'],
+    [/Auto-keywords setting/i, 'Copilot의 ‘키워드 자동 감지’가 꺼져 있어요.'],
+    [/Excluded from Copilot context/i, '사용자가 Copilot에서 제외했어요.'],
+    [/Manually included/i, '사용자가 Copilot에서 직접 포함했어요. 실리태번 설정은 그대로예요.'],
+    [/externally activated/i, '다른 기능이 켰어요.'],
+    [/because of constant/i, '항상 켜지는 항목이에요.'],
+    [/because active sticky/i, '이전에 켜진 뒤 유지되고 있어요.'],
+    [/no keys defined/i, '키워드가 없어서 켜지지 않아요.'],
+    [/No primary keyword matches/i, '확인한 글에 일치하는 키워드가 없어요.'],
+    [/Secondary keywords not satisfied/i, '보조 키워드 조건에 맞지 않아요.'],
+    [/\((?:AND ANY|NOT ALL|NOT ANY|AND ALL)\)/, '키워드와 보조 키워드 조건이 모두 맞아요.'],
+    [/primary key match/i, '키워드가 일치했어요.'],
+    [/budget was exhausted|budget reached/i, '로어북 토큰 한도를 넘어서 빠졌어요.'],
+    [/probability roll/i, '확률에서 떨어졌어요.'],
+    [/match score/i, '같은 그룹의 다른 항목이 키워드에 더 많이 일치했어요.'],
+    [/active sticky entry/i, '같은 그룹에서 유지 중인 항목이 있어요.'],
+    [/inclusion-group cooldown/i, '그룹에서 쉬는 중이라 빠졌어요.'],
+    [/inclusion-group delay/i, '그룹에서 대기 중이라 빠졌어요.'],
+    [/higher-priority override/i, '같은 그룹에서 우선순위가 높은 항목이 켜졌어요.'],
+    [/inclusion[- ]group/i, '같은 그룹의 다른 항목이 선택됐어요.'],
+    [/Not reached before/i, '이 항목을 확인하기 전에 검사가 끝났어요.'],
+    [/during recursive scan/i, '다른 항목의 내용 때문에 켜졌어요.'],
+    [/Activated by native rules|^activated/i, '실리태번 규칙에 따라 켜졌어요.'],
+    [/Not admitted/i, '그룹, 확률, 토큰 한도 중 하나에 걸렸어요. 자세한 판정 기록을 확인하세요.'],
+];
+const koReason = value => REASON.find(([pattern]) => pattern.test(value || ''))?.[1] || value;
+
+const HISTORY_REASON = [
+    [/^Undo was off/, '되돌리기를 끈 상태에서 적용한 수정이에요.'],
+    [/^Snapshot expired/, '보관 기간이나 용량 제한에 따라 되돌리기 기록이 삭제됐어요.'],
+    [/^Dismissed by owner/, '직접 닫았어요.'], [/^Rejected by/, '직접 거절했어요.'],
+    [/^Duplicate proposal ID/, '가져온 기록과 번호가 겹쳐 볼 수만 있어요.'],
+    [/^Imported preset history/, '가져온 프리셋 기록이라 볼 수만 있어요.'],
+    [/^Imported character undo/, '지원하지 않는 기록이라 볼 수만 있어요.'],
+    [/^Lorebook journal apply is unavailable/, '이 실리태번에서는 로어북이 저장됐는지 확인할 수 없어요.'],
+    [/^Historical call/, '갈라 만들기 전의 기록이라 실행되지 않아요.'],
+];
+const koHistoryReason = value => HISTORY_REASON.find(([pattern]) => pattern.test(value || ''))?.[1] || value;
+
 const LOREBOOK_SETTINGS = [
     'position',
     'outletName',
@@ -7609,7 +7715,7 @@ function patchLorebookSettings(entry, change) {
         if (!Object.hasOwn(change, key)) continue;
         const value = change[key];
         if (key === 'trigger') {
-            if (!['selective', 'constant', 'vectorized'].includes(value)) throw new Error('Invalid lorebook trigger.');
+            if (!['selective', 'constant', 'vectorized'].includes(value)) throw new Error("생성 방식이 올바르지 않아요.");
             entry.constant = value === 'constant';
             entry.vectorized = value === 'vectorized';
             entry.selective = true;
@@ -7621,16 +7727,16 @@ function patchLorebookSettings(entry, change) {
                 continue;
             }
             if (typeof value !== 'object' || Array.isArray(value)) {
-                throw new Error('Invalid character filter.');
+                throw new Error("캐릭터 조건이 올바르지 않아요.");
             }
             if (value.isExclude !== undefined && typeof value.isExclude !== 'boolean') {
-                throw new Error('Invalid character filter exclusion flag.');
+                throw new Error("캐릭터 제외 설정이 올바르지 않아요.");
             }
             if (value.names !== undefined && (!Array.isArray(value.names) || value.names.some((v) => typeof v !== 'string'))) {
-                throw new Error('Invalid character filter names list.');
+                throw new Error("캐릭터 목록이 올바르지 않아요.");
             }
             if (value.tags !== undefined && (!Array.isArray(value.tags) || value.tags.some((v) => typeof v !== 'string'))) {
-                throw new Error('Invalid character filter tags list.');
+                throw new Error("태그 목록이 올바르지 않아요.");
             }
             const isExclude = !!value.isExclude;
             const names = [...new Set((value.names || []).map((v) => v.trim()).filter(Boolean))];
@@ -7643,15 +7749,15 @@ function patchLorebookSettings(entry, change) {
             continue;
         }
         if (key === 'outletName') {
-            if (typeof value !== 'string') throw new Error('Invalid outlet name.');
+            if (typeof value !== 'string') throw new Error("아웃렛 이름이 올바르지 않아요.");
             entry.outletName = value.trim();
             continue;
         }
         if (key === 'position' && (!Number.isInteger(value) || value < 0 || value > 7))
-            throw new Error('Position must be 0–7.');
-        if (key === 'role' && ![0, 1, 2].includes(value)) throw new Error('Role must be 0, 1 or 2.');
+            throw new Error("위치는 0~7이어야 해요.");
+        if (key === 'role' && ![0, 1, 2].includes(value)) throw new Error("역할은 0, 1, 2 중 하나여야 해요.");
         if (key === 'selectiveLogic' && ![0, 1, 2, 3].includes(value))
-            throw new Error('Invalid secondary keyword logic.');
+            throw new Error("보조 키워드 조건이 올바르지 않아요.");
         if (
             [
                 'order',
@@ -7668,20 +7774,20 @@ function patchLorebookSettings(entry, change) {
             !(key === 'delayUntilRecursion' && typeof value === 'boolean') &&
             (!Number.isInteger(value) || value < 0 || value > 100000)
         )
-            throw new Error('Invalid numeric lorebook setting: ' + key);
-        if (key === 'probability' && value > 100) throw new Error('Probability must be 0–100.');
+            throw new Error("숫자가 올바르지 않아요: " + key);
+        if (key === 'probability' && value > 100) throw new Error("확률은 0~100이어야 해요.");
         if (
             ['excludeRecursion', 'preventRecursion', 'useProbability', 'ignoreBudget', 'groupOverride'].includes(key) &&
             typeof value !== 'boolean'
         )
-            throw new Error('Invalid boolean lorebook setting: ' + key);
+            throw new Error("켜기/끄기 값이 올바르지 않아요: " + key);
         if (['caseSensitive', 'matchWholeWords'].includes(key) && value !== null && typeof value !== 'boolean')
-            throw new Error('Invalid matching option: ' + key);
+            throw new Error("일치 조건이 올바르지 않아요: " + key);
         if (
             ['keysecondary', 'generationTriggers'].includes(key) &&
             (!Array.isArray(value) || value.some((v) => typeof v !== 'string'))
         )
-            throw new Error('Invalid keyword/trigger array.');
+            throw new Error("키워드 목록이 올바르지 않아요.");
         entry[key === 'generationTriggers' ? 'triggers' : key] = structuredClone(value);
         if (key === 'probability' && !Object.hasOwn(change, 'useProbability')) {
             entry.useProbability = true;
@@ -7694,87 +7800,87 @@ function lorebookSettingsControls(base, change, { proposal = false } = {}) {
     const specs = [
         [
             'position',
-            'Position',
+            "위치",
             [
-                [0, 'Before character'],
-                [1, 'After character'],
-                [2, 'Before Author’s Note'],
-                [3, 'After Author’s Note'],
-                [4, 'In-chat at depth'],
-                [5, 'Before examples'],
-                [6, 'After examples'],
-                [7, 'Outlet'],
+                [0, "캐릭터 앞"],
+                [1, "캐릭터 뒤"],
+                [2, "작가의 노트 앞"],
+                [3, "작가의 노트 뒤"],
+                [4, "채팅 중간 (깊이 지정)"],
+                [5, "대화 예시 앞"],
+                [6, "대화 예시 뒤"],
+                [7, "아웃렛 (매크로 위치)"],
             ],
         ],
-        ['outletName', 'Outlet name'],
-        ['order', 'Insertion order'],
+        ['outletName', "아웃렛 이름"],
+        ['order', "삽입 순서"],
         [
             'trigger',
-            'Strategy',
+            "작동 방식",
             [
-                ['selective', 'Normal (keywords)'],
-                ['constant', 'Constant'],
-                ['vectorized', 'Vectorized'],
+                ['selective', "키워드로 켜짐"],
+                ['constant', "항상 켜짐"],
+                ['vectorized', "의미로 찾기 (벡터)"],
             ],
         ],
-        ['depth', 'In-chat depth'],
+        ['depth', "채팅 깊이"],
         [
             'role',
-            'In-chat role',
+            "메시지 역할",
             [
-                [0, 'System'],
-                [1, 'User'],
-                [2, 'Assistant'],
+                [0, "시스템"],
+                [1, "사용자"],
+                [2, "AI"],
             ],
         ],
         [
             'excludeRecursion',
-            'Non-recursable',
+            "다른 항목 때문에 켜지지 않음",
             [
-                ['false', 'Disabled'],
-                ['true', 'Enabled'],
+                ['false', "끔"],
+                ['true', "켬"],
             ],
         ],
         [
             'preventRecursion',
-            'Prevent further recursion',
+            "다른 항목을 켜지 않음",
             [
-                ['false', 'Disabled'],
-                ['true', 'Enabled'],
+                ['false', "끔"],
+                ['true', "켬"],
             ],
         ],
-        ['delayUntilRecursion', 'Delay until recursion (0 = off)'],
+        ['delayUntilRecursion', "연쇄 작동에서만 켜기 (0 = 끔)"],
         [
             'selectiveLogic',
-            'Secondary key logic',
+            "보조 키워드 조건",
             [
-                [0, 'AND ANY'],
-                [1, 'NOT ALL'],
-                [2, 'NOT ANY'],
-                [3, 'AND ALL'],
+                [0, "하나라도 있으면"],
+                [1, "하나라도 없으면"],
+                [2, "모두 없으면"],
+                [3, "모두 있으면"],
             ],
         ],
-        ['keysecondary', 'Secondary keys (comma separated)'],
-        ['scanDepth', 'Scan depth (empty = global)'],
+        ['keysecondary', "보조 키워드 (쉼표로 구분)"],
+        ['scanDepth', "확인할 메시지 수 (비우면 전체 설정)"],
         [
             'caseSensitive',
-            'Case sensitive',
+            "대소문자 구분",
             [
-                ['', 'Use global'],
-                ['false', 'No'],
-                ['true', 'Yes'],
+                ['', "전체 설정 따르기"],
+                ['false', "아니요"],
+                ['true', "예"],
             ],
         ],
         [
             'matchWholeWords',
-            'Whole words',
+            "낱말 전체 일치",
             [
-                ['', 'Use global'],
-                ['false', 'No'],
-                ['true', 'Yes'],
+                ['', "전체 설정 따르기"],
+                ['false', "아니요"],
+                ['true', "예"],
             ],
         ],
-        ['probability', 'Trigger % (0–100)'],
+        ['probability', "작동 확률 % (0~100)"],
     ];
 
     const fieldWraps = new Map();
@@ -7838,13 +7944,13 @@ function lorebookSettingsControls(base, change, { proposal = false } = {}) {
         const isText = key === 'keysecondary' || key === 'outletName';
         const node = options
             ? select(
-                  proposal ? [['__keep', 'Keep original'], ...options] : options,
+                  proposal ? [['__keep', "그대로"], ...options] : options,
                   proposal && !hasChangeKey ? '__keep' : String(value),
               )
             : input(Array.isArray(value) ? value.join(', ') : value, isText ? 'text' : 'number');
         if (!options && proposal && !hasChangeKey) {
             node.value = '';
-            node.placeholder = key === 'outletName' ? 'Outlet macro name…' : 'Keep original';
+            node.placeholder = key === 'outletName' ? "아웃렛 이름…" : "그대로";
         }
         if (key === 'probability') {
             node.min = '0';
@@ -7852,7 +7958,7 @@ function lorebookSettingsControls(base, change, { proposal = false } = {}) {
         }
         node.dataset.setting = key;
         if (['excludeRecursion', 'preventRecursion', 'delayUntilRecursion'].includes(key)) {
-            node.title = 'Recursion: excludeRecursion (non-recursable), preventRecursion (content won’t trigger other entries), delayUntilRecursion (0 = off, >0 = recursion level).';
+            node.title = "연쇄 작동 설정이에요. 다른 항목 때문에 켜질지, 이 항목이 다른 항목을 켤지, 몇 단계부터 켜질지 정해요.";
         }
         node.addEventListener('change', () => {
             if (node.value === '__keep') {
@@ -7945,23 +8051,23 @@ function lorebookSettingsControls(base, change, { proposal = false } = {}) {
             charMap.set(key, display);
         }
         for (const savedName of cfState.names) {
-            if (!charMap.has(savedName)) charMap.set(savedName, `${savedName} (missing)`);
+            if (!charMap.has(savedName)) charMap.set(savedName, `${savedName} (없음)`);
         }
 
         const tagMap = new Map();
         for (const t of tagsList) {
             if (!t || t.id === undefined || t.id === null) continue;
-            tagMap.set(String(t.id), `[Tag] ${t.name || t.id}`);
+            tagMap.set(String(t.id), `[태그] ${t.name || t.id}`);
         }
         for (const savedTag of cfState.tags) {
-            if (!tagMap.has(savedTag)) tagMap.set(savedTag, `[Tag] ${savedTag} (missing)`);
+            if (!tagMap.has(savedTag)) tagMap.set(savedTag, `[태그] ${savedTag} (없음)`);
         }
 
         const details = el('details', null, 'scp-lb-charfilter-section');
         if (cfState.isExclude || cfState.names.size || cfState.tags.size) details.open = true;
 
         const summary = el('summary', null, 'scp-lb-cf-summary');
-        const summaryTitle = el('span', 'Filter to Characters / Tags', 'scp-lb-cf-title');
+        const summaryTitle = el('span', "특정 캐릭터·태그에만 적용", 'scp-lb-cf-title');
         const badge = el('span', '', 'scp-lb-cf-badge');
         summary.append(summaryTitle, badge);
         details.append(summary);
@@ -7970,20 +8076,20 @@ function lorebookSettingsControls(base, change, { proposal = false } = {}) {
         const controls = el('div', null, 'scp-lb-cf-controls');
         const modeSelect = select(
             [
-                ['false', 'Include only selected (Filter to)'],
-                ['true', 'Exclude selected'],
+                ['false', "고른 대상에만 적용"],
+                ['true', "고른 대상은 제외"],
             ],
             String(cfState.isExclude),
         );
         modeSelect.dataset.setting = 'characterFilterMode';
-        const clearBtn = el('button', 'Clear', 'scp-action-btn scp-lb-cf-clear');
+        const clearBtn = el('button', "비우기", 'scp-action-btn scp-lb-cf-clear');
         clearBtn.type = 'button';
         controls.append(modeSelect, clearBtn);
 
         const chips = el('div', null, 'scp-lb-cf-chips');
         const searchInp = input('', 'search');
-        searchInp.placeholder = 'Search characters or tags…';
-        searchInp.setAttribute('aria-label', 'Search characters or tags');
+        searchInp.placeholder = "캐릭터나 태그 검색…";
+        searchInp.setAttribute('aria-label', "캐릭터나 태그 검색");
         const list = el('div', null, 'scp-lb-cf-list');
 
         const commitCF = () => {
@@ -8002,13 +8108,13 @@ function lorebookSettingsControls(base, change, { proposal = false } = {}) {
             const nTags = cfState.tags.size;
             const total = nChars + nTags;
             const parts = [];
-            if (nChars) parts.push(`${nChars} char${nChars === 1 ? '' : 's'}`);
-            if (nTags) parts.push(`${nTags} tag${nTags === 1 ? '' : 's'}`);
+            if (nChars) parts.push(`캐릭터 ${nChars}개`);
+            if (nTags) parts.push(`태그 ${nTags}개`);
             if (!total && !cfState.isExclude) {
                 badge.textContent = '없음';
                 badge.classList.remove('is-active', 'is-exclude');
             } else {
-                badge.textContent = `${cfState.isExclude ? 'Exclude' : 'Include'}: ${parts.join(', ') || 'none selected'}`;
+                badge.textContent = `${cfState.isExclude ? "제외" : "포함"}: ${parts.join(', ') || "선택 없음"}`;
                 badge.classList.add('is-active');
                 badge.classList.toggle('is-exclude', cfState.isExclude);
             }
@@ -8020,7 +8126,7 @@ function lorebookSettingsControls(base, change, { proposal = false } = {}) {
                 const lbl = el('span', charMap.get(key) || key);
                 const rm = el('button', '×', 'scp-lb-cf-chip-rm');
                 rm.type = 'button';
-                rm.setAttribute('aria-label', `Remove ${key}`);
+                rm.setAttribute('aria-label', `${key} 빼기`);
                 rm.addEventListener('click', () => {
                     cfState.names.delete(key);
                     const box = list.querySelector(`input[data-cf-type="character"][data-cf-key="${CSS?.escape ? CSS.escape(key) : key}"]`);
@@ -8032,10 +8138,10 @@ function lorebookSettingsControls(base, change, { proposal = false } = {}) {
             }
             for (const id of cfState.tags) {
                 const chip = el('span', null, 'scp-lb-cf-chip scp-lb-cf-chip-tag');
-                const lbl = el('span', tagMap.get(id) || `[Tag] ${id}`);
+                const lbl = el('span', tagMap.get(id) || `[태그] ${id}`);
                 const rm = el('button', '×', 'scp-lb-cf-chip-rm');
                 rm.type = 'button';
-                rm.setAttribute('aria-label', `Remove tag ${id}`);
+                rm.setAttribute('aria-label', `${id} 태그 빼기`);
                 rm.addEventListener('click', () => {
                     cfState.tags.delete(id);
                     const box = list.querySelector(`input[data-cf-type="tag"][data-cf-key="${CSS?.escape ? CSS.escape(id) : id}"]`);
@@ -8073,7 +8179,7 @@ function lorebookSettingsControls(base, change, { proposal = false } = {}) {
             addGroup(charMap, 'character', cfState.names);
             addGroup(tagMap, 'tag', cfState.tags);
             if (!shown) {
-                list.append(el('div', q ? 'No matching characters or tags.' : 'No characters or tags available.', 'scp-lb-cf-empty'));
+                list.append(el('div', q ? "맞는 캐릭터나 태그가 없어요." : "캐릭터나 태그가 없어요.", 'scp-lb-cf-empty'));
             }
         };
 
@@ -9147,7 +9253,7 @@ function syncPinButton(button, pinned) {
     }
     button.classList.toggle('scp-pinned', !!pinned);
     button.setAttribute('aria-pressed', value);
-    button.title = pinned ? 'Unpin from Copilot context' : 'Pin to Copilot context';
+    button.title = pinned ? "Copilot 고정 풀기" : "Copilot에 고정";
     button.setAttribute('aria-label', button.title);
 }
 function syncRoleplayPinButtonVisibility(button, hide) {
@@ -9192,7 +9298,7 @@ function syncMessageContextPins({ roleplaySwipedIndex } = {}) {
     return changed;
 }
 function addContextPin(type, source, text, label) {
-    if (!String(text || '').trim()) throw new Error('There is no text to pin.');
+    if (!String(text || '').trim()) throw new Error("고정할 글이 없어요.");
     const scope = pinScope();
     const pins = (getSettings().contextPins ||= []);
     const existing = pins.find(
@@ -9220,7 +9326,7 @@ function copilotContextPin(message, session = getCurrentSession()) {
 }
 function pinCopilotMessage(message) {
     const session = getCurrentSession();
-    if (!session) throw new Error('Open an active Copilot session before pinning this message.');
+    if (!session) throw new Error("메시지를 고정하려면 Copilot 대화를 먼저 열어 주세요.");
     const existing = copilotContextPin(message, session);
     if (existing) {
         getSettings().contextPins = getSettings().contextPins.filter(pin => pin !== existing);
@@ -9232,7 +9338,7 @@ function pinCopilotMessage(message) {
 }
 function pinRoleplayMessage(index) {
     const message = SillyTavern.getContext().chat?.[index];
-    if (!message) throw new Error('The roleplay message is unavailable.');
+    if (!message) throw new Error("롤플레이 메시지를 찾을 수 없어요.");
     return addContextPin(
         'roleplay',
         { index, stamp: String(message.send_date ?? ''), name: message.name || '', original: message.mes, swipeIndex: message.swipe_id || 0 },
@@ -9265,7 +9371,7 @@ function toggleLorebookPin(bookName, entry) {
         'lorebook',
         { book: bookName, uid: entry.uid },
         entry.content,
-        entry.comment || 'Lorebook entry',
+        entry.comment || "로어북 항목",
     );
 }
 function toggleRoleplayPin(index) {
@@ -9332,7 +9438,7 @@ async function buildContextPinsBlock(messages) {
     for (const pin of pins) {
         const resolved = await resolveContextPin(pin);
         if (scope !== pinScope())
-            throw Object.assign(new Error('The active chat changed.'), { name: 'AbortError' });
+            throw Object.assign(new Error("채팅이 바뀌었어요."), { name: 'AbortError' });
         if (existing.includes(pin.text) || emitted.has(pin.text)) continue;
         emitted.add(pin.text);
         const xml = value => String(value).replace(/[&<>"']/g, char => ({
@@ -9350,7 +9456,7 @@ async function buildContextPinsBlock(messages) {
 async function openContextPins() {
     syncMessageContextPins();
     const selectedText = globalThis.getSelection?.()?.toString() || '';
-    const view = modal('scp-pins-modal', 'Context Pins', {
+    const view = modal('scp-pins-modal', "고정한 내용", {
             onClose: () => document.removeEventListener('scp-context-pins-updated', onPinsUpdated),
         }),
         scope = pinScope();
@@ -9359,21 +9465,21 @@ async function openContextPins() {
     const list = el('div', null, 'scp-x-body');
     const text = el('textarea', null, 'scp-sp-textarea');
     text.rows = 4;
-    text.placeholder = 'Pin a text fragment…';
+    text.placeholder = "고정할 글을 적어 주세요…";
     text.value = selectedText;
     const title = input();
-    title.placeholder = 'Label (optional)';
+    title.placeholder = "이름 (선택)";
     const create = el('details', null, 'scp-pin-create'),
         summary = el('summary');
-    summary.append(icon('plus'), el('span', 'Pin a text fragment'));
+    summary.append(icon('plus'), el('span', "글 고정하기"));
     create.open = !!selectedText || !getContextPins().length;
     create.append(
         summary,
-        field('Label', title),
-        field('Text fragment', text),
-        action('Pin text', () => {
-            if (scope !== pinScope()) throw new Error('Chat changed.');
-            addContextPin('text', {}, text.value, title.value || 'Text fragment');
+        field("이름", title),
+        field("고정할 글", text),
+        action("고정", () => {
+            if (scope !== pinScope()) throw new Error("채팅이 바뀌었어요.");
+            addContextPin('text', {}, text.value, title.value || "고정할 글");
             text.value = '';
             title.value = '';
             create.open = false;
@@ -9383,7 +9489,7 @@ async function openContextPins() {
     view.body.append(
         el(
             'p',
-            'Message pins follow edits and are removed when their source is deleted or swiped. Other pins keep a saved snapshot of their source.',
+            "고정한 메시지는 원문을 고치면 같이 바뀌고, 원문이 삭제되거나 다른 답변으로 넘기면 사라져요. 나머지는 고정할 때의 내용을 유지해요.",
             'scp-x-intro',
         ),
         create,
@@ -9394,7 +9500,7 @@ async function openContextPins() {
         const version = ++renderVersion;
         list.replaceChildren();
         if (scope !== pinScope()) {
-            list.append(el('p', 'The chat changed. Reopen Context Pins.'));
+            list.append(el('p', "채팅이 바뀌었어요. 창을 다시 열어 주세요."));
             return;
         }
         for (const pin of getContextPins()) {
@@ -9403,12 +9509,12 @@ async function openContextPins() {
             const card = el('article', null, 'scp-x-card'),
                 controls = el('div', null, 'scp-x-toolbar');
             controls.append(
-                toggle('Include', pin.enabled, (checked) => {
+                toggle("AI에게 보내기", pin.enabled, (checked) => {
                     pin.enabled = checked;
                     pinsChanged();
                 }),
-                ...(pin.type === 'text' ? [] : [action('Source', () => openPinSource(pin))]),
-                action('Remove', () => {
+                ...(pin.type === 'text' ? [] : [action("원래 위치", () => openPinSource(pin))]),
+                action("고정 풀기", () => {
                     getSettings().contextPins = getSettings().contextPins.filter((p) => p.id !== pin.id);
                     saveSettings();
                     document.dispatchEvent?.(new Event('scp-context-pins-updated'));
@@ -9417,16 +9523,16 @@ async function openContextPins() {
             );
             if (info.currentText !== undefined && info.currentText !== pin.text)
                 controls.append(
-                    action('Update saved text', async () => {
+                    action("최신 내용으로 바꾸기", async () => {
                         if (
                             !(await showCustomDialog({
                                 type: 'confirm',
-                                title: 'Update pin?',
-                                message: 'Replace the saved pin with the current source text?',
+                                title: "고정한 내용을 바꿀까요?",
+                                message: "고정한 내용을 현재 원문으로 바꿔요.",
                             }))
                         )
                             return;
-                        if (scope !== pinScope()) throw new Error('Chat changed.');
+                        if (scope !== pinScope()) throw new Error("채팅이 바뀌었어요.");
                         pin.text = info.currentText;
                         saveSettings();
                         render();
@@ -9443,15 +9549,15 @@ async function openContextPins() {
                         character: 'user',
                     }[pin.type] || 'pin',
                 ),
-                el('strong', pin.label),
+                el('strong', koLabel(pin.label)),
             );
             card.dataset.pinType = pin.type;
             card.dataset.enabled = String(pin.enabled);
             card.dataset.sourceState = info.status === 'Current' ? 'current' : 'changed';
             card.append(
                 heading,
-                el('small', pin.type + ' · ' + new Date(pin.createdAt).toLocaleString()),
-                el('div', info.status, 'scp-pin-state'),
+                el('small', koKind(pin.type) + ' · ' + new Date(pin.createdAt).toLocaleString()),
+                el('div', koPinState(info.status), 'scp-pin-state'),
                 el('pre', pin.text),
                 controls,
             );
@@ -9461,7 +9567,7 @@ async function openContextPins() {
             list.append(
                 el(
                     'p',
-                    'No context pins in this chat. Pin a message, entry, character field or text fragment.',
+                    "고정한 내용이 없어요. 메시지, 로어북 항목, 캐릭터 항목, 직접 쓴 글을 고정해 보세요.",
                     'scp-x-empty',
                 ),
             );
@@ -9471,7 +9577,7 @@ async function openContextPins() {
     return view;
 }
 async function openPinSource(pin) {
-    if (pin.scope && pin.scope !== pinScope()) throw new Error('This source belongs to another roleplay. Reopen Context Pins in its original chat.');
+    if (pin.scope && pin.scope !== pinScope()) throw new Error("다른 채팅의 내용이에요. 원래 채팅에서 열어 주세요.");
     const dismissPins = () => document.getElementById('scp-pins-modal')?._scpClose?.();
     const highlight = node => {
         node?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -9480,8 +9586,8 @@ async function openPinSource(pin) {
     };
     if (pin.type === 'copilot') {
         const session = getChatBucket().sessions.find((s) => s.id === pin.source.sessionId);
-        if (!session) throw new Error('Source session unavailable.');
-        if (!session.messages.some(m => m.id === pin.source.messageId)) throw new Error('The source message was removed. The saved pin is still available.');
+        if (!session) throw new Error("원래 대화를 찾을 수 없어요.");
+        if (!session.messages.some(m => m.id === pin.source.messageId)) throw new Error("원래 메시지는 삭제됐지만 고정한 내용은 남아 있어요.");
         dismissPins();
         return (await Promise.resolve().then(function () { return featureSessionOrganizer; })).showSession(session, pin.source.messageId);
     }
@@ -9490,7 +9596,7 @@ async function openPinSource(pin) {
         const row = wiEntriesToArray(await fetchWorldInfoBook(pin.source.book)).find(
             (e) => String(e.uid) === String(pin.source.uid),
         );
-        if (!row) throw new Error('Entry unavailable. The saved pin is still available.');
+        if (!row) throw new Error("항목을 찾을 수 없지만 고정한 내용은 남아 있어요.");
         dismissPins();
         await ui.openLorebookManager();
         await ui.viewLorebookEntries(pin.source.book);
@@ -9498,7 +9604,7 @@ async function openPinSource(pin) {
         return;
     }
     if (pin.type === 'character') {
-        if (!(SillyTavern.getContext().characters || []).some(c => c.avatar === pin.source.avatar)) throw new Error('Source character unavailable.');
+        if (!(SillyTavern.getContext().characters || []).some(c => c.avatar === pin.source.avatar)) throw new Error("원래 캐릭터를 찾을 수 없어요.");
         dismissPins();
         return (await Promise.resolve().then(function () { return featureCharacterManagerUi; })).openCharacterManagerAt(
             pin.source.avatar,
@@ -9507,7 +9613,7 @@ async function openPinSource(pin) {
     }
     if (pin.type === 'roleplay') {
         const info = await resolveContextPin(pin);
-        if (info.currentText === undefined) throw new Error('Source message unavailable.');
+        if (info.currentText === undefined) throw new Error("원래 메시지를 찾을 수 없어요.");
         const ctx = SillyTavern.getContext();
         const index = ctx.chat.findIndex((m) =>
             pin.source.stamp
@@ -9523,11 +9629,11 @@ async function openPinSource(pin) {
             await host.showMoreMessages?.(Math.max(1, ctx.chat.length - index));
             node = document.querySelector(`#chat .mes[mesid="${index}"]`);
         }
-        if (!node) throw new Error('The source message could not be displayed. The saved pin is still available.');
+        if (!node) throw new Error("원래 메시지를 화면에 표시하지 못했어요. 고정한 내용은 남아 있어요.");
         highlight(node);
         return;
     }
-    globalThis.toastr?.info('This pin is a standalone text fragment.');
+    globalThis.toastr?.info("직접 적은 글이라 원래 위치가 없어요.");
 }
 
 var featureContextPins = /*#__PURE__*/Object.freeze({
@@ -9552,7 +9658,7 @@ var featureContextPins = /*#__PURE__*/Object.freeze({
     toggleRoleplayPin: toggleRoleplayPin
 });
 
-function multiSelectDropdown(label, options = [], { selected = 'all', allLabel = 'All' } = {}) {
+function multiSelectDropdown(label, options = [], { selected = 'all', allLabel = "전체" } = {}) {
     const root = el('details', null, 'scp-x-multi-select');
     root.setAttribute('aria-label', label);
     const summary = el('summary', null, 'scp-x-multi-select-summary'),
@@ -9564,8 +9670,8 @@ function multiSelectDropdown(label, options = [], { selected = 'all', allLabel =
     let rows = [], selectedIds = new Set(), allSelected = selected === 'all', selectAllFuture = selected === 'all', onChange = null;
     const values = () => [...selectedIds];
     const updateSummary = () => {
-        value.textContent = !rows.length ? 'No options' : allSelected ? allLabel : !selectedIds.size ? 'None' :
-            selectedIds.size <= 2 ? rows.filter(row => selectedIds.has(row.value)).map(row => row.label).join(' · ') : selectedIds.size + ' selected';
+        value.textContent = !rows.length ? "항목 없음" : allSelected ? allLabel : !selectedIds.size ? "없음" :
+            selectedIds.size <= 2 ? rows.filter(row => selectedIds.has(row.value)).map(row => row.label).join(' · ') : selectedIds.size + "개 선택";
         summary.setAttribute('aria-label', label + ': ' + value.textContent);
     };
     const renderOptions = () => {
@@ -9778,7 +9884,7 @@ function processDiffLinesForInline(diffLines) {
 }
 
 function renderDiffUnified(diffLines) {
-    if (!diffLines.length) return '<div style="padding:20px;color:var(--scp-text-muted);text-align:center">No changes to display</div>';
+    if (!diffLines.length) return "<div style=\"padding:20px;color:var(--scp-text-muted);text-align:center\">바뀐 내용이 없어요</div>";
     const processed = processDiffLinesForInline(diffLines);
     return `<div class="scp-diff-unified">${processed.map(l => {
         const cls = l.type === 'added' ? 'scp-diff-add' : l.type === 'removed' ? 'scp-diff-rem' : 'scp-diff-ctx';
@@ -9827,7 +9933,7 @@ function renderDiffSplit(original, modified) {
             ai = a.length; bi = b.length;
         }
     }
-    return `<table class="scp-diff-split-table"><thead><tr><th>Original</th><th>Modified</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    return `<table class="scp-diff-split-table"><thead><tr><th>수정 전</th><th>수정 후</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
 function stableJson(value) {
@@ -9838,32 +9944,32 @@ function stableJson(value) {
 }
 
 const propertyLabels = {
-    content: 'Content', enabled: 'Enabled', order: 'Order', position: 'Position',
-    name: 'Name', comment: 'Name / Comment', role: 'Role', depth: 'Depth',
-    injection_depth: 'Depth', injection_order: 'Injection order', injection_position: 'Injection position',
-    injection_trigger: 'Generation triggers', generationTriggers: 'Generation triggers',
-    excludeRecursion: 'Non-recursable', preventRecursion: 'Prevent further recursion',
-    delayUntilRecursion: 'Delay until recursion', constant: 'Constant activation',
-    trigger: 'Activation trigger', vectorized: 'Vectorized activation',
-    key: 'Primary keywords', keysecondary: 'Secondary keywords', triggers: 'Triggers',
-    forbid_overrides: 'Prevent overrides', scanDepth: 'Scan depth',
-    caseSensitive: 'Case sensitive', matchWholeWords: 'Whole words',
-    useProbability: 'Use probability', probability: 'Probability',
-    ignoreBudget: 'Ignore budget', groupOverride: 'Prioritize in group', groupWeight: 'Group weight',
-    sticky: 'Sticky', cooldown: 'Cooldown', delay: 'Delay',
+    content: "내용", enabled: "사용", order: "순서", position: "위치",
+    name: "이름", comment: "이름", role: "역할", depth: "깊이",
+    injection_depth: "깊이", injection_order: "삽입 순서", injection_position: "삽입 위치",
+    injection_trigger: "생성 방식", generationTriggers: "생성 방식",
+    excludeRecursion: "다른 항목 때문에 켜지지 않음", preventRecursion: "다른 항목을 켜지 않음",
+    delayUntilRecursion: "연쇄 작동에서만 켜기", constant: "항상 켜짐",
+    trigger: "작동 방식", vectorized: "의미로 찾기 (벡터)",
+    key: "키워드", keysecondary: "보조 키워드", triggers: "키워드",
+    forbid_overrides: "재정의 막기", scanDepth: "확인할 메시지 수",
+    caseSensitive: "대소문자 구분", matchWholeWords: "낱말 전체 일치",
+    useProbability: "확률 사용", probability: "확률",
+    ignoreBudget: "토큰 한도 무시", groupOverride: "그룹에서 우선", groupWeight: "그룹 가중치",
+    sticky: "유지 횟수", cooldown: "다시 켜지기까지 쉬는 횟수", delay: "시작 전 대기 횟수",
 };
 const propertyKey = path => String(path || '').split('.').at(-1);
-const propertyStatus = change => change.before === undefined ? 'Added' : change.after === undefined ? 'Removed' : '';
+const propertyStatus = change => change.before === undefined ? "추가됨" : change.after === undefined ? "삭제됨" : '';
 const emptyPropertyChange = change => (change.before === undefined && change.after === '') || (change.after === undefined && change.before === '');
 const propertyHeading = change => `<div class="scp-diff-property-name" data-property="${escHtml(change.path)}" title="${escHtml(change.path)}">${escHtml(Object.hasOwn(propertyLabels, propertyKey(change.path)) ? propertyLabels[propertyKey(change.path)] : change.path)}${propertyStatus(change) ? `<small class="scp-diff-status">${propertyStatus(change)}</small>` : ''}</div>`;
-const emptyPropertyValues = change => `<div class="scp-diff-property-values"><pre class="scp-diff-rem scp-diff-text-content">${change.before === undefined ? '(missing)' : '(empty text)'}</pre><pre class="scp-diff-add scp-diff-text-content">${change.after === undefined ? '(missing)' : '(empty text)'}</pre></div>`;
+const emptyPropertyValues = change => `<div class="scp-diff-property-values"><pre class="scp-diff-rem scp-diff-text-content">${change.before === undefined ? "(없음)" : "(빈 글)"}</pre><pre class="scp-diff-add scp-diff-text-content">${change.after === undefined ? "(없음)" : "(빈 글)"}</pre></div>`;
 function displayJsonValue(value, path = '') {
-    if (value === undefined) return '(missing)';
-    if (typeof value === 'boolean') return value ? 'On' : 'Off';
+    if (value === undefined) return "(없음)";
+    if (typeof value === 'boolean') return value ? "켬" : "끔";
     const key = propertyKey(path);
-    if (key === 'position' && Number.isInteger(value)) return ['Before character','After character','Before Author’s Note','After Author’s Note','In-chat','Before examples','After examples','Outlet'][value] ?? String(value);
-    if (key === 'injection_position' && Number.isInteger(value)) return ['Relative','In-chat'][value] ?? String(value);
-    if (key === 'role' && Number.isInteger(value)) return ['System','User','Assistant'][value] ?? String(value);
+    if (key === 'position' && Number.isInteger(value)) return ["캐릭터 앞","캐릭터 뒤","작가의 노트 앞","작가의 노트 뒤","채팅 중간","대화 예시 앞","대화 예시 뒤","아웃렛 (매크로 위치)"][value] ?? String(value);
+    if (key === 'injection_position' && Number.isInteger(value)) return ["순서대로","채팅 중간"][value] ?? String(value);
+    if (key === 'role' && Number.isInteger(value)) return ["시스템","사용자","AI"][value] ?? String(value);
     if (typeof value === 'string') return value;
     if (value && typeof value === 'object') return JSON.stringify(value, null, 2);
     return String(value);
@@ -9911,7 +10017,7 @@ function computeStructuredDiff(originalText, modifiedText) {
 }
 
 function renderStructuredDiffSplit(changes) {
-    if (!changes.length) return '<div style="padding:20px;color:var(--scp-text-muted);text-align:center">No changes to display</div>';
+    if (!changes.length) return "<div style=\"padding:20px;color:var(--scp-text-muted);text-align:center\">바뀐 내용이 없어요</div>";
     return `<div class="scp-diff-semantic">${changes.map(change => {
         const before = change.before === undefined ? '' : displayJsonValue(change.before, change.path);
         const after = change.after === undefined ? '' : displayJsonValue(change.after, change.path);
@@ -9923,7 +10029,7 @@ function renderStructuredDiffSplit(changes) {
 }
 
 function renderStructuredDiffUnified(changes) {
-    if (!changes.length) return '<div style="padding:20px;color:var(--scp-text-muted);text-align:center">No changes to display</div>';
+    if (!changes.length) return "<div style=\"padding:20px;color:var(--scp-text-muted);text-align:center\">바뀐 내용이 없어요</div>";
     return `<div class="scp-diff-unified scp-diff-semantic">${changes.map(change => {
         if (emptyPropertyChange(change)) return `<section class="scp-diff-property">${propertyHeading(change)}${emptyPropertyValues(change)}</section>`;
         if (typeof change.before === 'string' || typeof change.after === 'string')
@@ -9999,8 +10105,8 @@ function createProposalTemplate({ title, count = '', iconHtml = I.book }) {
     const countBadge = node('span', 'scp-lb-proposal-count', count);
     heading.append(symbol, node('span', 'scp-lb-proposal-title', title), countBadge);
     const dismissButton = node('button', 'scp-lb-proposal-dismiss');
-    dismissButton.type = 'button'; dismissButton.innerHTML = I.x; dismissButton.title = 'Dismiss';
-    dismissButton.setAttribute('aria-label', 'Dismiss proposed changes');
+    dismissButton.type = 'button'; dismissButton.innerHTML = I.x; dismissButton.title = "닫기";
+    dismissButton.setAttribute('aria-label', "수정안 닫기");
     header.append(heading, dismissButton);
     return { card, header, countBadge, dismissButton, list: node('div', 'scp-lb-proposal-list'), footer: node('div', 'scp-lb-proposal-footer') };
 }
@@ -10059,7 +10165,7 @@ function selectionFor(items, pending, button, refresh) {
         const box = element$1('input', 'scp-pick');
         box.type = 'checkbox';
         box.title = '선택한 항목만 적용';
-        box.setAttribute('aria-label', 'Select change ' + (i + 1));
+        box.setAttribute('aria-label', "수정 선택 " + (i + 1));
         box.addEventListener('click', event => event.stopPropagation());
         box.addEventListener('change', () => { sync(); refresh?.(); });
         header.insertBefore(box, header.firstChild || null);
@@ -10185,7 +10291,7 @@ function updateMemory(id, key, value, options = {}) {
     if(options.actor==='ai'&&getSettings().requireMemoryApproval)throw new Error('Memory approval is required. Submit a memory proposal.');
     const mem = getMemories()[id];
     if (!mem) return;
-    if(options.actor==='ai'&&mem.locked)throw new Error('This memory is locked by the user.');
+    if(options.actor==='ai'&&mem.locked)throw new Error("사용자가 잠근 기억이에요.");
     const next={...structuredClone(mem),...options.patch,key:key.trim(),value:value.trim(),updatedAt:Date.now()};
     auditMemoryChange(mem,next,options);
     Object.assign(mem,next);
@@ -10196,7 +10302,7 @@ function deleteMemory(id, options = {}) {
     if(options.actor==='ai'&&getSettings().requireMemoryApproval)throw new Error('Memory approval is required. Submit a memory proposal.');
     _dbgAdd('MEM_DELETE', { id });
     const memory=getMemories()[id];if(!memory)return;
-    if(options.actor==='ai'&&memory.locked)throw new Error('This memory is locked by the user.');
+    if(options.actor==='ai'&&memory.locked)throw new Error("사용자가 잠근 기억이에요.");
     auditMemoryChange(memory,null,options);
     delete getMemories()[id];
     saveSettings();
@@ -10285,7 +10391,7 @@ function processMemoryChangeList(changes,msgId) {
     const applied = [];
     for (const ch of changes) {
         if(ch.action==='consolidate'){
-            const entry=stageMemoryConsolidation(ch,msgId);if(entry){applyMemoryProposal(entry);applied.push({action:'update',key:entry.target,value:'Consolidated duplicate memories'});}continue;
+            const entry=stageMemoryConsolidation(ch,msgId);if(entry){applyMemoryProposal(entry);applied.push({action:'update',key:entry.target,value:"중복 기억 합치기"});}continue;
         }
         if (ch.action === 'add' && ch.key && ch.value) {
             const targetScope = ['global', 'character', 'chat', 'session'].includes(ch.scope) ? ch.scope : 'character';
@@ -10332,7 +10438,7 @@ function showMemoryToast(applied) {
     const icons = { add: '✦', update: '✎', delete: '✕' };
     const lines = applied.slice(0, 3).map(a => `${icons[a.action] || '·'} ${escHtml(a.key)}: ${escHtml((a.value || '(deleted)').slice(0, 60))}`).join("\n");
     const linesHtml = lines.split("\n").join("<br>");
-    toast.innerHTML = `<span class="scp-memory-toast-icon"><i class="fa-solid fa-brain"></i></span><div class="scp-memory-toast-body"><div class="scp-memory-toast-title">Memory Updated (${applied.length})</div><div class="scp-memory-toast-text">${linesHtml}</div></div>`;
+    toast.innerHTML = `<span class="scp-memory-toast-icon"><i class="fa-solid fa-brain"></i></span><div class="scp-memory-toast-body"><div class="scp-memory-toast-title">기억을 바꿨어요 (${applied.length})</div><div class="scp-memory-toast-text">${linesHtml}</div></div>`;
     document.body.appendChild(toast);
     toast.style.cursor = 'pointer';
     toast.addEventListener('click', () => {
@@ -10410,8 +10516,8 @@ function renderMemoryList() {
         }
 
         const timeStr = mem.updatedAt
-            ? `Updated ${new Date(mem.updatedAt).toLocaleString()}`
-            : `Added ${new Date(mem.createdAt || 0).toLocaleString()}`;
+            ? `수정 ${new Date(mem.updatedAt).toLocaleString()}`
+            : `추가 ${new Date(mem.createdAt || 0).toLocaleString()}`;
 
         item.innerHTML += `
             <div class="scp-memory-item-body">
@@ -10420,7 +10526,7 @@ function renderMemoryList() {
                 <div class="scp-memory-item-meta">${escHtml(timeStr)}</div>
             </div>
             <div class="scp-memory-item-actions">
-                <button class="scp-memory-item-toggle" title="${mem.disabled ? 'Enable Memory' : 'Disable Memory'}">
+                <button class="scp-memory-item-toggle" title="${mem.disabled ? "기억 켜기" : "기억 끄기"}">
                     <i class="fa-solid ${mem.disabled ? 'fa-toggle-off' : 'fa-toggle-on'}"></i>
                 </button>
                 <button class="scp-memory-item-edit" title="편집"><i class="fa-solid fa-pen"></i></button>
@@ -10433,13 +10539,13 @@ function renderMemoryList() {
         valEl.textContent = isLong ? mem.value.slice(0, 120) + '…' : mem.value;
         if (isLong) {
             valEl.style.cursor = 'pointer';
-            valEl.title = 'Click to expand';
+            valEl.title = "눌러서 펼치기";
             let expanded = false;
             valEl.addEventListener('click', e => {
                 e.stopPropagation();
                 expanded = !expanded;
                 valEl.textContent = expanded ? mem.value : mem.value.slice(0, 120) + '…';
-                valEl.title = expanded ? 'Click to collapse' : 'Click to expand';
+                valEl.title = expanded ? "눌러서 접기" : "눌러서 펼치기";
             });
         }
         item.querySelector('.scp-memory-item-val-ph').replaceWith(valEl);
@@ -10459,7 +10565,7 @@ function renderMemoryList() {
 
         item.querySelector('.scp-memory-item-del').addEventListener('click', async e => {
             e.stopPropagation();
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Memory', message: `Delete memory "${mem.key}"?` });
+            const ok = await showCustomDialog({ type: 'confirm', title: "기억 삭제", message: `‘${mem.key}’ 기억을 삭제할까요?` });
             if (!ok) return;
             deleteMemory(mem.id);
             renderMemoryList();
@@ -10484,7 +10590,7 @@ function renderMemoryList() {
     };
 
     if (tree.global.length > 0) {
-        const globDet = buildDetails('Global', 'globe', tree.global.map(createMemEl), true);
+        const globDet = buildDetails("전체", 'globe', tree.global.map(createMemEl), true);
         if (globDet) listEl.appendChild(globDet);
     }
 
@@ -10516,7 +10622,7 @@ function renderMemoryList() {
                             if (sDet) sessWrapper.push(sDet);
                         });
                         if (sessWrapper.length > 0) {
-                            const sMainDet = buildDetails('Sessions', 'layer-group', sessWrapper);
+                            const sMainDet = buildDetails("Copilot 대화", 'layer-group', sessWrapper);
                             if (sMainDet) chatContent.push(sMainDet);
                         }
                     }
@@ -10526,7 +10632,7 @@ function renderMemoryList() {
                 });
 
                 if (chatsWrapper.length > 0) {
-                    const cMainDet = buildDetails('Chats', 'folder', chatsWrapper);
+                    const cMainDet = buildDetails("채팅", 'folder', chatsWrapper);
                     if (cMainDet) nodeContent.push(cMainDet);
                 }
             }
@@ -10535,7 +10641,7 @@ function renderMemoryList() {
             if (charDet) charContent.push(charDet);
         });
 
-        const charsMainDet = buildDetails('Characters', 'users', charContent, true);
+        const charsMainDet = buildDetails("캐릭터", 'users', charContent, true);
         if (charsMainDet) listEl.appendChild(charsMainDet);
     }
 }
@@ -10549,23 +10655,23 @@ async function editMemoryDialog(id) {
         overlay.className = 'scp-dialog-overlay scp-memory-editor-overlay';
 
         const scopeOptions = [
-            {val: 'global', text: 'Global (All chats)'},
-            {val: 'character', text: 'Character (All chats with this character)'},
-            {val: 'chat', text: 'Chat (Only this specific chat)'},
-            {val: 'session', text: 'Session (Only this Copilot session)'}
+            {val: 'global', text: "전체 (모든 채팅)"},
+            {val: 'character', text: "캐릭터 (이 캐릭터의 모든 채팅)"},
+            {val: 'chat', text: "채팅 (지금 이 채팅만)"},
+            {val: 'session', text: "대화 (지금 이 Copilot 대화만)"}
         ];
         const currentScope = mem?.scope || 'character';
 
         const scopeHtml = scopeOptions.map(o => `<option value="${o.val}" ${currentScope === o.val ? 'selected' : ''}>${o.text}</option>`).join('');
 
         overlay.innerHTML = `<div class="scp-dialog-box">
-<div class="scp-dialog-title">${isNew ? 'Add Memory' : 'Edit Memory'}</div>
-<div class="scp-dialog-msg">Give this memory a short, recognizable title.</div>
-<label for="scp-mem-key-inp" class="scp-dialog-msg">Title</label>
-<input type="text" class="scp-dialog-input" id="scp-mem-key-inp" placeholder="e.g. Preferences, About Me, Profession..." value="${escHtml(mem?.key || '')}">
-<label for="scp-mem-val-inp" class="scp-dialog-msg">What should Copilot remember?</label>
-<textarea class="scp-dialog-input" id="scp-mem-val-inp" rows="10" placeholder="Write a fact, preference, or useful detail…">${escHtml(mem?.value || '')}</textarea>
-<label for="scp-mem-scope-inp" class="scp-dialog-msg">Attached to</label>
+<div class="scp-dialog-title">${isNew ? "기억 추가" : "기억 수정"}</div>
+<div class="scp-dialog-msg">알아보기 쉬운 짧은 제목을 붙여 주세요.</div>
+<label for="scp-mem-key-inp" class="scp-dialog-msg">제목</label>
+<input type="text" class="scp-dialog-input" id="scp-mem-key-inp" placeholder="예: 취향, 내 소개, 직업…" value="${escHtml(mem?.key || '')}">
+<label for="scp-mem-val-inp" class="scp-dialog-msg">Copilot이 무엇을 기억할까요?</label>
+<textarea class="scp-dialog-input" id="scp-mem-val-inp" rows="10" placeholder="사실이나 취향, 도움이 될 내용을 적어 주세요…">${escHtml(mem?.value || '')}</textarea>
+<label for="scp-mem-scope-inp" class="scp-dialog-msg">적용할 범위</label>
 <select class="scp-dialog-input" id="scp-mem-scope-inp" style="margin-bottom:20px;">
 ${scopeHtml}
 </select>
@@ -10573,7 +10679,7 @@ ${scopeHtml}
 <div class="scp-memory-editor-error" role="alert"></div>
 <div class="scp-dialog-btns">
 <button class="scp-dialog-btn scp-dialog-cancel">취소</button>
-<button class="scp-dialog-btn scp-dialog-ok">${isNew ? 'Add' : 'Save'}</button>
+<button class="scp-dialog-btn scp-dialog-ok">${isNew ? "추가" : "저장"}</button>
 </div></div>`;
         document.body.appendChild(overlay);
         const keyInp = overlay.querySelector('#scp-mem-key-inp');
@@ -10583,7 +10689,7 @@ ${scopeHtml}
         const cancelBtn = overlay.querySelector('.scp-dialog-cancel');
         overlay.querySelector('.scp-dialog-box').setAttribute('role','dialog');
         overlay.querySelector('.scp-dialog-box').setAttribute('aria-modal','true');
-        overlay.querySelector('.scp-dialog-box').setAttribute('aria-label',isNew?'Add memory':'Edit memory');
+        overlay.querySelector('.scp-dialog-box').setAttribute('aria-label',isNew?"기억 추가":"기억 수정");
         const previous = document.activeElement;
         let closed = false;
         const close = val => { if(closed)return;closed=true;overlay.classList.remove('visible'); setTimeout(() => overlay.remove(), 150); previous?.focus?.();resolve(val); };
@@ -10592,18 +10698,18 @@ ${scopeHtml}
             const { charId, chatId } = getBindingKey();
             const character = sameBinding ? mem.charName || mem.charId : SillyTavern.getContext().characters?.[charId]?.name || charId;
             overlay.querySelector('.scp-memory-binding-hint').textContent = scopeInp.value === 'global'
-                ? 'Available in every character and chat.'
-                : `${sameBinding ? 'Keeps its attachment' : 'Attach to current context'}: ${[character, ['chat','session'].includes(scopeInp.value) ? sameBinding ? mem.chatName || mem.chatId : chatId : '', scopeInp.value === 'session' ? sameBinding ? mem.sessionName || mem.sessionId : getCurrentSession()?.name : ''].filter(Boolean).join(' / ') || 'No active context'}`;
+                ? "모든 캐릭터와 채팅에서 사용해요."
+                : `${sameBinding ? "원래 범위를 유지해요" : "지금 열린 대화에 연결해요"}: ${[character, ['chat','session'].includes(scopeInp.value) ? sameBinding ? mem.chatName || mem.chatId : chatId : '', scopeInp.value === 'session' ? sameBinding ? mem.sessionName || mem.sessionId : getCurrentSession()?.name : ''].filter(Boolean).join(' / ') || "열린 대화가 없어요"}`;
         };
         scopeInp.addEventListener('change',bindingHint);bindingHint();
         keyInp.focus();
         const submit = () => {
             if(!keyInp.value.trim() || !valInp.value.trim()) {
-                overlay.querySelector('.scp-memory-editor-error').textContent='Add a title and memory text before saving.';
+                overlay.querySelector('.scp-memory-editor-error').textContent="제목과 내용을 모두 적어 주세요.";
                 (!keyInp.value.trim()?keyInp:valInp).focus();return;
             }
             if((isNew || scopeInp.value!==mem.scope) && scopeInp.value!=='global' && (getBindingKey().charId==='global' || scopeInp.value==='session'&&!getCurrentSession())) {
-                overlay.querySelector('.scp-memory-editor-error').textContent='Open a character and Copilot session for this attachment.';return;
+                overlay.querySelector('.scp-memory-editor-error').textContent="이 범위에 저장하려면 캐릭터와 Copilot 대화를 먼저 열어 주세요.";return;
             }
             close({ key: keyInp.value, value: valInp.value, scope: scopeInp.value });
         };
@@ -10622,7 +10728,7 @@ ${scopeHtml}
     });
 
     if (!result?.key?.trim() || !result?.value?.trim()) return;
-    if(activation!==getSessionActivationToken()||identity!==getChatStorageIdentity()||id&&canonical(getMemories()[id])!==canonical(before))throw new Error('The active context or memory changed. Reopen the memory editor.');
+    if(activation!==getSessionActivationToken()||identity!==getChatStorageIdentity()||id&&canonical(getMemories()[id])!==canonical(before))throw new Error("대화나 기억이 바뀌었어요. 편집 창을 다시 열어 주세요.");
 
     _dbgAdd(isNew ? 'MEM_CREATE_MANUAL' : 'MEM_EDIT_MANUAL', { key: result.key, scope: result.scope });
 
@@ -10681,7 +10787,7 @@ function setupMemorySettingsUI() {
         const newResetBtn = resetBtn.cloneNode(true);
         resetBtn.parentNode.replaceChild(newResetBtn, resetBtn);
         newResetBtn.addEventListener('click', async () => {
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset memory prompt to default?' });
+            const ok = await showCustomDialog({ type: 'confirm', title: "규칙 초기화", message: "기억 저장 규칙을 기본값으로 되돌릴까요?" });
             if (!ok) return;
             getSettings().memoryManagePrompt = '';
             saveSettings();
@@ -10707,7 +10813,7 @@ function setupMemorySettingsUI() {
         newClearBtn.addEventListener('click', async () => {
             const count = Object.keys(getMemories()).length;
             if (!count) { toastr.info('삭제할 기억이 없어요.', EXT_DISPLAY); return; }
-            const ok = await showCustomDialog({ type: 'confirm', title: '모든 기억 삭제', message: `Delete all ${count} stored memories? This cannot be undone.`, delayConfirm: 2 });
+            const ok = await showCustomDialog({ type: 'confirm', title: '모든 기억 삭제', message: `저장된 기억 ${count}개를 모두 삭제할까요? 되돌릴 수 없어요.`, delayConfirm: 2 });
             if (!ok) return;
             clearAllMemories();
             renderMemoryList();
@@ -10729,12 +10835,12 @@ function memoryClock() {
 }
 function expireTemporaryMemories() {
     const key=memoryClockKey(),count=memoryClock();
-    for(const memory of Object.values(getMemories()))if(memory.temporary&&memory.expiryChat===key&&Number.isFinite(memory.expiresAtCount)&&memory.expiresAtCount<=count)deleteMemory(memory.id,{actor:'expiration',reason:'Temporary memory expired'});
+    for(const memory of Object.values(getMemories()))if(memory.temporary&&memory.expiryChat===key&&Number.isFinite(memory.expiresAtCount)&&memory.expiresAtCount<=count)deleteMemory(memory.id,{actor:'expiration',reason:"임시 기억의 기간이 끝났어요"});
 }
 function auditMemoryChange(before,after,options={}) {
     const session=getCurrentSession();if(!session)return;
     const memory=after||before,id='memory_'+genMemoryId();
-    const entry=recordChangeProposalEvent(session,{id,source:'memory',sourceMessageId:options.sourceMessageId||'',target:'Memory / '+memory.key,preview:(options.reason||options.actor||'user')+': '+(after?after.value:'Deleted'),reversible:true});
+    const entry=recordChangeProposalEvent(session,{id,source:'memory',sourceMessageId:options.sourceMessageId||'',target:"기억 / "+memory.key,preview:(options.reason||options.actor||'user')+': '+(after?after.value:"삭제됨"),reversible:true});
     entry.status='applied';entry.actor=options.actor||'user';entry.objectId=memory.id;entry.sessionName=session.name;
     entry.undoData={id:memory.id,before:clone(before),after:clone(after)};entry.historical={before:clone(before),after:clone(after)};
     entry.history.push({id:genMemoryId(),status:'applied',timestamp:Date.now()});entry.updatedAt=Date.now();persistLocalJournalNow(session);
@@ -10747,17 +10853,17 @@ function stageMemoryProposals(changes,sourceMessageId) {
         if(!['add','edit','update','delete'].includes(change?.action)||typeof change.key!=='string')continue;
         const scope=['global','character','chat','session'].includes(change.scope)?change.scope:'character';
         const before=getVisibleMemories().find(memory=>memory.scope===scope&&memory.key===change.key);
-        if(before?.locked){globalThis.toastr?.info('Locked memory preserved: '+before.key);continue;}
+        if(before?.locked){globalThis.toastr?.info("잠긴 기억이라 그대로 뒀어요: "+before.key);continue;}
         if(change.action!=='add'&&!before)continue;
         if(change.action!=='delete'&&(typeof change.value!=='string'||!change.value.trim()))continue;
         const identity=getBindingKey(),id=before?.id||genMemoryId(),key='memory_proposal_'+promptHash(JSON.stringify([session.id,sourceMessageId,change]));
         if(getChangeJournal(session).some(entry=>entry.id===key))continue;
         const after=change.action==='delete'?null:{...(before?clone(before):{id,scope,charId:identity.charId,chatId:identity.chatId,sessionId:session.id,sessionName:session.name,createdAt:Date.now(),disabled:false}),key:change.key,value:change.action==='add'&&before?before.value+'\n'+change.value:change.value,updatedAt:Date.now(),actor:'ai',sourceMessageId:sourceMessageId||null};
         if(after&&!before&&Number.isInteger(change.ttl_messages)&&change.ttl_messages>0)Object.assign(after,{temporary:true,ttlMessages:change.ttl_messages,expiryChat:memoryClockKey(),expiresAtCount:memoryClock()+change.ttl_messages});
-        const entry=recordChangeProposalEvent(session,{id:key,source:'memory',sourceMessageId:sourceMessageId||'',target:'Memory / '+change.key,preview:change.reason||change.value||'Delete memory',reversible:true});
+        const entry=recordChangeProposalEvent(session,{id:key,source:'memory',sourceMessageId:sourceMessageId||'',target:"기억 / "+change.key,preview:change.reason||change.value||"기억 삭제",reversible:true});
         entry.actor='ai';entry.objectId=id;entry.submittedChange=clone(change);entry.undoData={id,before:clone(before||null),after};entry.diffData=clone(entry.undoData);entry.sessionName=session.name;staged.push(entry);
     }
-    if(staged.length){persistLocalJournalNow(session);globalThis.toastr?.info(staged.length+' proposed memory change(s) await approval.');}
+    if(staged.length){persistLocalJournalNow(session);globalThis.toastr?.info(staged.length+"건의 기억 수정안이 승인을 기다려요.");}
     return staged;
 }
 function persistMemoryDecision(session, entry, status, after) {
@@ -10786,40 +10892,40 @@ function persistMemoryDecision(session, entry, status, after) {
 
 function applyMemoryProposal(entry) {
     const session=getCurrentSession(),data=entry.undoData;
-    if(!getChangeJournal(session).includes(entry)||entry.status!=='pending'||!data)throw new Error('This proposal is unavailable.');
+    if(!getChangeJournal(session).includes(entry)||entry.status!=='pending'||!data)throw new Error("이 수정안을 사용할 수 없어요.");
     if(data.kind==='batch'){
         const current=Object.fromEntries(data.ids.map(id=>[id,getMemories()[id]||null]));
-        if(canonical(current)!==canonical(data.before))throw new Error('Conflict: a selected memory changed.');
-        if(entry.actor==='ai'&&data.ids.some(id=>getMemories()[id]?.locked))throw new Error('A selected memory is locked.');
+        if(canonical(current)!==canonical(data.before))throw new Error("선택한 기억이 그사이 바뀌었어요.");
+        if(entry.actor==='ai'&&data.ids.some(id=>getMemories()[id]?.locked))throw new Error("선택한 기억 중 잠긴 것이 있어요.");
         persistMemoryDecision(session, entry, 'applied', data.after);
         for(const id of data.ids){if(data.after[id])getMemories()[id]=clone(data.after[id]);else delete getMemories()[id];}saveSettings();updateMemoryDot();return;
     }
-    if(canonical(getMemories()[data.id]||null)!==canonical(data.before))throw new Error('Conflict: this memory changed since the proposal was created. Review a new proposal.');
-    if(getMemories()[data.id]?.locked)throw new Error('Unlock this memory before applying an AI change.');
+    if(canonical(getMemories()[data.id]||null)!==canonical(data.before))throw new Error("수정안이 나온 뒤 기억이 바뀌었어요. 수정안을 새로 요청해 주세요.");
+    if(getMemories()[data.id]?.locked)throw new Error("AI의 수정을 적용하려면 먼저 잠금을 풀어 주세요.");
     const after=clone(data.after);if(after?.temporary&&!data.before){after.expiryChat=memoryClockKey();after.expiresAtCount=memoryClock()+after.ttlMessages;}
     persistMemoryDecision(session, entry, 'applied', after);
     if(after)getMemories()[data.id]=after;else delete getMemories()[data.id];saveSettings();updateMemoryDot();
 }
 function undoMemoryProposal(data) {
     if(data?.kind==='batch'){
-        if(canonical(Object.fromEntries(data.ids.map(id=>[id,getMemories()[id]||null])))!==canonical(data.after))return {status:'conflict',reason:'One of the consolidated memories changed.'};
+        if(canonical(Object.fromEntries(data.ids.map(id=>[id,getMemories()[id]||null])))!==canonical(data.after))return {status:'conflict',reason:"합친 기억 중 하나가 그사이 바뀌었어요."};
         for(const id of data.ids){if(data.before[id])getMemories()[id]=clone(data.before[id]);else delete getMemories()[id];}saveSettings();updateMemoryDot();return {status:'undone'};
     }
-    if(!data||canonical(getMemories()[data.id]||null)!==canonical(data.after))return {status:'conflict',reason:'The memory has changed outside this journal entry.'};
+    if(!data||canonical(getMemories()[data.id]||null)!==canonical(data.after))return {status:'conflict',reason:"이 기록 이후에 기억이 바뀌었어요."};
     if(data.before)getMemories()[data.id]=clone(data.before);else delete getMemories()[data.id];saveSettings();updateMemoryDot();return {status:'undone'};
 }
 async function consolidateMemories(ids) {
     const activation=getSessionActivationToken(),identity=getChatStorageIdentity();
-    const selected=ids.map(id=>getMemories()[id]).filter(Boolean);if(selected.length<2)throw new Error('Select at least two memories.');
-    if(selected.some(memory=>memory.locked))throw new Error('Unlock selected memories before consolidating them.');
+    const selected=ids.map(id=>getMemories()[id]).filter(Boolean);if(selected.length<2)throw new Error("기억을 두 개 이상 골라 주세요.");
+    if(selected.some(memory=>memory.locked))throw new Error("합치려면 선택한 기억의 잠금을 먼저 풀어 주세요.");
     const first=selected[0],scopeKey=memory=>JSON.stringify([memory.scope,memory.scope!=='global'&&memory.charId,['chat','session'].includes(memory.scope)&&memory.chatId,memory.scope==='session'&&memory.sessionId,memory.temporary,memory.expiryChat,memory.expiresAtCount]);
-    if(selected.some(memory=>scopeKey(memory)!==scopeKey(first)))throw new Error('Consolidation requires the same scope, owner and temporary lifetime.');
+    if(selected.some(memory=>scopeKey(memory)!==scopeKey(first)))throw new Error("범위, 주인, 유지 기간이 같은 기억끼리만 합칠 수 있어요.");
     const facts=[...new Set(selected.flatMap(memory=>memory.value.split('\n')).map(line=>line.trim()).filter(Boolean))].join('\n');
-    const view=modal('scp-memory-consolidation','Review memory consolidation',{isCurrent:()=>activation===getSessionActivationToken()&&identity===getChatStorageIdentity()}),text=el('textarea',null,'scp-sp-textarea');text.rows=12;text.value=facts;
-    const snapshots=selected.map(clone);view.body.append(el('p','All unique lines are retained. Review the merged text before replacing the selected memories.'),text,action('Consolidate',()=>{
-        if(!text.value.trim())throw new Error('Merged memory cannot be empty.');
-        if(snapshots.some(memory=>canonical(memory)!==canonical(getMemories()[memory.id])))throw new Error('A selected memory changed. Reopen consolidation.');
-        const entry=stageMemoryConsolidation({ids:selected.map(memory=>memory.id),reason:'User-reviewed consolidation',value:text.value},null,'user');
+    const view=modal('scp-memory-consolidation',"합친 기억 검토",{isCurrent:()=>activation===getSessionActivationToken()&&identity===getChatStorageIdentity()}),text=el('textarea',null,'scp-sp-textarea');text.rows=12;text.value=facts;
+    const snapshots=selected.map(clone);view.body.append(el('p',"겹치지 않는 줄은 모두 남겼어요. 합친 내용을 확인한 뒤 바꿔 주세요."),text,action("합치기",()=>{
+        if(!text.value.trim())throw new Error("합친 기억의 내용이 비어 있어요.");
+        if(snapshots.some(memory=>canonical(memory)!==canonical(getMemories()[memory.id])))throw new Error("선택한 기억이 바뀌었어요. 합치기 창을 다시 열어 주세요.");
+        const entry=stageMemoryConsolidation({ids:selected.map(memory=>memory.id),reason:"직접 검토해서 합침",value:text.value},null,'user');
         if(entry)applyMemoryProposal(entry);view.close();openMemoryManager();
     }));
 }
@@ -10832,8 +10938,8 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
     if(!entries.length)return 0;
 
     const { card: frame, header, countBadge, dismissButton, list, footer } = createProposalTemplate({
-        title: entries.length === 1 ? 'Proposed Memory Change' : 'Proposed Memory Changes',
-        count: `${entries.length} pending`,
+        title: entries.length === 1 ? "기억 수정안" : "기억 수정안",
+        count: `${entries.length}건 대기`,
         iconHtml: iconSvg('memory'),
     });
     frame.classList.add('scp-memory-proposal-card');
@@ -10847,16 +10953,16 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
     const batchApplyBtn = document.createElement('button');
     batchApplyBtn.type = 'button';
     batchApplyBtn.className = 'scp-lb-proposal-apply scp-memory-apply-selected';
-    batchApplyBtn.textContent = entries.length > 1 ? 'Apply All' : 'Apply';
+    batchApplyBtn.textContent = entries.length > 1 ? "모두 적용" : "적용";
 
     const batchRejectBtn = document.createElement('button');
     batchRejectBtn.type = 'button';
     batchRejectBtn.className = 'scp-lb-proposal-reject';
-    batchRejectBtn.textContent = entries.length > 1 ? 'Reject All' : 'Reject';
+    batchRejectBtn.textContent = entries.length > 1 ? "모두 거절" : "거절";
 
     const syncFrame = () => {
         const remaining = itemStates.filter(s => s === 'pending').length;
-        countBadge.textContent = `${remaining} pending`;
+        countBadge.textContent = `${remaining}건 대기`;
         if (!remaining) frame.remove();
     };
 
@@ -10870,12 +10976,12 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
         const source = next || before || {};
         const scopeLabel = source.scope ? String(source.scope) : 'global';
         const actionMeta = isBatch
-            ? { cls: 'scp-lb-proposal-edit', label: 'Consolidate', icon: 'layers' }
+            ? { cls: 'scp-lb-proposal-edit', label: "합치기", icon: 'layers' }
             : !before && next
-                ? { cls: 'scp-lb-proposal-add', label: 'Add Memory', icon: 'plus' }
+                ? { cls: 'scp-lb-proposal-add', label: "기억 추가", icon: 'plus' }
                 : before && !next
-                    ? { cls: 'scp-lb-proposal-delete', label: 'Delete Memory', icon: 'trash' }
-                    : { cls: 'scp-lb-proposal-edit', label: 'Update Memory', icon: 'edit' };
+                    ? { cls: 'scp-lb-proposal-delete', label: "기억 삭제", icon: 'trash' }
+                    : { cls: 'scp-lb-proposal-edit', label: "기억 수정", icon: 'edit' };
 
         const { item, header: itemHeader, meta: itemMeta, actions } = createProposalItemTemplate(`${actionMeta.cls} scp-memory-pending`);
         item.dataset.memoryProposal = entry.id;
@@ -10884,8 +10990,8 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
         item._scpContextCheck = current;
 
         const scopePill = el('span', scopeLabel, 'scp-memory-scope-pill');
-        scopePill.title = `Scope: ${scopeLabel}`;
-        const rawTitle = next?.key || before?.key || String(entry.target || 'Memory').replace(/^Memory\s*\/\s*/i, '');
+        scopePill.title = `범위: ${scopeLabel}`;
+        const rawTitle = next?.key || before?.key || String(entry.target || "기억").replace(/^Memory\s*\/\s*/i, '');
         const { titleEl } = populateProposalItemMeta(itemMeta, {
             title: rawTitle,
             action: actionMeta.label,
@@ -10899,7 +11005,7 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
         previewEl.textContent = isLong ? previewText.slice(0, 180) + '…' : previewText;
         if (isLong) {
             let expanded = false;
-            previewEl.title = 'Click to expand';
+            previewEl.title = "눌러서 펼치기";
             previewEl.style.cursor = 'pointer';
             previewEl.addEventListener('click', ev => {
                 ev.stopPropagation();
@@ -10920,7 +11026,7 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
         const applyOne = () => {
             if (!current() || entry.status !== 'pending' || itemStates[index] !== 'pending') return;
             if (next && (!String(next.value || '').trim() || !String(next.key || '').trim())) {
-                throw new Error('Key and value are required.');
+                throw new Error("제목과 내용을 모두 적어 주세요.");
             }
             applyMemoryProposal(entry);
             finish('applied');
@@ -10958,13 +11064,13 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
 
             editPanel = el('div', null, 'scp-memory-edit-panel');
             editPanel.style.display = 'none';
-            editPanel.append(field('Title / Key', keyInput), field('Memory text', valInput));
+            editPanel.append(field("제목", keyInput), field("기억할 내용", valInput));
 
             const editToggle = document.createElement('button');
             editToggle.type = 'button';
             editToggle.className = 'scp-lb-proposal-edit-toggle';
-            editToggle.title = 'Edit before applying';
-            editToggle.setAttribute('aria-label', 'Edit memory proposal');
+            editToggle.title = "적용 전에 직접 수정";
+            editToggle.setAttribute('aria-label', "기억 수정안 직접 수정");
             editToggle.innerHTML = I.edit;
             editToggle.addEventListener('click', ev => {
                 ev.stopPropagation();
@@ -10979,8 +11085,8 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
         const diffBtn = document.createElement('button');
         diffBtn.type = 'button';
         diffBtn.className = 'scp-lb-proposal-diff-btn';
-        diffBtn.title = 'View diff';
-        diffBtn.setAttribute('aria-label', 'View memory diff');
+        diffBtn.title = "변경 비교";
+        diffBtn.setAttribute('aria-label', "기억 변경 비교");
         diffBtn.innerHTML = I.diff;
         diffBtn.addEventListener('click', ev => {
             ev.stopPropagation();
@@ -10996,19 +11102,19 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
         const applyBtn = document.createElement('button');
         applyBtn.type = 'button';
         applyBtn.className = 'scp-lb-proposal-item-apply';
-        applyBtn.title = 'Apply this memory change';
-        applyBtn.setAttribute('aria-label', 'Apply memory change');
+        applyBtn.title = "이 기억 적용";
+        applyBtn.setAttribute('aria-label', "기억 적용");
         applyBtn.innerHTML = I.check;
         applyBtn.addEventListener('click', ev => {
             ev.stopPropagation();
-            try { applyOne(); } catch (err) { globalThis.toastr?.warning?.(err?.message || 'Could not apply memory change.', EXT_DISPLAY); }
+            try { applyOne(); } catch (err) { globalThis.toastr?.warning?.(err?.message || "기억을 적용하지 못했어요.", EXT_DISPLAY); }
         });
 
         const rejectBtn = document.createElement('button');
         rejectBtn.type = 'button';
         rejectBtn.className = 'scp-lb-proposal-item-reject';
-        rejectBtn.title = 'Reject this memory change';
-        rejectBtn.setAttribute('aria-label', 'Reject memory change');
+        rejectBtn.title = "이 기억 거절";
+        rejectBtn.setAttribute('aria-label', "기억 거절");
         rejectBtn.innerHTML = I.x;
         rejectBtn.addEventListener('click', ev => { ev.stopPropagation(); rejectOne(); });
 
@@ -11027,7 +11133,7 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
         if (!current()) return;
         for (let i = 0; i < entries.length; i++) {
             if (itemStates[i] !== 'pending' || !selector.includes(i) || !itemEls[i].isConnected) continue;
-            try { itemAppliers[i](); } catch (err) { globalThis.toastr?.warning?.(err?.message || 'Could not apply memory change.', EXT_DISPLAY); }
+            try { itemAppliers[i](); } catch (err) { globalThis.toastr?.warning?.(err?.message || "기억을 적용하지 못했어요.", EXT_DISPLAY); }
         }
     });
 
@@ -11053,58 +11159,58 @@ function renderProposedMemoryChanges(container,sourceMessageId) {
 async function openMemoryManager({focusId,pendingOnly=false}={}) {
     expireTemporaryMemories();
     const activation=getSessionActivationToken(), identity=getChatStorageIdentity();
-    const view=modal('scp-memory-manager','Memory Manager',{wide:true,animate:true,isCurrent:()=>activation===getSessionActivationToken()&&identity===getChatStorageIdentity()});
-    const search=input('','search');search.placeholder='Search memories, characters, or sessions…';search.setAttribute('aria-label','Search memories');
-    const scopes=multiSelectDropdown('Scopes',[['global','Global'],['character','Character'],['chat','Roleplay chat'],['session','Copilot session']],{allLabel:'All scopes'});
-    const states=multiSelectDropdown('States',[['locked','Locked'],['temporary','Temporary'],['permanent','Permanent'],['pending','Pending proposals']],{selected:pendingOnly?['pending']:['locked','temporary','permanent'],allLabel:'All states'});
-    const availability=select([['all','All attachments'],['current','Active in this context'],['disabled','Disabled memories']],'all');availability.setAttribute('aria-label','Memory availability');
+    const view=modal('scp-memory-manager',"기억 관리",{wide:true,animate:true,isCurrent:()=>activation===getSessionActivationToken()&&identity===getChatStorageIdentity()});
+    const search=input('','search');search.placeholder="기억, 캐릭터, 대화 검색…";search.setAttribute('aria-label',"기억 검색");
+    const scopes=multiSelectDropdown("범위",[['global',"전체"],['character',"캐릭터"],['chat',"롤플레이 채팅"],['session',"Copilot 대화"]],{allLabel:"모든 범위"});
+    const states=multiSelectDropdown("상태",[['locked',"잠금"],['temporary',"임시"],['permanent',"계속 유지"],['pending',"승인 대기"]],{selected:pendingOnly?['pending']:['locked','temporary','permanent'],allLabel:"모든 상태"});
+    const availability=select([['all',"모든 연결"],['current',"지금 사용 중인 기억"],['disabled',"꺼 둔 기억"]],'all');availability.setAttribute('aria-label',"사용 여부");
     const toolbar=el('div',null,'scp-x-toolbar scp-memory-toolbar'),summary=el('div',null,'scp-memory-summary'),list=el('div',null,'scp-memory-groups'),checked=new Set();
-    const consolidate=action('Consolidate selected',async()=>{await consolidateMemories([...checked]);checked.clear();render();});
-    consolidate.disabled=true;consolidate.title='Select at least two memories with matching scope and lifetime.';
-    toolbar.append(search,scopes.element,states.element,availability,action('Add memory',()=>editMemoryDialog().then(render)),consolidate);
-    view.body.append(el('p','A home for the details worth remembering. Memories are grouped by where they belong.','scp-x-intro'),summary,toolbar,list);
+    const consolidate=action("선택한 기억 합치기",async()=>{await consolidateMemories([...checked]);checked.clear();render();});
+    consolidate.disabled=true;consolidate.title="범위와 유지 기간이 같은 기억을 두 개 이상 골라 주세요.";
+    toolbar.append(search,scopes.element,states.element,availability,action("기억 추가",()=>editMemoryDialog().then(render)),consolidate);
+    view.body.append(el('p',"기억해 둘 내용을 모아 두는 곳이에요. 적용되는 범위별로 묶여 있어요.",'scp-x-intro'),summary,toolbar,list);
     const render=()=>{
         list.replaceChildren();
         const allMemories=Object.values(getMemories()),activeIds=new Set(getVisibleMemories().map(memory=>memory.id));
-        summary.textContent=allMemories.length+' saved · '+activeIds.size+' active here · '+allMemories.filter(memory=>memory.locked).length+' locked';
+        summary.textContent=allMemories.length+"개 저장됨 · "+activeIds.size+"개 사용 중 · "+allMemories.filter(memory=>memory.locked).length+"개 잠금";
         for(const id of checked)if(!getMemories()[id])checked.delete(id);
         consolidate.disabled=checked.size<2;
         const selectedScopes=scopes.getSelected(),selectedStates=states.getSelected(),query=search.value.toLocaleLowerCase().trim(),groups=new Map();let shown=0;
         if(selectedStates.has('pending')){
             const pending=el('section',null,'scp-memory-pending-group');renderProposedMemoryChanges(pending);
             for(const card of pending.querySelectorAll('.scp-memory-pending'))if(!selectedScopes.has(card.dataset.memoryScope)||!card.dataset.memorySearch?.includes(query))card.remove();
-            if(pending.querySelector('.scp-memory-pending')){pending.prepend(el('h3','Pending proposals'));list.append(pending);}
+            if(pending.querySelector('.scp-memory-pending')){pending.prepend(el('h3',"승인 대기"));list.append(pending);}
         }
         const order=['global','character','chat','session'];
         for(const memory of allMemories.sort((a,b)=>order.indexOf(a.scope)-order.indexOf(b.scope)||(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0))){
             const stateMatch=(memory.locked&&selectedStates.has('locked'))||(memory.temporary&&selectedStates.has('temporary'))||(!memory.temporary&&selectedStates.has('permanent'));
             if(!selectedScopes.has(memory.scope)||!stateMatch||!JSON.stringify(memory).toLocaleLowerCase().includes(query))continue;
             if(availability.value==='current'&&!activeIds.has(memory.id)||availability.value==='disabled'&&!memory.disabled)continue;
-            const attachment=memory.scope==='global'?'All characters and chats':[memory.charName||memory.charId||'Unknown character',['chat','session'].includes(memory.scope)?memory.chatName||memory.chatId||'Unknown chat':'',memory.scope==='session'?memory.sessionName||memory.sessionId||'Unknown session':''].filter(Boolean).join(' / ');
+            const attachment=memory.scope==='global'?"모든 캐릭터와 채팅":[memory.charName||memory.charId||"알 수 없는 캐릭터",['chat','session'].includes(memory.scope)?memory.chatName||memory.chatId||"알 수 없는 채팅":'',memory.scope==='session'?memory.sessionName||memory.sessionId||"알 수 없는 대화":''].filter(Boolean).join(' / ');
             const groupKey=JSON.stringify([memory.scope,memory.scope==='global'?'':memory.charId,['chat','session'].includes(memory.scope)?memory.chatId:'',memory.scope==='session'?memory.sessionId:'']);
             if(!groups.has(groupKey)){
                 const section=el('section',null,'scp-memory-group'),heading=el('div',null,'scp-memory-group-heading'),count=el('span','0','scp-memory-group-count');
                 section.dataset.scope=memory.scope;
-                heading.append(el('span',({global:'Global',character:'Character',chat:'Roleplay chat',session:'Copilot session'})[memory.scope]||memory.scope,'scp-memory-scope'),el('strong',attachment),count);
+                heading.append(el('span',({global:"전체",character:"캐릭터",chat:"롤플레이 채팅",session:"Copilot 대화"})[memory.scope]||memory.scope,'scp-memory-scope'),el('strong',attachment),count);
                 section.append(heading);list.append(section);groups.set(groupKey,{section,count,total:0});
             }
             const group=groups.get(groupKey);group.count.textContent=String(++group.total);shown++;
             const card=el('article',null,'scp-x-card scp-memory-card'+(memory.locked?' scp-memory-locked':'')+(memory.disabled?' scp-memory-disabled':'')),controls=el('div',null,'scp-x-toolbar scp-memory-card-actions');card.dataset.memoryId=memory.id;
-            const box=input('','checkbox');box.checked=checked.has(memory.id);box.setAttribute('aria-label','Select '+memory.key);
-            box.addEventListener('change',()=>{box.checked?checked.add(memory.id):checked.delete(memory.id);consolidate.disabled=checked.size<2;view.status.textContent=shown+' saved memories shown · '+checked.size+' selected';});
-            controls.append(box,toggle('Locked',memory.locked,value=>{updateMemory(memory.id,memory.key,memory.value,{patch:{locked:value}});render();}),toggle('Enabled',!memory.disabled,value=>{updateMemory(memory.id,memory.key,memory.value,{patch:{disabled:!value}});render();}),action('Edit',()=>editMemoryDialog(memory.id).then(render)),action('History',async()=>{(await Promise.resolve().then(function () { return featureJournalHistory; })).openJournalHistory({objectId:memory.id});}),action('Delete',async()=>{if(await showCustomDialog({type:'confirm',title:'Delete memory?',message:memory.key})){deleteMemory(memory.id);render();}}));
-            const heading=el('div',null,'scp-memory-card-heading');heading.append(el('strong',memory.key),el('span',memory.disabled?'Disabled':activeIds.has(memory.id)?'Active here':'Other context','scp-memory-state'));
-            card.append(heading,el('div',memory.value,'scp-memory-content'),el('small',(memory.updatedAt?'Updated ':'Created ')+new Date(memory.updatedAt||memory.createdAt||0).toLocaleString()+' · '+(memory.actor==='ai'?'Saved by Copilot':'Saved by you'),'scp-x-muted'));
-            if(memory.temporary)card.append(el('div',memory.expiryChat===memoryClockKey()?'Temporary · '+Math.max(0,memory.expiresAtCount-memoryClock())+' roleplay messages remaining':'Temporary · expires by messages in its source chat','scp-memory-expiry'));
-            const lifetimeDetails=el('details',null,'scp-memory-lifetime');lifetimeDetails.append(el('summary','Lifetime settings'));
-            const lifetime=input(memory.temporary?memory.ttlMessages||1:'','number');lifetime.min='1';lifetime.setAttribute('aria-label','Lifetime in roleplay messages');lifetime.placeholder='Roleplay messages';
-            lifetimeDetails.append(lifetime,action('Set temporary lifetime',()=>{const ttl=Number(lifetime.value);if(!Number.isInteger(ttl)||ttl<1)throw new Error('Enter a positive whole number.');if(memory.scope!=='global'&&memory.charId!==getBindingKey().charId||['chat','session'].includes(memory.scope)&&memory.chatId!==getBindingKey().chatId)throw new Error('Open the source chat before changing this memory lifetime.');updateMemory(memory.id,memory.key,memory.value,{patch:{temporary:true,ttlMessages:ttl,expiryChat:memoryClockKey(),expiresAtCount:memoryClock()+ttl}});render();}));
-            if(memory.temporary)lifetimeDetails.append(action('Keep permanently',()=>{updateMemory(memory.id,memory.key,memory.value,{patch:{temporary:false,ttlMessages:null,expiryChat:null,expiresAtCount:null}});render();}));card.append(lifetimeDetails);
-            if(memory.sourceMessageId)controls.append(action('Source',async()=>{const session$1=(await Promise.resolve().then(function () { return session; })).getChatBucket().sessions.find(s=>s.id===memory.sessionId);if(!session$1)throw new Error('Source session unavailable.');view.close();await (await Promise.resolve().then(function () { return featureSessionOrganizer; })).showSession(session$1,memory.sourceMessageId);}));
+            const box=input('','checkbox');box.checked=checked.has(memory.id);box.setAttribute('aria-label',"선택: "+memory.key);
+            box.addEventListener('change',()=>{box.checked?checked.add(memory.id):checked.delete(memory.id);consolidate.disabled=checked.size<2;view.status.textContent=shown+"개 기억 표시 · "+checked.size+"개 선택";});
+            controls.append(box,toggle("잠금",memory.locked,value=>{updateMemory(memory.id,memory.key,memory.value,{patch:{locked:value}});render();}),toggle("사용",!memory.disabled,value=>{updateMemory(memory.id,memory.key,memory.value,{patch:{disabled:!value}});render();}),action("수정",()=>editMemoryDialog(memory.id).then(render)),action("기록",async()=>{(await Promise.resolve().then(function () { return featureJournalHistory; })).openJournalHistory({objectId:memory.id});}),action("삭제",async()=>{if(await showCustomDialog({type:'confirm',title:"기억을 삭제할까요?",message:memory.key})){deleteMemory(memory.id);render();}}));
+            const heading=el('div',null,'scp-memory-card-heading');heading.append(el('strong',memory.key),el('span',memory.disabled?"꺼짐":activeIds.has(memory.id)?"사용 중":"다른 대화의 기억",'scp-memory-state'));
+            card.append(heading,el('div',memory.value,'scp-memory-content'),el('small',(memory.updatedAt?"수정 ":"추가 ")+new Date(memory.updatedAt||memory.createdAt||0).toLocaleString()+' · '+(memory.actor==='ai'?"Copilot이 저장":"내가 저장"),'scp-x-muted'));
+            if(memory.temporary)card.append(el('div',memory.expiryChat===memoryClockKey()?"임시 · 롤플레이 메시지 "+Math.max(0,memory.expiresAtCount-memoryClock())+"개 남음":"임시 · 연결된 채팅의 메시지 수에 따라 사라져요",'scp-memory-expiry'));
+            const lifetimeDetails=el('details',null,'scp-memory-lifetime');lifetimeDetails.append(el('summary',"유지 기간 설정"));
+            const lifetime=input(memory.temporary?memory.ttlMessages||1:'','number');lifetime.min='1';lifetime.setAttribute('aria-label',"유지할 롤플레이 메시지 수");lifetime.placeholder="롤플레이 메시지 수";
+            lifetimeDetails.append(lifetime,action("임시 기억으로 바꾸기",()=>{const ttl=Number(lifetime.value);if(!Number.isInteger(ttl)||ttl<1)throw new Error("1 이상의 정수를 적어 주세요.");if(memory.scope!=='global'&&memory.charId!==getBindingKey().charId||['chat','session'].includes(memory.scope)&&memory.chatId!==getBindingKey().chatId)throw new Error("유지 기간을 바꾸려면 원래 채팅을 먼저 열어 주세요.");updateMemory(memory.id,memory.key,memory.value,{patch:{temporary:true,ttlMessages:ttl,expiryChat:memoryClockKey(),expiresAtCount:memoryClock()+ttl}});render();}));
+            if(memory.temporary)lifetimeDetails.append(action("계속 유지하기",()=>{updateMemory(memory.id,memory.key,memory.value,{patch:{temporary:false,ttlMessages:null,expiryChat:null,expiresAtCount:null}});render();}));card.append(lifetimeDetails);
+            if(memory.sourceMessageId)controls.append(action("원래 대화",async()=>{const session$1=(await Promise.resolve().then(function () { return session; })).getChatBucket().sessions.find(s=>s.id===memory.sessionId);if(!session$1)throw new Error("원래 대화를 찾을 수 없어요.");view.close();await (await Promise.resolve().then(function () { return featureSessionOrganizer; })).showSession(session$1,memory.sourceMessageId);}));
             card.append(controls);group.section.append(card);
         }
-        if(!list.childNodes.length)list.append(el('p',selectedStates.has('pending')&&selectedStates.size===1?'No pending proposals match these filters.':'No memories match these filters. Add a memory or try another search.','scp-x-empty'));
-        view.status.textContent=shown+' saved memories shown'+(checked.size?' · '+checked.size+' selected':'');
+        if(!list.childNodes.length)list.append(el('p',selectedStates.has('pending')&&selectedStates.size===1?"조건에 맞는 승인 대기 항목이 없어요.":"조건에 맞는 기억이 없어요. 새로 추가하거나 다르게 검색해 보세요.",'scp-x-empty'));
+        view.status.textContent=shown+"개 기억 표시"+(checked.size?' · '+checked.size+"개 선택":'');
         if(focusId){const id=focusId;focusId=null;requestAnimationFrame(()=>[...list.querySelectorAll('[data-memory-id]')].find(node=>node.dataset.memoryId===id)?.scrollIntoView({block:'center'}));}
     };
     search.addEventListener('input',render);availability.addEventListener('change',render);scopes.onChange(render);states.onChange(render);render();return view;
@@ -11118,14 +11224,14 @@ function stageMemoryConsolidation(change,sourceMessageId,actor='ai') {
         : visible.filter(memory => memory.scope === (change.scope || 'character') && Array.isArray(change.keys) && change.keys.includes(memory.key));
     if (selected.some(memory => !memory)) return null;
     if(selected.length<2)return null;
-    if(selected.some(memory=>memory.locked))throw new Error('Locked memories cannot be consolidated. Unlock them first.');
+    if(selected.some(memory=>memory.locked))throw new Error("잠긴 기억은 합칠 수 없어요. 먼저 잠금을 풀어 주세요.");
     const first=selected[0],scopeKey=memory=>canonical([memory.scope,memory.scope!=='global'&&memory.charId,['chat','session'].includes(memory.scope)&&memory.chatId,memory.scope==='session'&&memory.sessionId,!!memory.temporary,memory.expiryChat,memory.expiresAtCount]);
-    if(selected.some(memory=>scopeKey(memory)!==scopeKey(first)))throw new Error('Consolidation requires the same scope, owner and lifetime.');
+    if(selected.some(memory=>scopeKey(memory)!==scopeKey(first)))throw new Error("범위, 주인, 유지 기간이 같은 기억끼리만 합칠 수 있어요.");
     const id='memory_merge_'+promptHash(canonical([session.id,sourceMessageId,selected.map(memory=>[memory.id,memory.updatedAt||memory.createdAt]),change.value]));
     const existing=getChangeJournal(session).find(entry=>entry.id===id);if(existing)return existing.status==='pending'?existing:null;
     const before=Object.fromEntries(selected.map(memory=>[memory.id,clone(memory)])),after=Object.fromEntries(selected.map(memory=>[memory.id,null]));
     after[first.id]={...clone(first),value:actor==='user'?change.value:[...new Set(selected.flatMap(memory=>memory.value.split('\n')).map(line=>line.trim()).filter(Boolean))].join('\n'),updatedAt:Date.now(),actor,consolidatedFrom:selected.map(memory=>memory.id)};
-    const entry=recordChangeProposalEvent(session,{id,source:'memory',sourceMessageId:sourceMessageId||'',target:'Memory consolidation / '+first.key,preview:change.reason||'Merge duplicate facts without losing unique lines',reversible:true});
+    const entry=recordChangeProposalEvent(session,{id,source:'memory',sourceMessageId:sourceMessageId||'',target:"기억 합치기 / "+first.key,preview:change.reason||"겹치지 않는 내용은 남기고 중복만 합쳐요",reversible:true});
     entry.actor=actor;entry.objectId=first.id;entry.undoData={kind:'batch',ids:selected.map(memory=>memory.id),before,after};entry.sessionName=session.name;persistLocalJournalNow(session);return entry;
 }
 
@@ -11168,7 +11274,7 @@ function createJournalSettingsPanel() {
     details.dataset.journalField = 'prefs';
 
     const summary = document.createElement('summary');
-    summary.innerHTML = '<i class="fa-solid fa-sliders"></i> Undo settings ';
+    summary.innerHTML = "<i class=\"fa-solid fa-sliders\"></i> 되돌리기 설정 ";
     const usage = document.createElement('span');
     usage.className = 'scp-journal-usage';
     usage.dataset.journalField = 'usage';
@@ -11193,14 +11299,14 @@ function createJournalSettingsPanel() {
         return label;
     };
 
-    const daysLabel = makeSelect('Keep snapshots', 'days', [
-        [0, 'No time limit'],
-        [7, '7 days'],
-        [30, '30 days'],
-        [90, '90 days'],
+    const daysLabel = makeSelect("기록 보관 기간", 'days', [
+        [0, "제한 없음"],
+        [7, "7일"],
+        [30, "30일"],
+        [90, "90일"],
     ]);
-    const sizeLabel = makeSelect('Space per session', 'size', [
-        [0, 'No size limit'],
+    const sizeLabel = makeSelect("대화당 저장 공간", 'size', [
+        [0, "제한 없음"],
         [1, '1 MB'],
         [5, '5 MB'],
         [10, '10 MB'],
@@ -11212,7 +11318,7 @@ function createJournalSettingsPanel() {
     const undoCheck = document.createElement('input');
     undoCheck.type = 'checkbox';
     undoCheck.dataset.journalField = 'undo';
-    undoLabel.append(undoCheck, ' Save Undo for new edits');
+    undoLabel.append(undoCheck, " 새 수정의 되돌리기 기록 남기기");
 
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
@@ -11227,8 +11333,8 @@ function createJournalSettingsPanel() {
     const storageBadge = document.createElement('span');
     storageBadge.className = 'scp-journal-storage-badge';
     storageBadge.textContent = isIndexedDbJournalAvailable()
-        ? 'Storage: IndexedDB'
-        : 'Storage: Browser localStorage';
+        ? "저장 위치: 브라우저 (IndexedDB)"
+        : "저장 위치: 브라우저 (localStorage)";
     const usageClone = document.createElement('span');
     usageClone.className = 'scp-journal-usage';
     usageClone.dataset.journalField = 'usage-inline';
@@ -11238,7 +11344,7 @@ function createJournalSettingsPanel() {
     policy.className = 'scp-journal-policy';
     policy.dataset.journalField = 'policy';
     policy.setAttribute('role', 'status');
-    policy.textContent = '저장 시 모든 세션의 완료된 기록에 제한을 적용합니다. 오래된 기록은 비교와 실행 취소가 불가능하며 대기 중인 편집은 유지됩니다.';
+    policy.textContent = '저장 시 모든 대화의 완료된 기록에 제한을 적용합니다. 오래된 기록은 비교와 실행 취소가 불가능하며 대기 중인 편집은 유지됩니다.';
 
     details.append(summary, headerRow, grid, policy);
     return details;
@@ -11262,13 +11368,13 @@ function journalSettings(session, current, refresh, root = null) {
     undo.checked = saved.undo !== false;
     const preview = () => {
         const { total, expired } = snapshotPlan(getChangeJournal(session), policy(), Date.now(), isChangeProposalOperationLive);
-        const usageText = (total / 1048576).toFixed(2) + ' MB in this session';
+        const usageText = (total / 1048576).toFixed(2) + " MB 사용 중 (이 대화)";
         if (usageEl) usageEl.textContent = usageText;
         if (usageInlineEl) usageInlineEl.textContent = usageText;
         status.textContent = expired.length
-            ? expired.length + ' saved snapshots will lose Diff and Undo in this session. Pending changes are protected.'
-            : 'Limits apply to completed snapshots in each session when saved. Pending changes are protected.';
-        save.textContent = expired.length ? 'Save and remove ' + expired.length : 'Save settings';
+            ? expired.length + "개 기록의 변경 비교와 되돌리기가 이 대화에서 사라져요. 대기 중인 수정은 남아요."
+            : "제한은 완료된 수정의 기록에 적용돼요. 대기 중인 수정은 남아요.";
+        save.textContent = expired.length ? "저장하고 삭제: " + expired.length : "설정 저장";
         return expired.length;
     };
     days.onchange = size.onchange = undo.onchange = preview;
@@ -11276,16 +11382,16 @@ function journalSettings(session, current, refresh, root = null) {
     save.onclick = async () => {
         if (!current() || save.disabled) return;
         const count = preview();
-        if (count && !window.confirm('Remove ' + count + ' Undo snapshots here and apply these limits to other sessions on their next save? This cannot be undone.')) return;
+        if (count && !window.confirm("이 대화의 되돌리기 기록 " + count + "개를 지우고, 다른 대화에도 다음 저장부터 같은 제한을 적용할까요? 되돌릴 수 없어요.")) return;
         const old = settings.journalPolicy;
         settings.journalPolicy = policy();
         save.disabled = true;
         try {
-            if (count && !await persistChangeJournal(session)) throw new Error('Journal save failed. Your previous limits were restored.');
+            if (count && !await persistChangeJournal(session)) throw new Error("변경 이력을 저장하지 못했어요. 이전 제한으로 되돌렸어요.");
             saveSettings();
             if (current()) {
                 refresh();
-                status.textContent = 'Settings saved. ' + (undo.checked ? 'Undo is on.' : 'New changes will have no Undo.');
+                status.textContent = "설정을 저장했어요. " + (undo.checked ? "되돌리기를 사용해요." : "새 수정은 되돌릴 수 없어요.");
             }
         } catch (error) {
             settings.journalPolicy = old;
@@ -11314,10 +11420,10 @@ async function undoCopilotMessageEdit(data, isCurrent = () => true) {
         !Number.isInteger(data.swipeIndex) ||
         data.swipeIndex < 0
     ) {
-        return { status: 'non-revertible', reason: 'This message edit has incomplete or unsupported snapshots.' };
+        return { status: 'non-revertible', reason: "이 메시지는 수정 전후 기록이 완전하지 않아요." };
     }
     const storage = await Promise.resolve().then(function () { return session; });
-    if (!isCurrent()) return { status: 'conflict', reason: 'The active chat or session changed.' };
+    if (!isCurrent()) return { status: 'conflict', reason: "채팅이나 대화가 바뀌었어요." };
     const session$1 = getChatBucket().sessions.find((item) => item.id === data.sessionId);
     const message = session$1?.messages.find((item) => item.id === data.messageId);
     const swipe = message?.swipes?.[data.swipeIndex];
@@ -11331,7 +11437,7 @@ async function undoCopilotMessageEdit(data, isCurrent = () => true) {
     ) {
         return {
             status: 'conflict',
-            reason: 'The message or its active swipe changed, or its source session was deleted. Later edits were preserved.',
+            reason: "메시지나 답변이 바뀌었거나 원래 대화가 삭제됐어요. 나중에 고친 내용은 그대로 뒀어요.",
         };
     }
     message.content = data.before;
@@ -11354,12 +11460,12 @@ async function beginManualJournalChange(source, target, undoData) {
         identity !== getChatStorageIdentity() ||
         activation !== getSessionActivationToken()
     )
-        throw new Error('The active chat or session changed before the edit. Reopen its editor.');
+        throw new Error("수정하기 전에 채팅이나 대화가 바뀌었어요. 편집 창을 다시 열어 주세요.");
     const entry = storage.recordChangeProposalEvent(session$1, {
         id: 'manual_' + createId(),
         source,
         target,
-        preview: 'Manual edit in Copilot',
+        preview: "Copilot에서 직접 수정",
         reversible: true,
     });
     entry.actor = 'user';
@@ -11435,7 +11541,7 @@ function allChatJournalRecords() {
             records.push({
                 entry: {
                     id: key,
-                    target: 'Unreadable local Journal',
+                    target: "읽을 수 없는 변경 이력",
                     source: 'unknown',
                     status: 'failed',
                     reason: error.message,
@@ -11460,8 +11566,8 @@ async function replayJournalRecord(record, redo = false) {
         entry.replayPending ||
         !entry.undoData
     )
-        throw new Error('This change cannot be safely replayed.');
-    if (redo ? entry.status !== 'undone' : entry.status !== 'applied') throw new Error('The journal state changed.');
+        throw new Error("이 변경은 안전하게 다시 적용할 수 없어요.");
+    if (redo ? entry.status !== 'undone' : entry.status !== 'applied') throw new Error("변경 이력의 상태가 바뀌었어요.");
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
     const current = () => getChatStorageIdentity() === identity && getSessionActivationToken() === activation;
@@ -11492,14 +11598,14 @@ async function replayJournalRecord(record, redo = false) {
             adapter = (await Promise.resolve().then(function () { return featurePromptCards; })).undoNativePrompt;
         else if (entry.source === 'copilot-message') adapter = undoCopilotMessageEdit;
         if (!current())
-            throw new Error('The active chat/session changed before replay. No target write was attempted.');
+            throw new Error("다시 적용하기 전에 대화가 바뀌어 아무것도 바꾸지 않았어요.");
         result = adapter
             ? await adapter(data, current)
-            : { status: 'non-revertible', reason: 'This legacy change has no replay adapter.' };
+            : { status: 'non-revertible', reason: "예전 방식의 기록이라 다시 적용할 수 없어요." };
     } catch (error) {
         result = { status: 'failed', reason: error.message };
     }
-    if (!current()) throw new Error('The active chat/session changed. The recorded operation needs verification.');
+    if (!current()) throw new Error("대화가 바뀌었어요. 저장 결과를 확인해 주세요.");
     delete entry.replayPending;
     if (result.status === 'undone') {
         entry.status = redo ? 'applied' : 'undone';
@@ -11511,7 +11617,7 @@ async function replayJournalRecord(record, redo = false) {
         entry.conflict = result.status === 'conflict';
         entry.reason =
             result.reason ||
-            'Conflict: the current object does not match the expected snapshot. Your later changes were preserved.';
+            "현재 내용이 기록과 달라요. 나중에 고친 내용은 그대로 뒀어요.";
     }
     entry.updatedAt = Date.now();
     entry.history ||= [];
@@ -11526,7 +11632,7 @@ async function replayJournalRecord(record, redo = false) {
 async function recoverJournalReplay(record, { confirmedNative = false } = {}) {
     const { entry } = record;
     if (!entry.replayPending || !entry.undoData || entry.readOnly)
-        throw new Error('This change has no recoverable interrupted replay.');
+        throw new Error("복구할 중단된 작업이 없어요.");
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
     const current = () => identity === getChatStorageIdentity() && activation === getSessionActivationToken();
@@ -11567,22 +11673,22 @@ async function recoverJournalReplay(record, { confirmedNative = false } = {}) {
             const matches = (text) => message.content === text && (!swipe || swipe.content === text);
             return matches(data.after) ? 'after' : matches(data.before) ? 'before' : 'conflict';
         };
-    if (!current()) throw new Error('The active context changed before inspection. Reopen the Journal.');
+    if (!current()) throw new Error("확인하기 전에 대화가 바뀌었어요. 변경 이력을 다시 열어 주세요.");
     const observed = inspect ? await inspect(data) : 'unavailable';
-    if (!current()) throw new Error('The active context changed while inspecting. No target write was attempted.');
+    if (!current()) throw new Error("확인하는 동안 대화가 바뀌었어요. 아무것도 바꾸지 않았어요.");
     if (observed === 'unavailable')
         return {
             status: 'unavailable',
-            reason: 'The target is unavailable. Open its original character, chat or preset, then retry recovery. No target was changed.',
+            reason: "대상을 찾을 수 없어요. 원래 캐릭터, 채팅, 프리셋을 연 뒤 다시 시도해 주세요. 아무것도 바꾸지 않았어요.",
         };
     if (entry.source === 'native-prompt' && ['before', 'after'].includes(observed) && !confirmedNative)
         return {
             status: 'manual-verification',
             observed,
             reason:
-                'SillyTavern exposes a cached preset. Reopen the saved preset in SillyTavern and verify that it matches ' +
-                (observed === 'before' ? 'Before' : 'After') +
-                ' in this historical Diff before confirming. Recovery changes the Journal receipt only.',
+                "실리태번에 이전 내용이 남아 있을 수 있어요. 프리셋을 다시 열고, 비교 화면의 " +
+                (observed === 'before' ? "수정 전" : "수정 후") +
+                " 내용과 같은지 확인하세요. 복구하면 변경 이력의 상태만 바뀌어요.",
         };
     const pending = entry.replayPending;
     delete entry.replayPending;
@@ -11591,15 +11697,15 @@ async function recoverJournalReplay(record, { confirmedNative = false } = {}) {
         entry.status = 'undone';
         entry.reapplied = false;
         entry.reversible = true;
-        entry.reason = 'Interrupted replay recovered: the target matches historical Before.';
+        entry.reason = "중단된 작업을 확인했어요. 지금은 수정 전 내용이에요.";
     } else if (observed === 'after') {
         entry.status = 'applied';
         entry.reapplied = pending === 'redo' || !!entry.reapplied;
         entry.reversible = true;
-        entry.reason = 'Interrupted replay recovered: the target matches historical After.';
+        entry.reason = "중단된 작업을 확인했어요. 지금은 수정 후 내용이에요.";
     } else
         entry.reason =
-            'Recovery found neither historical snapshot. Later edits were preserved. Review the historical Diff and current object before retrying; Undo/Redo will still require an exact match.';
+            "수정 전후 내용과 모두 달라요. 나중에 고친 내용은 그대로 뒀어요. 다시 시도하기 전에 변경 비교와 현재 내용을 확인해 주세요.";
     entry.updatedAt = Date.now();
     entry.history ||= [];
     entry.history.push({ id: createId(), status: 'replay-recovered-' + observed, timestamp: entry.updatedAt });
@@ -11610,24 +11716,24 @@ async function recoverJournalReplay(record, { confirmedNative = false } = {}) {
 function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) {
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
-    const view = modal('scp-journal-history', 'Change Journal', {
+    const view = modal('scp-journal-history', "변경 이력", {
             wide: true,
             isCurrent: () => identity === getChatStorageIdentity() && activation === getSessionActivationToken(),
         }),
         search = input(query, 'search'),
         source = select(
-            [['all','All sources'],['lorebook','Lorebooks'],['character','Characters'],['native-prompt','Native prompts'],['chat-edit','Roleplay edits'],['memory','Memory'],['copilot-message','Copilot messages']],
+            [['all',"모든 종류"],['lorebook',"로어북"],['character',"캐릭터"],['native-prompt',"프리셋 프롬프트"],['chat-edit',"롤플레이 채팅"],['memory',"기억"],['copilot-message',"Copilot 메시지"]],
             'all',
         ),
         status = select(
             [
-                ['all', 'All states'],
-                ['pending', 'Pending'],
-                ['applied', 'Applied'],
-                ['undone', 'Undone'],
-                ['reapplied', 'Reapplied'],
-                ['conflict', 'Conflict'],
-                ['rejected', 'Rejected'],
+                ['all', "모든 상태"],
+                ['pending', "대기 중"],
+                ['applied', "적용됨"],
+                ['undone', "되돌림"],
+                ['reapplied', "다시 적용됨"],
+                ['conflict', "충돌"],
+                ['rejected', "거절됨"],
             ],
             pendingOnly ? 'pending' : 'all',
         );
@@ -11650,12 +11756,12 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
     else view.header.append(settingsToggle);
     view.header.classList.add('scp-journal-history-header');
     let objectModeLabel = objectId || '', allObjectsScrollTop = 0;
-    search.placeholder = 'Search changes, properties, objects…';
+    search.placeholder = "변경 내용이나 대상 검색…";
     controls.append(
         search,
         source,
         status,
-        action('Refresh', render),
+        action("새로고침", render),
     );
     view.body.append(prefsPanel, controls, list);
     const isCurrentView = () => identity === getChatStorageIdentity() && activation === getSessionActivationToken();
@@ -11664,13 +11770,13 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
         if (currentSession) journalSettings(currentSession, isCurrentView, render, view.dialog);
     };
     const objectMode = el('div', null, 'scp-journal-object-mode');
-    const backToJournal = action('Back to Journal', () => {
+    const backToJournal = action("전체 이력으로", () => {
         objectId = null;
         objectModeLabel = '';
         render();
         list.scrollTop = allObjectsScrollTop;
     });
-    const objectModeTitle = el('strong', 'Object History');
+    const objectModeTitle = el('strong', "이 항목의 이력");
     objectMode.append(backToJournal, objectModeTitle);
     if (objectId) view.body.prepend(objectMode);
     function render() {
@@ -11678,7 +11784,7 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
         list.replaceChildren();
         if (objectId) {
             if (!objectMode.isConnected) view.body.insertBefore(objectMode, controls);
-            objectModeTitle.textContent = `Object History · ${objectModeLabel || objectId}`;
+            objectModeTitle.textContent = `이 항목의 이력 · ${objectModeLabel || objectId}`;
         } else objectMode.remove();
         const currentSession = getCurrentSession();
         if (currentSession) pruneOrphanedJournalEntries(currentSession);
@@ -11715,8 +11821,8 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
                     records[0].entry.target +
                         ' — ' +
                         records.length +
-                        ' change' +
-                        (records.length === 1 ? '' : 's'),
+                        "건 변경" +
+                        '',
                 ),
             );
             for (const record of records) {
@@ -11725,12 +11831,12 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
                     card = el('article', null, 'scp-x-card scp-journal-entry');
                 card.dataset.status = entry.conflict ? 'conflict' : entry.status;
                 const statusText = entry.conflict
-                    ? 'Conflict'
+                    ? "충돌"
                     : entry.replayPending
-                      ? 'Interrupted · verify'
+                      ? "중단됨 · 확인 필요"
                       : entry.reapplied && entry.status === 'applied'
-                        ? 'Reapplied'
-                        : entry.status;
+                        ? "다시 적용됨"
+                        : koStatus(entry.status);
                 const row = el('div', null, 'scp-journal-row'),
                     main = el('div', null, 'scp-journal-main'),
                     head = el('div', null, 'scp-journal-head');
@@ -11752,17 +11858,17 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
                                 ? swipes.findIndex((sw, i) => (sw?.journalId || (i === 0 ? 'original' : null)) === entry.sourceSwipeId)
                                 : (Number.isInteger(entry.sourceSwipeIndex) && entry.sourceSwipeIndex < swipes.length ? entry.sourceSwipeIndex : -1);
                             if (matchedIdx === -1 && entry.sourceSwipeId) {
-                                swipeLabel = `Msg #${msgIdx + 1} · Deleted swipe`;
+                                swipeLabel = `메시지 #${msgIdx + 1} · 삭제된 답변`;
                                 swipeClass += ' is-deleted-swipe';
-                                swipeTitle = `From a removed swipe of message #${msgIdx + 1}`;
+                                swipeTitle = `메시지 #${msgIdx + 1}의 삭제된 답변에서 나온 수정이에요`;
                             } else if (matchedIdx !== -1 && swipes.length > 1) {
                                 const isOther = matchedIdx !== activeSwipeIdx;
-                                swipeLabel = `Msg #${msgIdx + 1} · Swipe ${matchedIdx + 1}/${swipes.length}`;
+                                swipeLabel = `메시지 #${msgIdx + 1} · 답변 ${matchedIdx + 1}/${swipes.length}`;
                                 if (isOther) {
                                     swipeClass += ' is-other-swipe';
-                                    swipeTitle = `From swipe ${matchedIdx + 1} of ${swipes.length} (currently viewing swipe ${activeSwipeIdx + 1})`;
+                                    swipeTitle = `답변 ${swipes.length}개 중 ${matchedIdx + 1}번째에서 나왔어요 (지금은 ${activeSwipeIdx + 1}번째를 보는 중)`;
                                 } else {
-                                    swipeTitle = `From current swipe ${matchedIdx + 1} of ${swipes.length} of message #${msgIdx + 1}`;
+                                    swipeTitle = `메시지 #${msgIdx + 1}의 현재 답변(${swipes.length}개 중 ${matchedIdx + 1}번째)에서 나왔어요`;
                                 }
                             }
                         }
@@ -11776,29 +11882,29 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
                 head.append(
                     el(
                         'small',
-                        entry.source +
+                        koKind(entry.source) +
                             ' · ' +
-                            (entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : 'Unknown date'),
+                            (entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : "날짜 알 수 없음"),
                         'scp-journal-meta',
                     ),
                 );
                 main.append(head);
-                if (entry.reason) main.append(el('p', entry.reason, 'scp-journal-reason'));
+                if (entry.reason) main.append(el('p', koHistoryReason(entry.reason), 'scp-journal-reason'));
                 const actions = el('div', null, 'scp-journal-actions');
-                const diff = action('Diff', () =>
+                const diff = action("변경 비교", () =>
                     openTextDiffModal(
-                        'Historical change: ' + entry.target,
+                        "지난 변경: " + entry.target,
                         journalText(snapshots.before),
                         journalText(snapshots.after),
                     ),
                 );
                 diff.disabled = !snapshots;
                 diff.title = snapshots
-                    ? 'Immutable historical Before → After'
-                    : 'Historical snapshots were not captured for this legacy change.';
+                    ? "저장된 수정 전 → 수정 후"
+                    : "예전 기록이라 수정 전후 내용이 없어요.";
                 actions.append(
                     diff,
-                    action('Object history', () => {
+                    action("이 항목의 이력", () => {
                         if (!objectId) allObjectsScrollTop = list.scrollTop;
                         objectId = journalObjectId(entry);
                         objectModeLabel = entry.target || entry.source;
@@ -11807,13 +11913,13 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
                 );
                 if (entry.replayPending && !entry.readOnly)
                     actions.append(
-                        action('Recover interrupted replay', async () => {
+                        action("중단된 작업 복구", async () => {
                             let outcome = await recoverJournalReplay(record);
                             if (outcome.status === 'manual-verification') {
                                 if (
                                     !(await showCustomDialog({
                                         type: 'confirm',
-                                        title: 'Verify the saved native preset',
+                                        title: "저장된 프리셋 확인",
                                         message: outcome.reason,
                                     }))
                                 )
@@ -11836,14 +11942,14 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
                     ['applied', 'undone'].includes(entry.status)
                 )
                     actions.append(
-                        action(entry.status === 'undone' ? 'Redo' : 'Undo', async () => {
+                        action(entry.status === 'undone' ? "다시 적용" : "되돌리기", async () => {
                             const redo = entry.status === 'undone';
                             if (
                                 !(await showCustomDialog({
                                     type: 'confirm',
-                                    title: redo ? 'Reapply this change?' : 'Undo this change?',
+                                    title: redo ? "이 수정을 다시 적용할까요?" : "이 수정을 되돌릴까요?",
                                     message:
-                                        'The current object will be checked against the saved snapshot. Conflicting later edits will be preserved.',
+                                        "현재 내용을 저장된 기록과 비교한 뒤 진행해요. 그사이 고친 내용이 있으면 그대로 둬요.",
                                 }))
                             )
                                 return;
@@ -11853,16 +11959,16 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
                     );
                 if (entry.source === 'memory' && entry.status === 'pending')
                     actions.append(
-                        action('Review proposal', async () => {
+                        action("수정안 보기", async () => {
                             view.close();
                             (await Promise.resolve().then(function () { return featureMemory; })).openMemoryManager({ pendingOnly: true });
                         }),
                     );
                 if (entry.sourceMessageId && record.session)
                     actions.append(
-                        action('Source message', async () => {
+                        action("원래 메시지", async () => {
                             const organizer = await Promise.resolve().then(function () { return featureSessionOrganizer; });
-                            if (!record.session.messages.some(message => message.id === entry.sourceMessageId)) throw new Error('The source message is no longer available. Historical snapshots are retained.');
+                            if (!record.session.messages.some(message => message.id === entry.sourceMessageId)) throw new Error("원래 메시지가 없어요. 수정 전후 기록은 남아 있어요.");
                             view.close();
                             await organizer.showSession(record.session, entry.sourceMessageId);
                         }),
@@ -11870,12 +11976,12 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
                 const eventsLog = el(
                     'pre',
                     entry.history
-                        ?.map((event) => new Date(event.timestamp || 0).toLocaleString() + ' · ' + event.status)
-                        .join('\n') || 'No event details',
+                        ?.map((event) => new Date(event.timestamp || 0).toLocaleString() + ' · ' + koStatus(event.status))
+                        .join('\n') || "자세한 기록이 없어요",
                     'scp-journal-events-log',
                 );
                 eventsLog.hidden = true;
-                const historyBtn = action('History', () => {
+                const historyBtn = action("기록", () => {
                     eventsLog.hidden = !eventsLog.hidden;
                     historyBtn.setAttribute('aria-expanded', String(!eventsLog.hidden));
                 });
@@ -11887,9 +11993,9 @@ function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) 
             }
             list.append(group);
         }
-        if (!rows.length) list.append(el('p', 'No recorded changes match these filters.', 'scp-x-empty'));
+        if (!rows.length) list.append(el('p', "조건에 맞는 변경이 없어요.", 'scp-x-empty'));
         view.status.textContent =
-            rows.length + ' changes · Historical snapshots stay available after messages or sessions are deleted.';
+            rows.length + "건의 변경 · 메시지나 대화를 삭제해도 기록은 남아요.";
     }
     search.addEventListener('input', render);
     source.addEventListener('change', render);
@@ -12004,12 +12110,12 @@ function showColorPicker(anchorEl, initialVal, onChange) {
     const pop = document.createElement('div');
     pop.className = 'scp-color-pop';
     pop.setAttribute('role', 'dialog');
-    pop.setAttribute('aria-label', 'Choose color');
-    pop.innerHTML = `<div class="scp-color-pop-heading"><strong>Choose color</strong><button type="button" class="scp-action-btn" aria-label="Close color picker">Done</button></div>
-        <div class="scp-color-sv" tabindex="0" role="slider" aria-label="Saturation and brightness" aria-valuemin="0" aria-valuemax="100"><span class="scp-color-cursor"></span></div>
-        <label>Hue <input type="range" class="scp-slider scp-color-hue" min="0" max="359" step="1" aria-label="Hue"></label>
-        <label>Opacity <input type="range" class="scp-slider scp-color-alpha" min="0" max="100" step="1" aria-label="Opacity"></label>
-        <div class="scp-color-swatches"></div><input type="text" class="scp-color-pop-text text_pole" aria-label="Color value"><div class="scp-color-sample">Color preview</div>`;
+    pop.setAttribute('aria-label', "색 고르기");
+    pop.innerHTML = `<div class="scp-color-pop-heading"><strong>색 고르기</strong><button type="button" class="scp-action-btn" aria-label="색 선택 닫기">완료</button></div>
+        <div class="scp-color-sv" tabindex="0" role="slider" aria-label="채도와 밝기" aria-valuemin="0" aria-valuemax="100"><span class="scp-color-cursor"></span></div>
+        <label>색상 <input type="range" class="scp-slider scp-color-hue" min="0" max="359" step="1" aria-label="색상"></label>
+        <label>투명도 <input type="range" class="scp-slider scp-color-alpha" min="0" max="100" step="1" aria-label="투명도"></label>
+        <div class="scp-color-swatches"></div><input type="text" class="scp-color-pop-text text_pole" aria-label="색상 값"><div class="scp-color-sample">색 미리 보기</div>`;
     document.body.append(pop);
     const sv = pop.querySelector('.scp-color-sv'),
         cursor = pop.querySelector('.scp-color-cursor'),
@@ -12068,7 +12174,7 @@ function showColorPicker(anchorEl, initialVal, onChange) {
         sv.setAttribute('aria-valuenow', Math.round(s * 100));
         sv.setAttribute(
             'aria-valuetext',
-            `Saturation ${Math.round(s * 100)}%, brightness ${Math.round(v * 100)}%`,
+            `채도 ${Math.round(s * 100)}%, 밝기 ${Math.round(v * 100)}%`,
         );
         hue.value = h;
         alpha.value = a * 100;
@@ -12175,20 +12281,20 @@ function sortSessions(sessions) {
 async function showSession(session, messageId) {
     const bucket = getChatBucket(),
         activation = getSessionActivationToken();
-    if (!bucket.sessions.includes(session)) throw new Error('This session is no longer available.');
+    if (!bucket.sessions.includes(session)) throw new Error("이 대화는 더 이상 없어요.");
     const current = getCurrentSession();
     if (
         current !== session &&
         current?.isTemporary &&
         !(await showCustomDialog({
             type: 'confirm',
-            title: 'Switch session?',
-            message: 'The current temporary session will be deleted.',
+            title: "대화를 바꿀까요?",
+            message: "지금 임시 대화는 삭제돼요.",
         }))
     )
         return;
     if (getChatBucket() !== bucket || getSessionActivationToken() !== activation)
-        throw new Error('The active chat or session changed. Reopen the session list.');
+        throw new Error("채팅이나 대화가 바뀌었어요. 목록을 다시 열어 주세요.");
     setActiveSession(session.id);
     const selectedActivation = getSessionActivationToken();
     const [chat, app, windowUI] = await Promise.all([
@@ -12223,14 +12329,14 @@ async function branchFromMessage(messageId) {
         !source ||
         !(await showCustomDialog({
             type: 'confirm',
-            title: 'Branch conversation?',
+            title: "대화를 갈라 만들까요?",
             message:
-                'Create an independent conversation through this message? Existing world changes remain applied. Copied proposals are historical and cannot be applied again.',
+                "이 메시지까지의 내용으로 따로 이어 갈 대화를 만들어요. 이미 적용한 수정은 그대로 남고, 복사된 수정안은 다시 적용할 수 없어요.",
         }))
     )
         return;
     if (source !== getCurrentSession() || activation !== getSessionActivationToken())
-        throw new Error('The active session changed.');
+        throw new Error("다른 대화로 바뀌었어요.");
     const branch = branchSessionAtMessage(source, messageId);
     await showSession(branch);
 }
@@ -12254,12 +12360,12 @@ function formatSessionRelativeTime(session) {
     if (!ts || !Number.isFinite(Number(ts))) return '';
     const diffMs = Math.max(0, Date.now() - Number(ts));
     const mins = Math.floor(diffMs / 60000);
-    if (mins < 1) return 'Just now';
-    if (mins < 60) return `${mins}m ago`;
+    if (mins < 1) return "방금";
+    if (mins < 60) return `${mins}분 전`;
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
+    if (hours < 24) return `${hours}시간 전`;
     const days = Math.floor(hours / 24);
-    if (days < 7) return `${days}d ago`;
+    if (days < 7) return `${days}일 전`;
     try {
         return new Date(Number(ts)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     } catch (_) {
@@ -12273,27 +12379,27 @@ function getSessionPreview(session) {
     const last = msgs[msgs.length - 1];
     const raw = String(last?.content || '').replace(/```[\s\S]*?```/g, '[code]').replace(/\s+/g, ' ').trim();
     if (!raw) return '';
-    const prefix = last.role === 'user' ? 'You: ' : last.role === 'assistant' ? 'Copilot: ' : '';
+    const prefix = last.role === 'user' ? "나: " : last.role === 'assistant' ? 'Copilot: ' : '';
     const clipped = raw.length > 105 ? raw.slice(0, 104).trimEnd() + '…' : raw;
     return prefix + clipped;
 }
 
 function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
-    const view = modal('scp-session-organizer', tagsOnly ? 'Session tags' : 'Copilot sessions');
+    const view = modal('scp-session-organizer', tagsOnly ? "대화 태그" : "Copilot 대화");
     view.dialog?.classList?.add('scp-so-dialog');
     const bucket = getChatBucket();
     const valid = () => getChatBucket() === bucket;
     view.overlay._scpContextCheck = valid;
     const search = input('', 'search');
-    search.placeholder = tagsOnly ? 'Search tags…' : 'Search session names, previews, or tags…';
+    search.placeholder = tagsOnly ? "태그 검색…" : "대화 이름, 내용, 태그 검색…";
     const filter = el('select', null, 'scp-sp-select');
     const redrawFilters = () => {
         const previous = filter.value;
         filter.replaceChildren();
         for (const [value, text] of [
-            ['all', 'All sessions'],
-            ['pinned', 'Pinned sessions'],
-            ['untagged', 'Untagged'],
+            ['all', "모든 대화"],
+            ['pinned', "고정한 대화"],
+            ['untagged', "태그 없음"],
             ...Object.entries(getSessionTags()).map(([id, tag]) => [id, tag.name]),
         ]) {
             const option = el('option', text);
@@ -12313,8 +12419,8 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
     const bannerDesc = el(
         'p',
         tagsOnly
-            ? 'Create reusable colored tags to group related Copilot threads across your chats.'
-            : 'Switch between Copilot conversations for this chat, pin key threads to the top, or organize them with colored tags.',
+            ? "여러 채팅에서 쓸 태그를 만들어 관련 있는 대화를 묶어 보세요."
+            : "이 채팅의 Copilot 대화를 바꾸거나, 자주 보는 대화를 고정하거나, 태그로 정리해요.",
         'scp-so-banner-desc',
     );
     const bannerMeta = el('div', null, 'scp-so-banner-meta');
@@ -12323,18 +12429,18 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
 
     if (!tagsOnly) {
         const newSessionBtn = decorateAction(
-            action('New session', async () => {
-                if (!valid()) throw new Error('Chat changed.');
+            action("새 대화", async () => {
+                if (!valid()) throw new Error("채팅이 바뀌었어요.");
                 const current = getCurrentSession();
                 if (current?.isTemporary) {
                     const ok = await showCustomDialog({
                         type: 'confirm',
-                        title: '임시 세션을 삭제할까요?',
-                        message: '새 세션을 만들면 현재 임시 세션이 영구 삭제됩니다. 계속할까요?',
+                        title: '임시 대화를 삭제할까요?',
+                        message: '새 대화를 만들면 현재 임시 대화가 영구 삭제됩니다. 계속할까요?',
                     });
                     if (!ok || !valid()) return;
                 }
-                const defaultName = `Session ${bucket.sessions.length + 1}`;
+                const defaultName = `대화 ${bucket.sessions.length + 1}`;
                 const result = await showSessionDialog({ defaultName });
                 if (result === null || !valid()) return;
                 const created = createSession(result.name.trim() || defaultName, result.isTemporary);
@@ -12354,7 +12460,7 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
     let closePicker;
     const editTag = (id) => {
         const tag = getSessionTags()[id],
-            editor = modal('scp-tag-edit', tag ? 'Edit tag' : 'Create tag', {
+            editor = modal('scp-tag-edit', tag ? "태그 수정" : "태그 만들기", {
                 isCurrent: valid,
                 onClose: () => {
                     closePicker?.();
@@ -12362,16 +12468,16 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
             }),
             name = input(tag?.name || '');
         let value = tag?.color || '#68b5d5';
-        const preview = el('span', name.value || 'Tag preview', 'scp-x-tag scp-tag-preview');
+        const preview = el('span', name.value || "태그 미리 보기", 'scp-x-tag scp-tag-preview');
         const paint = () => {
             const colors = tagColors(value);
-            preview.textContent = name.value.trim() || 'Tag preview';
+            preview.textContent = name.value.trim() || "태그 미리 보기";
             preview.style.background = colors.background;
             preview.style.color = colors.text;
             preview.style.borderColor = colors.background;
         };
         const color = decorateAction(
-            action('Choose color', () => {
+            action("색 고르기", () => {
                 closePicker = showColorPicker(color, value, (next) => {
                     value = next;
                     paint();
@@ -12379,17 +12485,17 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
             }),
             'tag',
         );
-        name.setAttribute('aria-label', 'Tag name');
+        name.setAttribute('aria-label', "태그 이름");
         name.addEventListener('input', paint);
         paint();
         editor.body.append(
-            field('Tag name', name),
-            el('small', 'Tags help you find related conversations.', 'scp-x-muted'),
+            field("태그 이름", name),
+            el('small', "태그로 관련 있는 대화를 쉽게 찾을 수 있어요.", 'scp-x-muted'),
             preview,
             color,
-            action('Save', () => {
-                if (!valid()) throw new Error('Chat changed.');
-                if (!name.value.trim()) throw new Error('Enter a tag name.');
+            action("저장", () => {
+                if (!valid()) throw new Error("채팅이 바뀌었어요.");
+                if (!name.value.trim()) throw new Error("태그 이름을 적어 주세요.");
                 getSessionTags()[id || createId()] = { name: name.value.trim(), color: value };
                 saveSettings();
                 editor.close();
@@ -12400,7 +12506,7 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
     };
     toolbar.append(
         decorateAction(
-            action('Create tag', () => editTag()),
+            action("태그 만들기", () => editTag()),
             'tag',
         ),
     );
@@ -12408,12 +12514,12 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
     view.body.append(headerBanner, toolbar, list);
 
     const editTags = (session) => {
-        const edit = modal('scp-session-tags', 'Manage tags: ' + session.name);
+        const edit = modal('scp-session-tags', "태그 관리: " + session.name);
         for (const [id, tag] of Object.entries(getSessionTags())) {
             const row = el('div', null, 'scp-x-toolbar scp-so-tag-assign-row');
             row.append(
                 toggle(tag.name, (session.tags || []).includes(id), (checked) => {
-                    if (!valid()) throw new Error('Chat changed.');
+                    if (!valid()) throw new Error("채팅이 바뀌었어요.");
                     session.tags = checked
                         ? [...new Set([...(session.tags || []), id])]
                         : (session.tags || []).filter((t) => t !== id);
@@ -12423,17 +12529,17 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
             );
             row.prepend(sessionTagBadges({ tags: [id] }));
             row.append(
-                action('Edit tag', () => editTag(id)),
-                action('Delete tag', async () => {
+                action("태그 수정", () => editTag(id)),
+                action("태그 삭제", async () => {
                     if (
                         !(await showCustomDialog({
                             type: 'confirm',
-                            title: 'Delete tag?',
-                            message: 'Remove this tag from all sessions? Sessions will be kept.',
+                            title: "태그를 삭제할까요?",
+                            message: "모든 대화에서 이 태그를 빼요. 대화는 남아요.",
                         }))
                     )
                         return;
-                    if (!valid()) throw new Error('Chat changed.');
+                    if (!valid()) throw new Error("채팅이 바뀌었어요.");
                     deleteSessionTag(id);
                     edit.close();
                     redrawFilters();
@@ -12442,7 +12548,7 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
             );
             edit.body.append(row);
         }
-        if (!edit.body.childNodes.length) edit.body.append(el('p', 'Create a tag first to organize your sessions.', 'scp-x-empty'));
+        if (!edit.body.childNodes.length) edit.body.append(el('p', "태그를 먼저 만들어 주세요.", 'scp-x-empty'));
     };
 
     const buildSessionCard = (session) => {
@@ -12456,7 +12562,7 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
         const top = el('div', null, 'scp-so-card-top');
         const mainBtn = el('button', null, 'scp-so-main');
         mainBtn.type = 'button';
-        mainBtn.title = `Open "${session.name}"`;
+        mainBtn.title = `‘${session.name}’ 열기`;
         mainBtn.addEventListener('click', async () => {
             view.close();
             await showSession(session);
@@ -12468,22 +12574,22 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
         const nameEl = el('span', session.name, 'scp-so-name');
         titleRow.append(iconWrap, nameEl);
 
-        if (isActive) titleRow.append(el('span', 'Active', 'scp-so-badge scp-so-badge-active'));
-        if (session.isTemporary) titleRow.append(el('span', 'Temp', 'scp-so-badge scp-so-badge-temp'));
+        if (isActive) titleRow.append(el('span', "현재", 'scp-so-badge scp-so-badge-active'));
+        if (session.isTemporary) titleRow.append(el('span', "임시", 'scp-so-badge scp-so-badge-temp'));
         if (session.overrides && Object.keys(session.overrides).length > 0) {
-            titleRow.append(el('span', 'Custom', 'scp-so-badge scp-so-badge-custom'));
+            titleRow.append(el('span', "개별 설정", 'scp-so-badge scp-so-badge-custom'));
         }
 
         const previewText = getSessionPreview(session);
         const previewEl = el(
             'div',
-            previewText || 'Empty session — click to open and start chatting',
+            previewText || "빈 대화 · 눌러서 시작하기",
             `scp-so-preview${previewText ? '' : ' is-empty'}`,
         );
 
         const metaRow = el('div', null, 'scp-so-meta');
         const msgCount = session.messages?.length || 0;
-        metaRow.append(el('span', `${msgCount} ${msgCount === 1 ? 'message' : 'messages'}`, 'scp-so-meta-item'));
+        metaRow.append(el('span', `메시지 ${msgCount}개`, 'scp-so-meta-item'));
         const relTime = formatSessionRelativeTime(session);
         if (relTime) metaRow.append(el('span', '·', 'scp-so-meta-sep'), el('span', relTime, 'scp-so-meta-item'));
         const badges = sessionTagBadges(session);
@@ -12492,7 +12598,7 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
         mainBtn.append(titleRow, previewEl, metaRow);
 
         const actions = el('div', null, 'scp-so-actions');
-        const pinBtn = action(session.pinned ? 'Unpin' : 'Pin', () => {
+        const pinBtn = action(session.pinned ? "고정 풀기" : "고정", () => {
             session.pinned = !session.pinned;
             saveSessionsToMetadata();
             render();
@@ -12500,14 +12606,14 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
         pinBtn.classList.add('scp-so-act-btn');
         if (session.pinned) pinBtn.classList.add('is-pinned');
 
-        const tagsBtn = action('Tags', () => editTags(session));
+        const tagsBtn = action("태그", () => editTags(session));
         tagsBtn.classList.add('scp-so-act-btn');
 
-        const renameBtn = action('Rename', async () => {
+        const renameBtn = action("이름 바꾸기", async () => {
             const name = await showCustomDialog({
                 type: 'prompt',
-                title: '세션 이름 변경',
-                message: 'Session name:',
+                title: '대화 이름 변경',
+                message: "대화 이름",
                 defaultValue: session.name,
             });
             if (typeof name === 'string' && name.trim() && valid()) {
@@ -12526,7 +12632,7 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
             const branchRow = el('div', null, 'scp-so-branch');
             const origin = bucket.sessions.find((s) => s.id === session.branchedFrom.sessionId);
             if (origin) {
-                const jumpBtn = action('Branched from: ' + session.branchedFrom.name, () => {
+                const jumpBtn = action("갈라 나온 곳: " + session.branchedFrom.name, () => {
                     view.close();
                     return showSession(origin, session.branchedFrom.messageId);
                 });
@@ -12534,7 +12640,7 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
                 branchRow.append(jumpBtn);
             } else {
                 branchRow.append(
-                    el('small', 'Branched from: ' + session.branchedFrom.name + ' (source unavailable)', 'scp-x-muted'),
+                    el('small', "갈라 나온 곳: " + session.branchedFrom.name + " (원래 대화 없음)", 'scp-x-muted'),
                 );
             }
             card.append(branchRow);
@@ -12545,12 +12651,12 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
     const render = () => {
         list.replaceChildren();
         if (!valid()) {
-            list.append(el('p', 'The chat changed. Reopen the session list.', 'scp-x-empty'));
+            list.append(el('p', "채팅이 바뀌었어요. 목록을 다시 열어 주세요.", 'scp-x-empty'));
             return;
         }
         if (tagsOnly) {
             const allTags = Object.entries(getSessionTags());
-            bannerMeta.textContent = `${allTags.length} ${allTags.length === 1 ? 'tag' : 'tags'} defined`;
+            bannerMeta.textContent = `태그 ${allTags.length}개`;
             for (const [id, tag] of allTags) {
                 if (!tag.name.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())) continue;
                 const count = bucket.sessions.filter((s) => (s.tags || []).includes(id)).length;
@@ -12558,17 +12664,17 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
                 const left = el('div', null, 'scp-so-tag-row-left');
                 left.append(
                     sessionTagBadges({ tags: [id] }),
-                    el('small', `${count} ${count === 1 ? 'session' : 'sessions'} in this chat`, 'scp-x-muted'),
+                    el('small', `이 채팅에 ${count}개`, 'scp-x-muted'),
                 );
                 const right = el('div', null, 'scp-so-actions');
                 right.append(
-                    action('Edit tag', () => editTag(id)),
-                    action('Delete tag', async () => {
+                    action("태그 수정", () => editTag(id)),
+                    action("태그 삭제", async () => {
                         if (
                             await showCustomDialog({
                                 type: 'confirm',
-                                title: 'Delete tag?',
-                                message: 'Remove this tag from every session?',
+                                title: "태그를 삭제할까요?",
+                                message: "모든 대화에서 이 태그를 뺄까요?",
                             })
                         ) {
                             if (!valid()) return;
@@ -12585,7 +12691,7 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
                 list.append(
                     el(
                         'p',
-                        'Create your first tag, then assign it from a session’s Tags button.',
+                        "첫 태그를 만든 뒤 대화의 ‘태그’ 버튼으로 붙여 보세요.",
                         'scp-x-empty',
                     ),
                 );
@@ -12594,7 +12700,7 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
 
         const totalSessions = bucket.sessions.length;
         const pinnedTotal = bucket.sessions.filter((s) => s.pinned).length;
-        bannerMeta.textContent = `${totalSessions} ${totalSessions === 1 ? 'session' : 'sessions'}${pinnedTotal ? ` · ${pinnedTotal} pinned` : ''}`;
+        bannerMeta.textContent = `대화 ${totalSessions}개${pinnedTotal ? ` · 고정 ${pinnedTotal}개` : ''}`;
 
         const query = search.value.toLocaleLowerCase().trim();
         const visible = [];
@@ -12618,8 +12724,8 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
                 el(
                     'p',
                     query || filter.value !== 'all'
-                        ? 'No sessions match these filters.'
-                        : 'No sessions in this chat yet. Click “New session” to start one.',
+                        ? "조건에 맞는 대화가 없어요."
+                        : "아직 대화가 없어요. ‘새 대화’를 눌러 시작하세요.",
                     'scp-x-empty',
                 ),
             );
@@ -12640,8 +12746,8 @@ function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
             for (const s of sessions) list.append(buildSessionCard(s));
         };
 
-        appendGroup('Pinned', pinnedList);
-        appendGroup('All sessions', regularList);
+        appendGroup("고정됨", pinnedList);
+        appendGroup("모든 대화", regularList);
     };
     search.addEventListener('input', render);
     filter.addEventListener('change', render);
@@ -12690,7 +12796,7 @@ async function openEntry(book, uid) {
     await ui.openLorebookManager();
     await ui.viewLorebookEntries(book);
     const entry = wiEntriesToArray(await fetchWorldInfoBook(book)).find((e) => String(e.uid) === String(uid));
-    if (!entry) throw new Error('This entry is no longer available.');
+    if (!entry) throw new Error("이 항목은 더 이상 없어요.");
     ui.showEntryDetail(entry, book);
 }
 function commands() {
@@ -12730,10 +12836,10 @@ function commands() {
                 document.getElementById('scp-input')?.focus();
             },
         ],
-        ['settings', 'Copilot: Open Settings', 'preferences настройки', () => openSettings()],
+        ['settings', "설정 열기", 'preferences настройки', () => openSettings()],
         [
             'session-new',
-            '새 세션 만들기',
+            '새 대화 만들기',
             'new создать сессию',
             async () => {
                 (await Promise.resolve().then(function () { return uiWindow; })).showWindow();
@@ -12742,43 +12848,43 @@ function commands() {
         ],
         [
             'sessions',
-            '세션 전환 및 검색',
+            '대화 전환 및 검색',
             'session switch поиск сессии',
             () => openSessionOrganizer(),
         ],
         [
             'session-pinned',
-            '고정 세션 열기',
+            '고정 대화 열기',
             'favorite избранное',
             () => openSessionOrganizer({ pinnedOnly: true }),
         ],
         [
             'session-pin',
-            session$1?.pinned ? 'Session: Unpin Current Session' : 'Session: Pin Current Session',
+            session$1?.pinned ? "현재 대화 고정 풀기" : "현재 대화 고정",
             'pin закрепить',
             () => {
-                if (!session$1) throw new Error('No active session.');
+                if (!session$1) throw new Error("열린 대화가 없어요.");
                 session$1.pinned = !session$1.pinned;
                 return Promise.resolve().then(function () { return session; }).then((m) => m.saveSessionsToMetadata());
             },
         ],
         [
             'session-tags',
-            '세션 태그 관리',
+            '대화 태그 관리',
             'tags теги группировка',
             () => openSessionOrganizer({ tagsOnly: true }),
         ],
         [
             'session-rename',
-            '현재 세션 이름 변경',
+            '현재 대화 이름 변경',
             'rename переименовать',
             () => openSessionOrganizer(),
         ],
-        ['session-branch', 'Session: Branch from Message', 'branch ответвление', () => chooseBranch()],
-        ['prompts', 'Open Prompt Manager', 'prompt system промпты', () => openPrompt()],
+        ['session-branch', "메시지에서 대화 갈라 만들기", 'branch ответвление', () => chooseBranch()],
+        ['prompts', "프롬프트 관리 열기", 'prompt system промпты', () => openPrompt()],
         [
             'characters',
-            'Open Character Manager',
+            "캐릭터 관리 열기",
             'characters персонажи',
             async () => {
                 (await Promise.resolve().then(function () { return featureCharacterManagerUi; })).openCharacterManager();
@@ -12786,18 +12892,18 @@ function commands() {
         ],
         [
             'lorebooks',
-            'Open Lorebook Manager',
+            "로어북 관리 열기",
             'world info лорбук',
             async () => {
                 (await Promise.resolve().then(function () { return featureLorebookUi; })).openLorebookManager();
             },
         ],
-        ['memory', 'Open Memory Manager', 'memory memories память', () => openMemoryManager()],
-        ['journal', 'Open Journal', 'history undo redo история', () => openJournalHistory()],
-        ['pins', 'Open Context Pins', 'context pin контекст закрепления', () => openContextPins()],
+        ['memory', "기억 관리 열기", 'memory memories память', () => openMemoryManager()],
+        ['journal', "변경 이력 열기", 'history undo redo история', () => openJournalHistory()],
+        ['pins', "고정한 내용 열기", 'context pin контекст закрепления', () => openContextPins()],
         [
             'graph',
-            'Open Lorebook Graph',
+            "로어북 관계도 열기",
             'graph связи граф',
             async () => {
                 return (await Promise.resolve().then(function () { return featureLorebookGraph; })).openLorebookGraph();
@@ -12805,7 +12911,7 @@ function commands() {
         ],
         [
             'activation',
-            'Open Lorebook Activation Inspector',
+            "로어북 작동 확인 열기",
             'activation inspect активация',
             async () => {
                 return (
@@ -12815,7 +12921,7 @@ function commands() {
         ],
         [
             'test-activation',
-            'Test Lorebook Activation',
+            "로어북 작동 시험하기",
             'test activation проверить',
             async () => {
                 return (await Promise.resolve().then(function () { return featureActivationInspector; })).openActivationInspector({
@@ -12825,14 +12931,14 @@ function commands() {
         ],
         [
             'search-lorebook',
-            'Search Lorebook Entries',
+            "로어북 항목 찾기",
             'find lorebook поиск лорбука',
             () => openCommandPalette('# '),
         ],
-        ['focus-graph', 'Focus Graph on Lorebook Entry', 'graph node узел', () => chooseGraphNode()],
+        ['focus-graph', "관계도에서 항목 보기", 'graph node узел', () => chooseGraphNode()],
         [
             'context',
-            'Inspect Raw Context Payload',
+            "AI에게 보낼 내용 보기",
             'raw payload tokens контекст токены',
             async () => {
                 return (await Promise.resolve().then(function () { return uiWidgets; })).openInspector();
@@ -12840,7 +12946,7 @@ function commands() {
         ],
         [
             'search-roleplay',
-            'Search Roleplay History',
+            "롤플레이 채팅에서 찾기",
             'roleplay chat messages история ролевой',
             async () => {
                 (await Promise.resolve().then(function () { return uiWindow; })).showWindow();
@@ -12849,19 +12955,19 @@ function commands() {
         ],
         [
             'pending',
-            'Review Pending Changes',
+            "대기 중인 수정안 보기",
             'proposal proposed pending изменения предложения',
             () => openJournalHistory({ pendingOnly: true }),
         ],
         [
             'pending-lorebook',
-            'Open Proposed Lorebook Changes',
+            "로어북 수정안 보기",
             'proposals lorebook изменения лорбука',
             () => openJournalHistory({ query: 'lorebook', pendingOnly: true }),
         ],
         [
             'pending-memory',
-            'Open Proposed Memory Changes',
+            "기억 수정안 보기",
             'proposed memory память предложения',
             () => openMemoryManager({ pendingOnly: true }),
         ],
@@ -12871,17 +12977,17 @@ function commands() {
             'model api profile модель профиль',
             () => openSettings('global'),
         ],
-        ['quick-run', 'AI: Run Quick Prompt', 'quick prompt быстрые промпты', () => openCommandPalette('! ')],
-        ['quick-manage', 'AI: Manage Quick Prompts', 'quick settings быстрые', () => openSettings('prompts')],
+        ['quick-run', "빠른 프롬프트 사용", 'quick prompt быстрые промпты', () => openCommandPalette('! ')],
+        ['quick-manage', "빠른 프롬프트 관리", 'quick settings быстрые', () => openSettings('prompts')],
         [
             'shortcuts',
-            'Configure Keyboard Shortcuts',
+            "단축키 설정",
             'keyboard hotkeys сочетания',
             () => configurePaletteHotkey(),
         ],
         [
             'memory-approval',
-            'Configure Require Memory Approval',
+            "기억 저장 전 승인 설정",
             'approve memory подтверждение памяти',
             () => {
                 return openSettings('memory');
@@ -12896,21 +13002,21 @@ function commands() {
         type: 'Commands',
         disabled: !session$1 && ['session-pin', 'session-rename', 'session-branch'].includes(id),
         ...(!session$1 && ['session-pin', 'session-rename', 'session-branch'].includes(id)
-            ? { detail: 'Unavailable: no active Copilot session.' }
+            ? { detail: "열린 Copilot 대화가 없어서 쓸 수 없어요." }
             : {}),
     }));
 }
 async function chooseBranch() {
-    const view = modal('scp-branch-select', 'Choose a message to branch from'),
+    const view = modal('scp-branch-select', "어느 메시지에서 갈라 만들까요?"),
         session = getCurrentSession();
     if (!session?.messages.length) {
-        view.body.append(el('p', 'This session has no messages.'));
+        view.body.append(el('p', "이 대화에는 메시지가 없어요."));
         return;
     }
     for (const message of session.messages) {
         if (!['user', 'assistant'].includes(message.role) || message._streamPending) continue;
         view.body.append(
-            action(message.role + ': ' + message.content.slice(0, 180), async () => {
+            action(koTerm(message.role) + ': ' + message.content.slice(0, 180), async () => {
                 view.close();
                 await (
                     await Promise.resolve().then(function () { return featureSessionOrganizer; })
@@ -12920,7 +13026,7 @@ async function chooseBranch() {
     }
 }
 async function chooseGraphNode() {
-    const view = modal('scp-graph-node-select', 'Choose a graph entry'),
+    const view = modal('scp-graph-node-select', "관계도에서 볼 항목 고르기"),
         search = input('', 'search'),
         list = el('div', null, 'scp-x-body'),
         rows = [];
@@ -12984,7 +13090,7 @@ async function localSearchRecords(mode = '') {
             add(
                 'Memories',
                 memory.key,
-                memory.scope + ' · ' + memory.value,
+                koKind(memory.scope) + ' · ' + memory.value,
                 () => openMemoryManager({ focusId: memory.id }),
                 'memory:' + memory.id,
             );
@@ -12995,7 +13101,7 @@ async function localSearchRecords(mode = '') {
                 prompt.label,
                 prompt.text,
                 async () => {
-                    if (state.generating) throw new Error('Wait for generation to finish.');
+                    if (state.generating) throw new Error("답변이 끝날 때까지 기다려 주세요.");
                     const ui = await Promise.resolve().then(function () { return uiWindow; });
                     ui.showWindow();
                     const box = document.getElementById('scp-input');
@@ -13019,14 +13125,14 @@ async function localSearchRecords(mode = '') {
         add(
             'Sessions',
             session.name,
-            tags + ' · ' + session.messages.length + ' messages',
+            tags + ' · ' + session.messages.length + "개 메시지",
             () => showSession(session),
             'session:' + session.id,
         );
         for (const message of session.messages)
             add(
                 'Copilot messages',
-                session.name + ' · ' + message.role,
+                session.name + ' · ' + koTerm(message.role),
                 message.content,
                 () => showSession(session, message.id),
                 'message:' + message.id,
@@ -13057,7 +13163,7 @@ async function localSearchRecords(mode = '') {
         add(
             'Journal',
             entry.target,
-            entry.status + ' · ' + entry.preview,
+            koStatus(entry.status) + ' · ' + entry.preview,
             () => openJournalHistory({ objectId: entry.objectId, query: entry.target }),
             'journal:' + entry.id,
         );
@@ -13071,7 +13177,7 @@ function configurePaletteHotkey() {
 let paletteRevision = 0;
 function openCommandPalette(initial = '') {
     const revision = ++paletteRevision,
-        view = modal('scp-command-palette', 'Search & Command Palette', { animate: true }),
+        view = modal('scp-command-palette', "검색과 빠른 명령", { animate: true }),
         identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
     view.overlay.classList.add('scp-palette');
@@ -13093,7 +13199,7 @@ function openCommandPalette(initial = '') {
         ['!', 'Quick Prompts'],
     ]) {
         const modeButton = action(
-            label,
+            koPaletteType(label),
             () => {
                 box.value = prefix ? prefix + ' ' : '';
                 update();
@@ -13168,7 +13274,7 @@ function openCommandPalette(initial = '') {
             if (row.type !== group) {
                 group = row.type;
                 const heading = el('div', null, 'scp-palette-group');
-                heading.append(icon(typeIcons[group]), el('span', group));
+                heading.append(icon(typeIcons[group]), el('span', koPaletteType(group)));
                 list.append(heading);
             }
             const button = action(
@@ -13182,7 +13288,7 @@ function openCommandPalette(initial = '') {
                 highlighted(row.label, box.value.trim().replace(/^[>@#$!]\s*/, '')),
             );
             if ((getSettings().recentCommands || []).includes(row.id))
-                labelRow.append(el('small', 'Recent', 'scp-palette-recent'));
+                labelRow.append(el('small', "최근", 'scp-palette-recent'));
             button.append(labelRow);
             button.addEventListener('pointerenter', () => {
                 selection = index;
@@ -13202,13 +13308,13 @@ function openCommandPalette(initial = '') {
             list.append(button);
         });
         if (!current.length)
-            list.append(el('p', 'No matches. Try another search or a prefix.', 'scp-x-empty'));
+            list.append(el('p', "찾은 결과가 없어요. 다른 낱말이나 앞 기호를 써 보세요.", 'scp-x-empty'));
         updateSelection();
     };
     const execute = async (row) => {
         if (row.disabled) throw new Error(row.detail);
         if (identity !== getChatStorageIdentity() || activation !== getSessionActivationToken())
-            throw new Error('The active chat or session changed. Reopen the palette.');
+            throw new Error("채팅이나 대화가 바뀌었어요. 창을 다시 열어 주세요.");
         const recent = (getSettings().recentCommands ||= []);
         getSettings().recentCommands = [row.id, ...recent.filter((id) => id !== row.id)].slice(0, 20);
         saveSettings();
@@ -13233,10 +13339,10 @@ function openCommandPalette(initial = '') {
                       ? 'Memory'
                       : mode === '!'
                         ? 'Quick Prompts'
-                        : 'Global search · current chat and its Copilot sessions';
+                        : "전체 검색 · 현재 채팅과 Copilot 대화";
         let rows = commands();
         if (mode !== '>') {
-            view.status.textContent += ' · Searching locally…';
+            view.status.textContent += " · 찾는 중…";
             if (!recordsPromise) recordsPromise = localSearchRecords();
             const records = await recordsPromise;
             rows = mode
@@ -13276,7 +13382,7 @@ function openCommandPalette(initial = '') {
         );
         selection = 0;
         render();
-        view.status.textContent = view.status.textContent.replace(' · Searching locally…', '');
+        view.status.textContent = view.status.textContent.replace(" · 찾는 중…", '');
     };
     box.addEventListener('input', () => {
         clearTimeout(timer);
@@ -14140,8 +14246,8 @@ function groupChangesByCharacter(changes) {
             if (isGroup && (change.char || change.field !== 'user_persona')) {
                 _dbgAdd('CHAR_ROUTE_UNRESOLVED', { char: change.char || null, field: change.field, action: change.action });
                 toastr.warning(change.char
-                    ? `[CharEdit] Character "${change.char}" is not a unique active group member \u2014 edit to "${change.field}" skipped.`
-                    : `[CharEdit] Edit to "${change.field}" has no target character in a group chat \u2014 skipped.`, EXT_DISPLAY, { timeOut: 8000 });
+                    ? `[캐릭터] ‘${change.char}’을(를) 그룹에서 하나로 정하지 못해 ‘${change.field}’을(를) 고치지 않았어요.`
+                    : `[캐릭터] 그룹 채팅에서 누구의 ‘${change.field}’인지 알 수 없어 고치지 않았어요.`, EXT_DISPLAY, { timeOut: 8000 });
                 continue;
             }
             if (!isGroup && entities.length === 1) resolvedChar = entities[0].char;
@@ -14712,10 +14818,10 @@ function resolveCharacterByAvatar(ctx, avatar) {
 /** Capture only fields whose target identity and write API are stable enough for exact undo. */
 function captureCharacterUndoPlan(char, change) {
     const isPersona = change?.field === 'user_persona', personaId = isPersona ? getActivePersonaId() : '';
-    if (isPersona && !personaId) return { reversible: false, reason: 'The active persona could not be identified.' };
+    if (isPersona && !personaId) return { reversible: false, reason: "지금 선택한 페르소나를 확인하지 못했어요." };
     const regularFields = new Set(['user_persona', 'name', 'description', 'personality', 'scenario', 'first_mes', 'mes_example', 'creator_notes', 'system_prompt', 'post_history_instructions']);
     if (!char?.avatar || !change?.field || (!regularFields.has(change.field) && change.field !== 'alternate_greetings')) {
-        return { reversible: false, reason: 'This character field does not have a conflict-checked undo adapter.' };
+        return { reversible: false, reason: "이 항목은 되돌리기를 지원하지 않아요." };
     }
     const before = structuredClone(getCharFieldValue(char, change.field));
     let after;
@@ -14724,7 +14830,7 @@ function captureCharacterUndoPlan(char, change) {
         if (change.action === 'append') after.push(change.value || '');
         else {
             const index = (change.index || 1) - 1;
-            if (index < 0 || index >= after.length) return { reversible: false, reason: 'The alternate greeting target could not be captured exactly.' };
+            if (index < 0 || index >= after.length) return { reversible: false, reason: "대체 첫 메시지를 정확히 찾지 못했어요." };
             const current = String(after[index] || '');
             if (change.action === 'overwrite') after[index] = change.value || '';
             else if (change.action === 'prepend') after[index] = (change.value || '') + (current ? '\n\n' + current : '');
@@ -14733,11 +14839,11 @@ function captureCharacterUndoPlan(char, change) {
                 let next = current;
                 for (const patch of (change.patches || [])) {
                     const result = applySearchReplaceToField(next, patch.search || patch.anchor || '', patch.replace || '');
-                    if (!result.matched) return { reversible: false, reason: 'An alternate greeting anchor was not uniquely matched.' };
+                    if (!result.matched) return { reversible: false, reason: "대체 첫 메시지에서 고칠 위치를 하나로 정하지 못했어요." };
                     next = result.result;
                 }
                 after[index] = next;
-            } else return { reversible: false, reason: 'This alternate greeting action cannot be safely reversed.' };
+            } else return { reversible: false, reason: "이 대체 첫 메시지 수정은 안전하게 되돌릴 수 없어요." };
         }
     } else {
         const current = String(before ?? '');
@@ -14748,10 +14854,10 @@ function captureCharacterUndoPlan(char, change) {
             after = current;
             for (const patch of (change.patches || [])) {
                 const result = applySearchReplaceToField(after, patch.search || patch.anchor || '', patch.replace || '');
-                if (!result.matched) return { reversible: false, reason: 'A character field anchor was not uniquely matched.' };
+                if (!result.matched) return { reversible: false, reason: "고칠 위치를 하나로 정하지 못했어요." };
                 after = result.result;
             }
-        } else return { reversible: false, reason: 'This character action cannot be safely reversed.' };
+        } else return { reversible: false, reason: "이 수정은 안전하게 되돌릴 수 없어요." };
     }
     if (change.field === 'name') after = after.trim();
     return { reversible: true, undoData: { avatar: isPersona ? personaId : char.avatar, field: change.field, before, after, ...(change.field === 'name' ? { nameMode: 'display' } : {}) } };
@@ -14783,7 +14889,7 @@ function _emitCharacterEdited(ctx, char) {
 
 const _characterWrites = new Map();
 function serializeCharacterWrite(avatar, work) {
-    if (typeof avatar !== 'string' || !avatar) return Promise.reject(new Error('Character avatar is unavailable.'));
+    if (typeof avatar !== 'string' || !avatar) return Promise.reject(new Error("캐릭터 파일을 찾을 수 없어요."));
     const result = (_characterWrites.get(avatar) || Promise.resolve()).catch(() => {}).then(work);
     _characterWrites.set(avatar, result);
     result.finally(() => { if (_characterWrites.get(avatar) === result) _characterWrites.delete(avatar); }).catch(() => {});
@@ -14796,11 +14902,11 @@ function notWritten(message) { const error = new Error(message); error.code = 'N
 const normalizeEditorText = text => String(text ?? '').replace(/\r\n?/g, '\n');
 
 function saveCharacterField(char, fieldId, newValue, { journaled = false, expectedValue = getCharFieldValue(char, fieldId), isCurrent = () => true, personaId = null } = {}) {
-    if (fieldId === 'user_persona' && !journaled && (typeof personaId !== 'string' || !personaId.trim())) return Promise.reject(new Error('The selected persona ID is unavailable.'));
+    if (fieldId === 'user_persona' && !journaled && (typeof personaId !== 'string' || !personaId.trim())) return Promise.reject(new Error("선택한 페르소나를 찾을 수 없어요."));
     if (fieldId === 'name') {
         newValue = typeof newValue === 'string' ? newValue.trim() : '';
-        if (!newValue) return Promise.reject(new Error('Character name cannot be empty.'));
-        if (newValue === '.') return Promise.reject(new Error('Enter a valid character name.'));
+        if (!newValue) return Promise.reject(new Error("캐릭터 이름을 적어 주세요."));
+        if (newValue === '.') return Promise.reject(new Error("캐릭터 이름이 올바르지 않아요."));
     }
     if (fieldId === 'user_persona' && journaled && !personaId) {
         personaId = getActivePersonaId();
@@ -14826,9 +14932,9 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
     const ctx = SillyTavern.getContext();
     const beforeValue = structuredClone(getCharFieldValue(char, fieldId, { personaId }));
     if (fieldId === 'user_persona') {
-        if (typeof personaId !== 'string' || !personaId.trim()) throw new Error('The selected persona ID is unavailable.');
+        if (typeof personaId !== 'string' || !personaId.trim()) throw new Error("선택한 페르소나를 찾을 수 없어요.");
         const settings = ctx.powerUserSettings || window.power_user;
-        if (!settings) throw new Error('Persona settings are unavailable.');
+        if (!settings) throw new Error("페르소나 설정을 읽지 못했어요.");
         if (!settings.persona_descriptions) settings.persona_descriptions = {};
         // Decide before writing: the fallback lookup compares the stored text itself.
         const isActive = getActivePersonaId() === personaId;
@@ -14852,7 +14958,7 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
         const AE_KEY = 'st-description-swap-fields';
         if (!char.data.extensions) char.data.extensions = {};
         const state = structuredClone(char.data.extensions[AE_KEY]);
-        if (!state) throw new Error('Evolutia state missing');
+        if (!state) throw new Error("Evolutia 정보를 찾지 못했어요");
         const activeId = state.activeAlterEgoId || 'base';
         const alterEgos = Array.isArray(state.alterEgos) ? state.alterEgos : [];
         const activeEgo = alterEgos.find(a => a.id === activeId) || alterEgos[0];
@@ -14864,7 +14970,7 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
             const searchTarget = String(aeName).trim().toLowerCase();
             return rawName === searchTarget || rawId === searchTarget;
         });
-        if (!f) throw new Error(`Aspect field "${aeName}" not found`);
+        if (!f) throw new Error(`Aspect 항목 ‘${aeName}’을(를) 찾지 못했어요`);
 
         f.content = newValue;
 
@@ -14988,11 +15094,11 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
     }
 
     const reported = await res.clone?.().json().catch(() => null);
-    if (reported?.ok === false || reported?.writeResult === false) { const error = new Error('Character save was rejected by SillyTavern (HTTP 200).'); error.code = 'CHARACTER_SAVE_REJECTED'; throw error; }
+    if (reported?.ok === false || reported?.writeResult === false) { const error = new Error("실리태번이 저장을 거절했어요. 원문은 그대로예요."); error.code = 'CHARACTER_SAVE_REJECTED'; throw error; }
 
     const liveTarget = resolveCharacterByAvatar(SillyTavern.getContext(), char.avatar);
     if (liveTarget !== char || JSON.stringify(getCharFieldValue(char, fieldId)) !== JSON.stringify(beforeValue)) {
-        throw new Error('Character save was acknowledged after its local target changed. Outcome uncertain; inspect the character before retrying.');
+        throw new Error("저장 요청은 보냈지만 그사이 캐릭터가 다시 불러와졌어요. 카드를 확인해 주세요.");
     }
     if (fieldId === 'alternate_greetings') char.data.alternate_greetings = newValue;
     else {
@@ -15039,7 +15145,7 @@ async function createCharacterAPI(data, { journaled = true } = {}) {
     const ctx = SillyTavern.getContext();
     const refresh = ctx.getCharacters || window.getCharacters;
     if (typeof refresh !== 'function' || !Array.isArray(ctx.characters)) {
-        const error = new Error('Character refresh is unavailable. HTTP 200 alone cannot confirm creation. No character was created.');
+        const error = new Error("캐릭터 목록을 새로 고칠 수 없어 만들지 않았어요.");
         error.code = 'JOURNAL_HOST_UNAVAILABLE';
         throw error;
     }
@@ -15090,7 +15196,7 @@ async function createCharacterAPI(data, { journaled = true } = {}) {
         const newAvatar = (await res.text()).trim();
         _dbgAdd('CHAR_CREATE_SERVER_OK', { avatar: newAvatar });
         if (!/^[^/\\]+\.png$/i.test(newAvatar) || existing.has(newAvatar)) {
-            throw new Error('Character creation outcome is uncertain. Verify the returned avatar before retrying.');
+            throw new Error("캐릭터가 만들어졌는지 확인하지 못했어요. 목록을 확인해 주세요.");
         }
         // A successful creation response alone is insufficient on older hosts.
         const check = await fetch('/api/characters/get', {
@@ -15099,7 +15205,7 @@ async function createCharacterAPI(data, { journaled = true } = {}) {
         });
         const saved = check.ok ? await check.json() : null;
         if (!saved || saved.avatar !== newAvatar || !saved.name) {
-            throw new Error('Character creation outcome is uncertain. The new card could not be verified.');
+            throw new Error("새 카드를 확인하지 못했어요. 목록을 확인해 주세요.");
         }
         await refresh.call(ctx);
         const chars = SillyTavern.getContext().characters || window.characters || [];
@@ -15121,7 +15227,7 @@ async function createCharacterAPI(data, { journaled = true } = {}) {
         } else {
             console.error(`[ST-Copilot-Debug] Character "${newAvatar}" is missing from ST cache!`);
             _dbgAdd('CHAR_CREATE_CACHE_MISSING', { avatar: newAvatar });
-            throw new Error('Character creation outcome is uncertain: the created character is absent after refresh.');
+            throw new Error("만든 캐릭터가 목록에 보이지 않아요. 새로고침해서 확인해 주세요.");
         }
 
         try {
@@ -15139,7 +15245,7 @@ async function createCharacterAPI(data, { journaled = true } = {}) {
 
         return true;
     } catch (cause) {
-        const error = new Error(`Character creation outcome is uncertain: ${cause.message}. Inspect the character list before creating another card.`, { cause });
+        const error = new Error(`캐릭터가 만들어졌는지 확인하지 못했어요: ${cause.message}. 다시 만들기 전에 목록을 확인해 주세요.`, { cause });
         error.code = 'CHARACTER_CREATION_UNCERTAIN';
         throw error;
     }
@@ -16977,12 +17083,12 @@ function bindNativePromptReply(session, msg, snapshot, firstNewItem = 0) {
 
 function promptChangePreview(change) {
     const parts = [];
-    for (const replacement of change.replacements || []) parts.push('Replace exact text:\n− ' + replacement.find + '\n+ ' + replacement.replace);
+    for (const replacement of change.replacements || []) parts.push("이 글을 바꿔요:\n− " + replacement.find + '\n+ ' + replacement.replace);
     for (const operation of change.operations || []) {
         const label = operation.type.replaceAll('_', ' ');
         parts.push(label + (operation.target ? ' around: ' + operation.target : '') + (operation.text !== undefined ? '\n' + operation.text : ''));
     }
-    if (change.settings && Object.keys(change.settings).length) parts.push('Settings: ' + JSON.stringify(change.settings, null, 2));
+    if (change.settings && Object.keys(change.settings).length) parts.push("설정: " + JSON.stringify(change.settings, null, 2));
     return parts.join('\n\n');
 }
 
@@ -17030,11 +17136,11 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
     const items = readNativePromptBlocks(msg.content).flatMap(block => block.changes);
     if (!items.length) return;
     const { card: frame, header, dismissButton, list, footer: batchFooter } = createProposalTemplate({
-        title: 'Proposed Prompt Changes', count: `${items.length} changes`, iconHtml: I.edit,
+        title: "프롬프트 수정안", count: `${items.length}건`, iconHtml: I.edit,
     });
     frame.className += ' scp-native-prompt-review-frame scp-native-prompt-card';
     frame.dataset.for = msg.id;
-    dismissButton.title = 'Dismiss all';
+    dismissButton.title = "모두 닫기";
     dismissButton.disabled = true;
     frame.append(header, list, batchFooter);
     const actions = body.querySelector('.scp-msg-actions');
@@ -17060,7 +17166,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
         preview.textContent = isLong ? previewText.slice(0, 120) + '…' : previewText;
         if (isLong) {
             let expanded = false;
-            preview.title = 'Click to expand'; preview.style.cursor = 'pointer';
+            preview.title = "눌러서 펼치기"; preview.style.cursor = 'pointer';
             preview.addEventListener('click', event => {
                 event.stopPropagation();
                 if (window.getSelection()?.toString()) return;
@@ -17072,9 +17178,9 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
         if (entry?.status === 'applied') card.className += ' scp-lb-item-applied';
         if (entry?.status === 'rejected') card.className += ' scp-lb-item-rejected';
         const actionMeta = change.content !== undefined && !change.replacements?.length
-            ? { label: 'Overwrite', icon: 'reset' }
+            ? { label: "전체 교체", icon: 'reset' }
             : change.replacements?.length
-                ? { label: `Replace${change.replacements.length > 1 ? ` (${change.replacements.length})` : ''}`, icon: 'edit' }
+                ? { label: `부분 교체${change.replacements.length > 1 ? ` (${change.replacements.length})` : ''}`, icon: 'edit' }
                 : { label: '편집', icon: 'edit' };
         populateProposalItemMeta(itemMeta, {
             title: entry?.target || change.id,
@@ -17084,9 +17190,9 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
         });
         itemHeader.append(itemMeta, actions); card.append(itemHeader, preview); list.append(card);
         const bound = sourceCurrent() && (row.anchorError || isValidNativePromptUndoData(row.undo));
-        if (!bound) { badge.textContent = 'Read-only proposal. Request a new proposal for this prompt in the active preset.'; continue; }
-        badge.textContent = row.anchorError && entry.status === 'pending' ? row.anchorError : 'SillyTavern prompt · ' + (entry.persistence || entry.status);
-        const diff = document.createElement('button'); diff.type = 'button'; diff.className = 'scp-lb-proposal-diff-btn'; diff.title = 'View diff'; diff.setAttribute('aria-label', 'View diff'); diff.innerHTML = I.diff;
+        if (!bound) { badge.textContent = "볼 수만 있는 수정안이에요. 지금 프리셋으로 새로 요청해 주세요."; continue; }
+        badge.textContent = row.anchorError && entry.status === 'pending' ? row.anchorError : "실리태번 프롬프트 · " + (entry.persistence || entry.status);
+        const diff = document.createElement('button'); diff.type = 'button'; diff.className = 'scp-lb-proposal-diff-btn'; diff.title = "변경 비교"; diff.setAttribute('aria-label', "변경 비교"); diff.innerHTML = I.diff;
         diff.addEventListener('click', () => openTextDiffModal(entry.target, row.undo.beforeSettings ? JSON.stringify(row.undo.beforeSettings, null, 2) : row.undo.before, row.undo.afterSettings ? JSON.stringify(row.undo.afterSettings, null, 2) : row.undo.after));
         if (entry.status !== 'pending' || entry.applyPending || entry.persistence || isChangeProposalOperationLive(entry)) {
             actions.append(diff);
@@ -17095,7 +17201,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
         pendingIds.push(entry.id); pendingCards.push(card);
         const apply = document.createElement('button'), reject = document.createElement('button');
         apply.type = reject.type = 'button'; apply.className = 'menu_button scp-lb-proposal-item-manual scp-lb-proposal-item-apply'; reject.className = 'scp-lb-proposal-item-reject';
-        apply.textContent = '적용'; apply.title = 'Apply and keep a local snapshot for Undo.'; reject.textContent = '✕'; reject.title = 'Reject this change'; reject.setAttribute('aria-label', 'Reject this change');
+        apply.textContent = '적용'; apply.title = "적용하고 되돌리기용 기록을 남겨요."; reject.textContent = '✕'; reject.title = "이 수정 거절"; reject.setAttribute('aria-label', "이 수정 거절");
 
         const canUse = () => sourceCurrent() && card.isConnected && entry.status === 'pending' && !entry.persistence;
         const refresh = () => {
@@ -17108,7 +17214,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
             const label = status === 'applied' ? '✓ **ACCEPTED**' : '✕ **REJECTED**';
             chat.addHistoryToSwipe?.(msg.id, [`${label}: ✎ EDIT SillyTavern prompt "${entry.target}"`]);
         };
-        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'scp-lb-proposal-edit-toggle'; edit.textContent = '✎'; edit.title = 'Edit before applying'; edit.setAttribute('aria-label', 'Edit before applying');
+        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'scp-lb-proposal-edit-toggle'; edit.textContent = '✎'; edit.title = "적용 전에 직접 수정"; edit.setAttribute('aria-label', "적용 전에 직접 수정");
         edit.addEventListener('click', () => {
             if (!canUse() || isChangeProposalOperationLive(entry)) return;
             const existing = card.querySelector('.scp-native-prompt-editor');
@@ -17116,10 +17222,10 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
             apply.disabled = true;
             const panel = document.createElement('div'); panel.className = 'scp-lb-proposal-edit-panel scp-native-prompt-editor';
             const field = document.createElement('textarea'); field.className = 'scp-lb-pe-textarea'; field.rows = 8;
-            field.value = row.undo.after; field.setAttribute('aria-label', 'Edit proposed prompt text');
+            field.value = row.undo.after; field.setAttribute('aria-label', "수정안 내용 고치기");
             const save = document.createElement('button'), cancel = document.createElement('button');
             save.type = cancel.type = 'button'; save.className = cancel.className = 'scp-action-btn';
-            save.textContent = 'Save proposal'; cancel.textContent = '취소';
+            save.textContent = "수정안 저장"; cancel.textContent = '취소';
             cancel.addEventListener('click', () => { panel.remove(); apply.disabled = !!row.anchorError; });
             const draft = structuredClone(change);
             const status = el('div', '', 'scp-sp-hint');
@@ -17147,7 +17253,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
                 for (const button of panel.querySelectorAll('.scp-review-link')) button.disabled = manual;
                 for (const choices of panel.querySelectorAll('.scp-anchor-results')) choices.replaceChildren();
                 status.textContent = manual
-                    ? 'Saving will replace the full prompt. Undo your text edits to adjust anchors again.'
+                    ? "저장하면 프롬프트 전체가 바뀌어요. 고칠 위치만 다시 조정하려면 글 수정을 취소하세요."
                     : '';
             });
             for (const [i, op] of (draft.operations || draft.replacements).entries()) {
@@ -17156,7 +17262,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
                 const anchor = document.createElement('textarea');
                 anchor.className = 'scp-lb-pe-textarea scp-native-prompt-anchor';
                 anchor.value = op[key]; anchor.rows = 2;
-                const label = 'Anchor ' + (i + 1) + ' · ' + (op.type || 'replace').replaceAll('_', ' ');
+                const label = "고칠 위치 " + (i + 1) + ' · ' + (op.type || 'replace').replaceAll('_', ' ');
                 anchor.setAttribute('aria-label', label);
                 anchor.addEventListener('input', () => { op[key] = anchor.value; updatePreview(); });
                 anchors.push(el('label', label), anchor);
@@ -17169,7 +17275,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
                     : { id: change.id, replacements: [], operations: [{ type: 'full_content', text: field.value }] };
                 try {
                     const content = applyNativePromptChange(row.undo.before, revised);
-                    if (content === row.undo.before && sameCanonicalJson(row.undo.beforeSettings, row.undo.afterSettings)) throw new Error('The proposal does not change the prompt.');
+                    if (content === row.undo.before && sameCanonicalJson(row.undo.beforeSettings, row.undo.afterSettings)) throw new Error("바뀌는 내용이 없어요.");
                 } catch (error) { status.textContent = error.message; return; }
                 let offset = 0;
                 const block = readNativePromptBlocks(msg.content).find(block => {
@@ -17188,7 +17294,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
                     rows: [{ id: row.undo.id, name: row.undo.beforeSettings?.name || change.id, content: row.undo.before, settings: row.undo.beforeSettings }] });
                 refresh();
             });
-            panel.append(el('label', 'Proposed text'), field);
+            panel.append(el('label', "수정한 글"), field);
             for (let i = 1; i < anchors.length; i += 2) {
                 panel.append(anchors[i-1], anchors[i]);
                 anchorHelp(panel, anchors[i], () => row.undo.before);
@@ -17204,27 +17310,27 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
             if (!canUse() || isChangeProposalOperationLive(entry)) return;
             apply.disabled = reject.disabled = true;
             if (await transitionChangeProposalEvent(session, entry.id, 'rejected')) { await notifyDecision('rejected'); refresh(); }
-            else { badge.textContent = 'The session file did not confirm this rejection.'; reject.disabled = false; }
+            else { badge.textContent = "거절한 내용이 저장됐는지 확인하지 못했어요."; reject.disabled = false; }
         };
         reject.addEventListener('click', rejectAction);
         const applyAction = async () => {
             if (!canUse() || isChangeProposalOperationLive(entry)) return;
             if (apply.disabled || row.anchorError) return;
             const allowed = () => sourceCurrent() && getEffectiveSettings(session).nativePromptProposals !== false;
-            if (!allowed() || inspectNativePrompt(row.undo) !== 'before') { badge.textContent = 'The preset, prompt text, or proposal setting changed. Request a fresh edit.'; return; }
+            if (!allowed() || inspectNativePrompt(row.undo) !== 'before') { badge.textContent = "프리셋이나 프롬프트가 바뀌었어요. 수정안을 새로 요청해 주세요."; return; }
             apply.disabled = reject.disabled = true;
             const owner = {};
             try {
                 if (!await prepareChangeProposalEvent(session, entry.id, { undoData: row.undo, reversible: true, applyPending: true, operationOwner: owner })) {
-                    badge.textContent = 'The session file did not confirm the apply request.'; return;
+                    badge.textContent = "적용 요청이 저장됐는지 확인하지 못했어요."; return;
                 }
-                if (!allowed()) { badge.textContent = 'The active source changed.'; return; }
+                if (!allowed()) { badge.textContent = "원문이 바뀌었어요."; return; }
                 if (row.undo.beforeSettings) await writeNativePromptSettings(row.undo, row.undo.beforeSettings, row.undo.afterSettings, allowed);
                 else await writeNativePromptText(row.undo, row.undo.before, row.undo.after, allowed);
                 if (await transitionChangeProposalEvent(session, entry.id, 'applied', { operationOwner: owner })) { await notifyDecision('applied'); refresh(); }
-                else badge.textContent = 'Preset saved. Open the Journal to check the session record.';
+                else badge.textContent = "프리셋을 저장했어요. 변경 이력에서 기록을 확인하세요.";
             } catch (error) {
-                badge.textContent = error.message || 'The preset save could not be confirmed. Open the Journal to check it.';
+                badge.textContent = error.message || "프리셋이 저장됐는지 확인하지 못했어요. 변경 이력을 확인하세요.";
             } finally {
                 releaseChangeProposalOperation(session, entry.id, owner);
                 if (sourceCurrent() && !entry.applyPending && !entry.persistence && entry.status === 'pending') apply.disabled = reject.disabled = false;
@@ -17237,7 +17343,7 @@ function renderNativePromptReview(msg, wrap, session = getActiveSession(false), 
     if (pendingIds.length) {
         const footer = batchFooter;
         footer.className += ' scp-native-prompt-card scp-native-prompt-batch';
-        for (const [label, method, outcome, className] of [['Apply All', '_applyProposal', 'applied', 'scp-lb-proposal-apply'], ['Reject All', '_rejectProposal', 'rejected', 'scp-lb-proposal-reject']]) {
+        for (const [label, method, outcome, className] of [["모두 적용", '_applyProposal', 'applied', 'scp-lb-proposal-apply'], ["모두 거절", '_rejectProposal', 'rejected', 'scp-lb-proposal-reject']]) {
             const button = document.createElement('button'); button.type = 'button'; button.textContent = label; button.className = className;
             button.disabled = nativeBatchSessions.has(session);
             const selection = outcome === 'applied' ? selectionFor(pendingCards, () => true, button) : null;
@@ -17390,7 +17496,7 @@ function getStatBuckets(scope, period) {
             const v = obj[_toDateKey(d)];
             const vals = v ? v.slice() : EMPTY();
             while (vals.length < _STAT_N) vals.push(0);
-            const lbl = i === 0 ? 'Today' : `${d.getMonth()+1}/${d.getDate()}`;
+            const lbl = i === 0 ? "오늘" : `${d.getMonth()+1}/${d.getDate()}`;
             results.push({ label: lbl, vals });
         }
     } else if (period === 'week') {
@@ -17403,7 +17509,7 @@ function getStatBuckets(scope, period) {
                 const v = obj[_toDateKey(day)];
                 if (v) v.forEach((n, i) => { if (i < _STAT_N) agg[i] += (n || 0); });
             }
-            results.push({ label: w === 0 ? 'This wk' : `${wStart.getMonth()+1}/${wStart.getDate()}`, vals: agg });
+            results.push({ label: w === 0 ? "이번 주" : `${wStart.getMonth()+1}/${wStart.getDate()}`, vals: agg });
         }
     } else if (period === 'month') {
         for (let m = 11; m >= 0; m--) {
@@ -17831,8 +17937,8 @@ function openDiffModal(change, originalEntry) {
         newContent = originalContent + (change.content || '');
     }
 
-    const entryName = change.name || originalEntry?.comment || `Entry #${change.uid || '?'}`;
-    const title = `Diff: "${entryName}" in ${change.worldName || '?'}`;
+    const entryName = change.name || originalEntry?.comment || `항목 #${change.uid || '?'}`;
+    const title = `변경 비교: ${change.worldName || '?'}의 ‘${entryName}’`;
     const proposed = {...structuredClone(originalEntry||{}),content:newContent};
     if (change.name !== undefined) proposed.comment = change.name;
     patchLorebookSettings(proposed, change);
@@ -17850,14 +17956,14 @@ function renderLBHistoryContent(msg, contentEl) {
     const dismissed = lines.filter(l => l.includes('DISMISSED')).length;
 
     const summaryParts = [];
-    if (accepted) summaryParts.push(`${accepted} applied`);
-    if (rejected) summaryParts.push(`${rejected} rejected`);
-    if (dismissed) summaryParts.push(`${dismissed} dismissed`);
-    const summaryStr = summaryParts.length ? summaryParts.join(', ') : `${lines.length} change${lines.length !== 1 ? 's' : ''}`;
+    if (accepted) summaryParts.push(`${accepted}건 적용`);
+    if (rejected) summaryParts.push(`${rejected}건 거절`);
+    if (dismissed) summaryParts.push(`${dismissed}건 닫음`);
+    const summaryStr = summaryParts.length ? summaryParts.join(', ') : `변경 ${lines.length}건`;
 
     const summaryRow = document.createElement('div');
     summaryRow.style.cssText = 'font-size:12px;font-weight:600;color:var(--scp-text);margin-bottom:4px';
-    summaryRow.textContent = `System Notification: ${summaryStr}`;
+    summaryRow.textContent = `수정 결과: ${summaryStr}`;
     contentEl.appendChild(summaryRow);
 
     if (lines.length) {
@@ -17865,7 +17971,7 @@ function renderLBHistoryContent(msg, contentEl) {
         details.className = 'scp-hist-details';
         const summary = document.createElement('summary');
         summary.className = 'scp-hist-summary';
-        summary.textContent = 'Show details';
+        summary.textContent = "자세히 보기";
         details.appendChild(summary);
 
         const detailsBody = document.createElement('div');
@@ -17925,7 +18031,7 @@ function appendLBHistoryEl(msg, afterMsgId = null) {
     const closeBtn = document.createElement('button');
     closeBtn.className = 'scp-msg-btn scp-lb-history-close';
     closeBtn.innerHTML = I.x;
-    closeBtn.title = 'Dismiss notification';
+    closeBtn.title = "알림 닫기";
     closeBtn.addEventListener('click', () => {
         const session = getCurrentSession();
         deleteMsg(session, msg.id);
@@ -17996,13 +18102,13 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
         if (bookName) loadedBooks.add(bookName);
 
         if (!data) {
-            const msg = `Lorebook not found: "${change.worldName || '(empty)'}" — is it active in this chat?`;
-            toastr.error(`[LB] ${msg}`, EXT_DISPLAY, { timeOut: 10000 });
+            const msg = `로어북을 찾지 못했어요: ‘${change.worldName || '(empty)'}’. 이 채팅에서 켜져 있나요?`;
+            toastr.error(`[로어북] ${msg}`, EXT_DISPLAY, { timeOut: 10000 });
             console.error(`[${EXT_DISPLAY}] applyLBChanges: ${msg}`, change);
             continue;
         }
         if (!bookName) {
-            toastr.error(`[LB] Could not resolve book name for change: "${change.name || change.uid || '?'}"`, EXT_DISPLAY, { timeOut: 10000 });
+            toastr.error(`[로어북] 어느 로어북의 수정인지 찾지 못했어요: ‘${change.name || change.uid || '?'}’`, EXT_DISPLAY, { timeOut: 10000 });
             continue;
         }
         if (data._embedded) {
@@ -18026,7 +18132,7 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
     }
 
     if (!Object.keys(bookCache).length) {
-        if (changes.length > 0) toastr.warning('[LB] No changes were applied — see browser console (F12) for details', EXT_DISPLAY, { timeOut: 10000 });
+        if (changes.length > 0) toastr.warning("[로어북] 적용한 수정이 없어요. 자세한 내용은 브라우저 콘솔(F12)에 있어요.", EXT_DISPLAY, { timeOut: 10000 });
         return [];
     }
 
@@ -18043,17 +18149,17 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
     const savedBooks = new Set();
     for (const [name, data] of Object.entries(bookCache)) {
         try {
-            if (!current()) throw new Error('The active session changed before lorebook save.');
+            if (!current()) throw new Error("로어북을 저장하기 전에 다른 대화로 바뀌었어요.");
             const fresh = await fetchWorldInfoBook(name, { fresh: true });
-            if (!current()) throw new Error('The active session changed before lorebook save.');
-            if (!fresh) throw new Error('Fresh lorebook data is unavailable. No replacement was saved.');
+            if (!current()) throw new Error("로어북을 저장하기 전에 다른 대화로 바뀌었어요.");
+            if (!fresh) throw new Error("최신 로어북을 불러오지 못해 저장하지 않았어요.");
             const merged = mergeLorebookSnapshots(fresh, captured.filter(item => item.bookName === name));
-            if (!current()) throw new Error('The active session changed before lorebook save.');
+            if (!current()) throw new Error("로어북을 저장하기 전에 다른 대화로 바뀌었어요.");
             await saveWorldInfoBook(name, merged);
             savedBooks.add(name);
         } catch (e) {
             delete wiCache[name];   // never keep a stale/half-applied copy around
-            toastr.error(`[LB] Save failed for "${name}": ${e.message}`, EXT_DISPLAY, { timeOut: 12000 });
+            toastr.error(`[로어북] ‘${name}’을(를) 저장하지 못했어요: ${e.message}`, EXT_DISPLAY, { timeOut: 12000 });
         }
     }
 
@@ -18067,7 +18173,7 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
 }
 
 function stageLorebookChange(work, change, origEntry, bookName, manual = false) {
-    const anchorWhy = reason => reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found';
+    const anchorWhy = reason => reason === 'ambiguous' ? "이(가) 여러 곳에 있어요" : "을(를) 찾지 못했어요";
     if (change.action === 'add') {
         const entries = Object.values(work.entries);
         const matchesName = entry => entry.comment && entry.comment.toLowerCase() === (change.name || '').toLowerCase();
@@ -18113,7 +18219,7 @@ function stageLorebookChange(work, change, origEntry, bookName, manual = false) 
         return { bookName, uid: newUid, targetKey: String(newUid), beforeEntry: null, afterEntry: structuredClone(work.entries[newUid]) };
     } else if (change.action === 'edit') {
         if (!origEntry) {
-            toastr.error(`[LB] Entry not found for edit: "${change.name || change.uid || '?'}" in "${bookName}"`, EXT_DISPLAY, { timeOut: 10000 });
+            toastr.error(`[로어북] ‘${bookName}’에서 고칠 항목 ‘${change.name || change.uid || '?'}’을(를) 찾지 못했어요.`, EXT_DISPLAY, { timeOut: 10000 });
             return null;
         }
         const beforeEntry = structuredClone(origEntry);
@@ -18147,7 +18253,7 @@ function stageLorebookChange(work, change, origEntry, bookName, manual = false) 
         return { bookName, uid: origEntry.uid, targetKey, beforeEntry, afterEntry: structuredClone(origEntry) };
     } else if (change.action === 'patch') {
         if (!origEntry) {
-            toastr.error(`[LB] Entry not found for patch: "${change.name || change.uid || '?'}" in "${bookName}"`, EXT_DISPLAY, { timeOut: 10000 });
+            toastr.error(`[로어북] ‘${bookName}’에서 고칠 항목 ‘${change.name || change.uid || '?'}’을(를) 찾지 못했어요.`, EXT_DISPLAY, { timeOut: 10000 });
             return null;
         }
         const beforeEntry = structuredClone(origEntry);
@@ -18157,7 +18263,7 @@ function stageLorebookChange(work, change, origEntry, bookName, manual = false) 
         for (const patch of (change.patches || [])) {
             const { result, matched, reason } = applySearchReplaceToField(current, patch.search || '', patch.replace || '');
             if (!matched) {
-                toastr.warning(`[LB] SEARCH ${anchorWhy(reason)} in "${origEntry.comment}": "${(patch.search || '').slice(0, 60)}"`, EXT_DISPLAY, { timeOut: 8000 });
+                toastr.warning(`[로어북] ‘${origEntry.comment}’에서 고칠 글이 ${anchorWhy(reason)}: ‘${(patch.search || '').slice(0, 60)}’`, EXT_DISPLAY, { timeOut: 8000 });
                 allMatched = false;
                 break;
             }
@@ -18239,12 +18345,12 @@ function mergeLorebookSnapshots(fresh, snapshots, manual = false) {
         if ((snapshot.beforeEntry === null && matches.length) ||
             (manual && snapshot.beforeEntry !== null && matches.length !== 1) ||
             JSON.stringify(journalValue(live)) !== JSON.stringify(journalValue(snapshot.beforeEntry))) {
-            throw new Error('Lorebook target changed during intent confirmation.');
+            throw new Error("적용하는 사이 로어북이 바뀌었어요.");
         }
         if (manual && snapshot.beforeEntry === null) {
             const addedName = snapshot.afterEntry?.comment?.toLowerCase();
             if (addedName && Object.values(merged.entries).some(entry => entry.comment?.toLowerCase() === addedName)) {
-                throw new Error('A matching lorebook entry appeared during intent confirmation.');
+                throw new Error("적용하는 사이 같은 이름의 항목이 생겼어요.");
             }
         }
         if (snapshot.afterEntry === null) delete merged.entries[snapshot.targetKey];
@@ -18341,7 +18447,7 @@ async function dispatchManualLorebookApply(session, source, changes, previewTarg
         const quiet = await host.waitForNativeSaves(name);
         if (!quiet() || !current()) {
             result.interrupted = true;
-            result.interruptReason = !current() ? 'The active chat or proposal changed while waiting for SillyTavern.' : 'The target lorebook was edited in SillyTavern during the save wait.';
+            result.interruptReason = !current() ? "저장을 기다리는 동안 채팅이나 수정안이 바뀌었어요." : "저장을 기다리는 동안 실리태번에서 로어북이 수정됐어요.";
             break;
         }
         if (!await mergeLatest() || !current() || !quiet()) continue;
@@ -18358,14 +18464,14 @@ async function dispatchManualLorebookApply(session, source, changes, previewTarg
         if (prepared.length !== plan.operations.length || !current()) {
             for (const change of prepared) await prepareChangeProposalEvent(session, change.proposalId, { applyPending: undefined, operationOwner: owner });
             result.interrupted = true;
-            result.interruptReason = !current() ? 'The active chat or proposal changed before saving.' : 'Could not record the Undo snapshot in the journal (check browser storage / reload if another tab is open).';
+            result.interruptReason = !current() ? "저장하기 전에 채팅이나 수정안이 바뀌었어요." : "되돌리기용 기록을 남기지 못했어요. 브라우저 저장 공간을 확인하거나, 다른 탭이 열려 있다면 새로고침해 주세요.";
             break;
         }
         const merged = await mergeLatest();
         if (!merged || !current() || !quiet()) {
-            for (const change of prepared) await transitionChangeProposalEvent(session, change.proposalId, 'failed', { operationOwner: owner, reason: 'The target changed before Apply. Request a fresh proposal.' });
+            for (const change of prepared) await transitionChangeProposalEvent(session, change.proposalId, 'failed', { operationOwner: owner, reason: "적용하기 전에 원문이 바뀌었어요. 수정안을 새로 요청해 주세요." });
             result.interrupted = true;
-            result.interruptReason = 'The target lorebook or proposal changed before sending to SillyTavern.';
+            result.interruptReason = "실리태번에 보내기 전에 로어북이나 수정안이 바뀌었어요.";
             continue;
         }
         result.consumed += prepared.length;
@@ -18379,12 +18485,12 @@ async function dispatchManualLorebookApply(session, source, changes, previewTarg
                 const saved = await host.load(name);
                 if (!current() || !saved || !plan.snapshots.every(s =>
                     JSON.stringify(journalValue(saved.entries?.[s.targetKey])) === JSON.stringify(journalValue(s.afterEntry)))) {
-                    throw new Error('New lorebook could not be verified.');
+                    throw new Error("새 로어북이 저장됐는지 확인하지 못했어요.");
                 }
                 try {
-                    if (!await bindNewLorebookToCharacter(name, plan.newOwner)) throw new Error('Additional lorebook binding unavailable.');
+                    if (!await bindNewLorebookToCharacter(name, plan.newOwner)) throw new Error("추가 로어북으로 연결할 수 없어요.");
                 } catch (error) {
-                    toastr.warning('Book saved. Could not attach it to the character. Check Additional Lorebooks.', EXT_DISPLAY);
+                    toastr.warning("로어북은 저장했지만 캐릭터에 연결하지 못했어요. 추가 로어북 설정을 확인해 주세요.", EXT_DISPLAY);
                     console.warn('[ST-Copilot] Lorebook binding failed', error);
                 }
             }
@@ -18394,7 +18500,7 @@ async function dispatchManualLorebookApply(session, source, changes, previewTarg
                 if (!current()) { result.interruptedAfterHost = true; break; }
                 const applied = observed === 'after';
                 if (!await transitionChangeProposalEvent(session, change.proposalId, applied ? 'applied' : 'failed', {
-                    operationOwner: owner, reason: applied ? '' : 'The lorebook no longer matches the saved snapshot. Review the target.',
+                    operationOwner: owner, reason: applied ? '' : "로어북이 저장된 기록과 달라요. 내용을 확인해 주세요.",
                 })) result.error = true;
                 if (!applied) result.error = true;
             }
@@ -18409,9 +18515,9 @@ async function dispatchManualLorebookApply(session, source, changes, previewTarg
 
 async function readLorebookJournalValue(data) {
     const book = await getManualLorebookHost()?.load(data?.bookName);
-    if (!book?.entries) throw new Error('The lorebook is unavailable.');
+    if (!book?.entries) throw new Error("로어북을 찾을 수 없어요.");
     const entries = Object.values(book.entries).filter(entry => String(entry.uid) === String(data.uid));
-    if (entries.length > 1) throw new Error('The lorebook target is ambiguous.');
+    if (entries.length > 1) throw new Error("어느 로어북을 고칠지 정하지 못했어요.");
     return entries[0] || null;
 }
 
@@ -18421,8 +18527,8 @@ async function _undoLorebookProposal(undoData) {
     if (!undoData?.bookName || undoData.bookName === '[C Book]' || undoData.uid === undefined || !Object.hasOwn(undoData, 'afterEntry')) return { status: 'non-revertible' };
     const { bookName, uid, targetKey, beforeEntry, afterEntry } = undoData;
     const currentBook = await getManualLorebookHost()?.load(bookName);
-    if (!currentBook || currentBook._embedded || !currentBook.entries) return { status: 'failed', reason: 'The lorebook could not be re-read.' };
-    if (!current()) return { status: 'conflict', reason: 'The active session changed.' };
+    if (!currentBook || currentBook._embedded || !currentBook.entries) return { status: 'failed', reason: "로어북을 다시 읽지 못했어요." };
+    if (!current()) return { status: 'conflict', reason: "다른 대화로 바뀌었어요." };
     const matches = Object.entries(currentBook.entries).filter(([, entry]) => String(entry?.uid) === String(uid));
     if (afterEntry === null) {
         if (matches.length || Object.hasOwn(currentBook.entries, targetKey)) return { status: 'conflict' };
@@ -18442,7 +18548,7 @@ async function _undoLorebookProposal(undoData) {
         restored.entries[targetKey] = structuredClone(beforeEntry);
     }
     const host = getManualLorebookHost();
-    if (!host) return { status: 'failed', reason: 'The lorebook save API is unavailable.' };
+    if (!host) return { status: 'failed', reason: "로어북 저장 기능을 사용할 수 없어요." };
     const quiet = await host.waitForNativeSaves(bookName);
     if (!quiet() || !current() || await inspectLorebookProposal(undoData) !== 'after' || !quiet() || !current()) return { status: 'conflict' };
     const latest = await host.load(bookName);
@@ -18450,15 +18556,15 @@ async function _undoLorebookProposal(undoData) {
     // Merge only this entry; keep newer edits to every sibling entry.
     const latestRestored = mergeLorebookSnapshots(latest, [{ ...undoData, beforeEntry: afterEntry, afterEntry: beforeEntry }], true);
     try { await host.requestSave(bookName, latestRestored); }
-    catch (error) { return { status: 'unconfirmed', reason: `Outcome uncertain: ${error?.message || 'Lorebook save failed.'}` }; }
+    catch (error) { return { status: 'unconfirmed', reason: `저장 결과를 확인하지 못했어요: ${error?.message || "로어북을 저장하지 못했어요."}` }; }
 
     const verified = await getManualLorebookHost()?.load(bookName);
-    if (!verified || verified._embedded) return { status: 'unconfirmed', reason: 'The undo save completed but could not be verified.' };
+    if (!verified || verified._embedded) return { status: 'unconfirmed', reason: "되돌리기를 저장했지만 결과를 확인하지 못했어요." };
     const afterUndo = Object.entries(verified.entries || {}).filter(([, entry]) => String(entry?.uid) === String(uid));
     const restoredExactly = beforeEntry === null
         ? afterUndo.length === 0
         : afterUndo.length === 1 && afterUndo[0][0] === String(targetKey) && JSON.stringify(journalValue(afterUndo[0][1])) === JSON.stringify(journalValue(beforeEntry));
-    return restoredExactly ? { status: 'undone' } : { status: 'unconfirmed', reason: 'The saved undo value did not match the captured prior entry.' };
+    return restoredExactly ? { status: 'undone' } : { status: 'unconfirmed', reason: "되돌린 값이 이전 내용과 달라요." };
 }
 
 function acceptSiblingProposalSourceVersions(messageId, currentCard, messageContainer) {
@@ -18510,7 +18616,7 @@ function bindProposalItemVersion(session, change, source, sourceMessageId, sourc
     delete change.sourceIdentityBusyVersion;
     const baseId = change.proposalId;
     if (change.sourceIdentityAmbiguous === true && change.sourceIdentityAmbiguousVersion === version) {
-        return { id: baseId, status: 'pending', readOnly: true, reason: 'The edited proposal identity conflicts with imported history. Source retained; no action is safe.' };
+        return { id: baseId, status: 'pending', readOnly: true, reason: "수정한 내용이 가져온 기록과 겹쳐서 적용할 수 없어요. 원문은 그대로예요." };
     }
     delete change.sourceIdentityAmbiguous;
     delete change.sourceIdentityAmbiguousVersion;
@@ -18525,10 +18631,10 @@ function bindProposalItemVersion(session, change, source, sourceMessageId, sourc
         (!item.sourceItemVersion || item.sourceItemVersion === version)))) {
         change.sourceIdentityAmbiguous = true;
         change.sourceIdentityAmbiguousVersion = version;
-        return { id: baseId, status: 'pending', readOnly: true, reason: 'This source is owned by read-only or ambiguous imported history. Source retained; no action is safe.' };
+        return { id: baseId, status: 'pending', readOnly: true, reason: "가져온 기록에 속한 항목이라 적용할 수 없어요. 원문은 그대로예요." };
     }
     if (baseMatches.length === 1 && entry?.status === 'pending' && sameOrigin(entry) && (entry.applyPending || entry.persistence || isChangeProposalOperationLive(entry))) {
-        return { ...entry, readOnly: true, reason: 'This exact source is part of an Apply already being saved. Wait for that attempt to finish.' };
+        return { ...entry, readOnly: true, reason: "이미 적용 중이에요. 끝날 때까지 기다려 주세요." };
     }
     if (source === 'lorebook') {
         // An edited proposal may carry a derived ID. Returning it to the consumed
@@ -18556,7 +18662,7 @@ function bindProposalItemVersion(session, change, source, sourceMessageId, sourc
             if (candidateEntry?.readOnly || matches.length > 1) {
                 change.sourceIdentityAmbiguous = true;
                 change.sourceIdentityAmbiguousVersion = version;
-                return { id: baseId, status: 'pending', readOnly: true, reason: 'A derived proposal identity belongs to read-only or ambiguous imported history. Source retained; no action is safe.' };
+                return { id: baseId, status: 'pending', readOnly: true, reason: "가져온 기록과 겹치는 항목이라 적용할 수 없어요. 원문은 그대로예요." };
             }
             const sameVersionOrigin = candidateEntry && sameOrigin(candidateEntry) && candidateEntry.sourceItemVersion === version;
             const legacyPending = candidateEntry && sameOrigin(candidateEntry) && candidateEntry.status === 'pending' && !candidateEntry.sourceItemVersion;
@@ -18565,7 +18671,7 @@ function bindProposalItemVersion(session, change, source, sourceMessageId, sourc
         if (!resolved) {
             change.sourceIdentityAmbiguous = true;
             change.sourceIdentityAmbiguousVersion = version;
-            return { id: baseId, status: 'pending', readOnly: true, reason: 'The edited proposal identity conflicts with 1,000 imported journal IDs. Source retained; no action is safe.' };
+            return { id: baseId, status: 'pending', readOnly: true, reason: "가져온 기록과 겹치는 번호가 너무 많아 적용할 수 없어요. 원문은 그대로예요." };
         }
     }
     if (reservedIds && change.proposalId !== baseId) reservedIds.add(change.proposalId);
@@ -18603,12 +18709,12 @@ function renderProposalCard(changes, msgEl) {
         let entry = bindProposalItemVersion(journalSession, change, 'lorebook', msgEl.dataset.id, sourceSwipeIndex, sourceSwipeIdentity, reservedProposalIds);
         if (!entry) {
             const action = change.action || 'edit';
-            const target = `${change.worldName || '(active lorebook)'} / ${change.name || change.uid || 'new entry'}`;
+            const target = `${change.worldName || "(활성 로어북)"} / ${change.name || change.uid || "새 항목"}`;
             const detail = change.content || change.patches?.map(p => `${p.search || p.anchor || ''} -> ${p.replace || ''}`).join('\n') || change.action;
             entry = recordChangeProposalEvent(journalSession, {
                 id: change.proposalId, source: 'lorebook', sourceMessageId: msgEl.dataset.id, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceItemVersion: change.sourceItemVersion,
                 target, preview: `${action}: ${String(detail || '').slice(0, 1000)}`, reversible: false,
-                reason: 'Undo facts will be captured from the exact book entry before save.',
+                reason: "저장하기 직전의 내용을 되돌리기용으로 남겨요.",
             });
         }
         return isProposalSourceIdentityBlocked(journalSession, change) ? 'pending' : entry.status;
@@ -18632,14 +18738,14 @@ function renderProposalCard(changes, msgEl) {
     const actionLabels = {
         add: { label: '추가', icon: 'plus' },
         edit: { label: '편집', icon: 'edit' },
-        patch: { label: 'Patch', icon: 'edit' },
-        prepend: { label: 'Prepend', icon: 'arrowUp' },
-        append: { label: 'Append', icon: 'arrowDown' },
-        delete: { label: 'Remove', icon: 'trash' },
+        patch: { label: "부분 교체", icon: 'edit' },
+        prepend: { label: "앞에 추가", icon: 'arrowUp' },
+        append: { label: "뒤에 추가", icon: 'arrowDown' },
+        delete: { label: "삭제", icon: 'trash' },
     };
 
     const { card, header, countBadge, dismissButton: dismissBtn, list, footer } = createProposalTemplate({
-        title: 'Proposed Lorebook Changes', count: `${editableChanges.length} pending`, iconHtml: I.book,
+        title: "로어북 수정안", count: `${editableChanges.length}건 대기`, iconHtml: I.book,
     });
     card.dataset.for = msgEl.dataset.id;
     card._currentCard = currentCard;
@@ -18674,9 +18780,9 @@ function renderProposalCard(changes, msgEl) {
                 let entry = bindProposalItemVersion(journalSession, change, 'lorebook', card.dataset.for, sourceSwipeIndex, sourceSwipeIdentity, reserved);
                 if (!entry && !isProposalSourceIdentityBlocked(journalSession, change)) entry = recordChangeProposalEvent(journalSession, {
                     id: change.proposalId, source: 'lorebook', sourceMessageId: card.dataset.for, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity,
-                    sourceItemVersion: change.sourceItemVersion, target: `${change.worldName || '(active lorebook)'} / ${change.name || change.uid || 'new entry'}`,
+                    sourceItemVersion: change.sourceItemVersion, target: `${change.worldName || "(활성 로어북)"} / ${change.name || change.uid || "새 항목"}`,
                     preview: `${change.action}: ${String(change.content || '').slice(0, 1200)}`, reversible: false,
-                    reason: 'Edited source is persisted before any Apply attempt.',
+                    reason: "수정한 내용을 먼저 저장한 뒤 적용해요.",
                 });
                 itemStates[index] = entry?.status || 'pending';
                 initialItemVersions[index] = getProposalItemVersion(change);
@@ -18752,11 +18858,11 @@ function renderProposalCard(changes, msgEl) {
         const candidates = changes.filter(manualEligible);
         if (!candidates.length) return;
         if (!getManualLorebookHost()) {
-            toastr.warning('SillyTavern public lorebook load and save functions are unavailable.', EXT_DISPLAY);
+            toastr.warning("실리태번의 로어북 저장 기능을 사용할 수 없어요.", EXT_DISPLAY);
             return;
         }
         if (!syncBlockToMessage({ preserveSource: true, manualItems: candidates })) {
-            toastr.warning('The selected lorebook source could not be preserved. No save was requested.', EXT_DISPLAY);
+            toastr.warning("수정안을 저장해 두지 못해 적용하지 않았어요.", EXT_DISPLAY);
             return;
         }
         const selected = candidates.filter(manualEligible);
@@ -18780,21 +18886,21 @@ function renderProposalCard(changes, msgEl) {
             const result = await pending;
             if (!currentCard() || !result) return;
             if (result.requests && !result.error) toastr.success('로어북을 수정했어요. 변경 이력에서 실행 취소할 수 있어요.', EXT_DISPLAY);
-            if (result.error) toastr.warning('A SillyTavern save request reported an error. Check the lorebook before making another change.', EXT_DISPLAY);
+            if (result.error) toastr.warning("실리태번에서 저장 오류가 났어요. 다른 수정을 하기 전에 로어북을 확인해 주세요.", EXT_DISPLAY);
             if (result.interrupted) {
                 const detail = result.interruptReason ? ` ${result.interruptReason}` : '';
-                toastr.warning(`A manual lorebook request stopped before contacting the host.${detail} Verify the journal and the lorebook.`, EXT_DISPLAY);
+                toastr.warning(`실리태번에 보내기 전에 멈췄어요.${detail} 변경 이력과 로어북을 확인해 주세요.`, EXT_DISPLAY);
             }
             if (result.interruptedAfterHost) {
-                toastr.warning('The lorebook save was sent to SillyTavern, but the active chat or proposal changed before confirmation completed. Verify the lorebook and Change Journal.', EXT_DISPLAY);
+                toastr.warning("저장 요청은 보냈지만 확인하기 전에 채팅이나 수정안이 바뀌었어요. 로어북과 변경 이력을 확인해 주세요.", EXT_DISPLAY);
             }
-            if (result.unavailable) toastr.warning('SillyTavern public lorebook load and save functions are unavailable.', EXT_DISPLAY);
+            if (result.unavailable) toastr.warning("실리태번의 로어북 저장 기능을 사용할 수 없어요.", EXT_DISPLAY);
             else if (result.consumed < submitted.length && !result.interrupted && !result.interruptedAfterHost) {
-                toastr.warning(result.requests ? 'Some proposals had no safe change to send.' : 'No lorebook save was requested. Check the target and the proposed changes.', EXT_DISPLAY);
+                toastr.warning(result.requests ? "안전하게 적용할 수 없는 수정안이 있었어요." : "저장하지 않았어요. 대상과 수정안을 확인해 주세요.", EXT_DISPLAY);
             }
         } catch (error) {
             console.error('[' + EXT_DISPLAY + '] Manual lorebook request interrupted:', error);
-            if (currentCard()) toastr.warning('The manual apply could not finish. Check the session journal and verify the lorebook.', EXT_DISPLAY);
+            if (currentCard()) toastr.warning("적용을 마치지 못했어요. 변경 이력과 로어북을 확인해 주세요.", EXT_DISPLAY);
         } finally {
             manualBusy = false;
             if (currentCard()) {
@@ -18813,13 +18919,13 @@ function renderProposalCard(changes, msgEl) {
     dismissBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (editableChanges.some((change, index) => getProposalItemVersion(change) !== initialItemVersions[index]) && !syncBlockToMessage()) {
-            toastr.warning('[LB] Edited source could not be preserved, so Dismiss was not recorded.', EXT_DISPLAY); return;
+            toastr.warning("[로어북] 직접 수정한 내용을 저장하지 못해 닫지 않았어요.", EXT_DISPLAY); return;
         }
         const dismissed = [];
         for (let i = 0; i < editableChanges.length; i++) {
             if (!currentCard()) return;
             const change = editableChanges[i];
-            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: 'Dismissed by owner.' })) {
+            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: "직접 닫았어요." })) {
                 if (!currentCard()) return;
                 itemStates[i] = 'rejected'; dismissed.push(change);
             }
@@ -18834,15 +18940,15 @@ function renderProposalCard(changes, msgEl) {
         const { item, header: itemHeader, meta: itemMeta, actions: itemBtns } = createProposalItemTemplate(`scp-lb-proposal-${c.action || 'edit'}`);
         item.dataset.journalId = c.proposalId;
 
-        const actionMeta = actionLabels[c.action] || { label: c.action || 'Edit', icon: 'edit' };
+        const actionMeta = actionLabels[c.action] || { label: c.action || "수정", icon: 'edit' };
         const constBadge = c.constant ? Object.assign(document.createElement('span'), {
             className: 'scp-lb-src-badge scp-lb-src-global',
             textContent: '★',
-            title: 'Constant entry',
+            title: "항상 켜진 항목",
         }) : null;
         if (constBadge) constBadge.style.cssText = 'font-size:9px;padding:1px 5px';
         populateProposalItemMeta(itemMeta, {
-            title: c.name || c.originalName || `Entry #${c.uid || '?'}`,
+            title: c.name || c.originalName || `항목 #${c.uid || '?'}`,
             action: actionMeta.label,
             actionIcon: actionMeta.icon,
             titleExtra: constBadge ? [constBadge] : [],
@@ -18850,7 +18956,7 @@ function renderProposalCard(changes, msgEl) {
 
         const warnEl = document.createElement('div');
         warnEl.style.cssText = 'font-size:10px;color:var(--scp-danger);margin-top:4px;width:100%;display:none;cursor:pointer;';
-        warnEl.title = 'Click to open the edit panel and fix manually';
+        warnEl.title = "눌러서 직접 고치기";
         itemMeta.appendChild(warnEl);
 
         const _activeBooks = getActiveLorebookNames();
@@ -18870,7 +18976,7 @@ function renderProposalCard(changes, msgEl) {
         worldTriggerText.className = 'scp-lb-proposal-world-trigger-text';
         const _bookUnavailable = Boolean(_currentBook && knownBooks.length && !knownBooks.includes(_currentBook));
         worldTriggerText.textContent = _bookUnavailable
-            ? `in ${getDisplayName(_currentBook)} (unavailable)`
+            ? `in ${getDisplayName(_currentBook)} (사용 불가)`
             : `in ${getDisplayName(_currentBook) || '?'}`;
         if (_bookUnavailable) worldTrigger.classList.add('warn');
 
@@ -18893,18 +18999,18 @@ function renderProposalCard(changes, msgEl) {
             const owner = newLorebookOwner(c.character, members);
             const target = { newBook: true, bookName: _canonicalBook, avatar: owner?.avatar || '' };
             previewTargets.set(editableChanges[ci], target);
-            worldTriggerText.textContent = 'Create ' + _canonicalBook;
+            worldTriggerText.textContent = "새로 만들기: " + _canonicalBook;
             worldTrigger.classList.remove('warn');
             ownerPicker = document.createElement('select');
             ownerPicker.className = 'scp-lb-pe-input';
             ownerPicker.style.minWidth = '0';
             ownerPicker.style.flex = '1';
             worldDd.style.gap = '6px';
-            ownerPicker.setAttribute('aria-label', 'Attach new lorebook to character');
+            ownerPicker.setAttribute('aria-label', "새 로어북을 연결할 캐릭터");
             for (const member of [null, ...members]) {
                 const option = document.createElement('option');
                 option.value = member?.avatar || '';
-                option.textContent = member ? 'Attach to ' + member.name + ' (' + member.avatar + ')' : 'Choose character…';
+                option.textContent = member ? "연결: " + member.name + ' (' + member.avatar + ')' : "캐릭터 선택…";
                 ownerPicker.appendChild(option);
             }
             ownerPicker.value = target.avatar;
@@ -18917,7 +19023,7 @@ function renderProposalCard(changes, msgEl) {
             if (!items.length) {
                 const empty = document.createElement('div');
                 empty.className = 'scp-lb-proposal-world-empty';
-                empty.textContent = 'No editable lorebooks available';
+                empty.textContent = "수정할 수 있는 로어북이 없어요";
                 worldPanel.appendChild(empty);
             }
             items.forEach(name => {
@@ -18951,7 +19057,7 @@ function renderProposalCard(changes, msgEl) {
             if (found) {
                 const orig = resolved.origEntry;
                 previewTargets.set(editableChanges[ci], { bookName: resolved.bookName, uid: String(orig.uid) });
-                const n = orig.comment || orig.key?.filter(Boolean).join(', ') || `Entry #${orig.uid}`;
+                const n = orig.comment || orig.key?.filter(Boolean).join(', ') || `항목 #${orig.uid}`;
                 const journalEntry = getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId);
                 if (journalEntry?.status === 'pending' && !journalEntry.applyPending) {
                     journalEntry.target = `${resolved.bookName} / ${n}`;
@@ -18975,7 +19081,7 @@ function renderProposalCard(changes, msgEl) {
                 if (editableChanges[ci].triggers === null) {
                     const origKeys = orig.key || [];
                     const tEl = item.querySelector('.scp-lb-proposal-triggers');
-                    if (tEl) tEl.textContent = origKeys.length ? `Keys: ${origKeys.join(', ')}` : 'Keys: none';
+                    if (tEl) tEl.textContent = origKeys.length ? `키워드: ${origKeys.join(', ')}` : "키워드: 없음";
                     const tInput = item.querySelector('.scp-lb-trig-input');
                     if (tInput && !tInput.value) { tInput.value = origKeys.join(', '); tInput.placeholder = ''; }
                 }
@@ -18986,26 +19092,26 @@ function renderProposalCard(changes, msgEl) {
                 _selectedBook = resolved.bookName;
                 worldPanel.querySelectorAll('.scp-lb-proposal-world-item').forEach(el => el.classList.toggle('active', el.dataset.value === resolved.bookName));
                 worldTriggerText.textContent = `in ${getDisplayName(resolved.bookName)}`;
-                toastr.info(`Entry found in "<b>${escHtml(getDisplayName(resolved.bookName))}</b>" instead — lorebook switched automatically.`, EXT_DISPLAY, { escapeHtml: false });
+                toastr.info(`항목이 ‘<b>${escHtml(getDisplayName(resolved.bookName))}</b>’에 있어서 로어북을 바꿨어요.`, EXT_DISPLAY, { escapeHtml: false });
             } else {
-                worldTriggerText.textContent = found ? `in ${getDisplayName(bookName)}` : `in ${getDisplayName(bookName)} (unavailable)`;
+                worldTriggerText.textContent = found ? `in ${getDisplayName(bookName)}` : `in ${getDisplayName(bookName)} (사용 불가)`;
             }
 
             let isValid = found;
-            let reason = found ? '' : 'Entry not found in selected lorebook';
+            let reason = found ? '' : "선택한 로어북에서 항목을 찾지 못했어요";
             if (found && editableChanges[ci].action === 'patch') {
                 const orig = resolved.origEntry;
                 let current = orig?.content || '';
                 for (const patch of (editableChanges[ci].patches || [])) {
                     const { result, matched, reason: why } = applySearchReplaceToField(current, patch.search || patch.anchor || '', patch.replace || '');
-                    if (!matched) { isValid = false; reason = `ANCHOR ${why === 'ambiguous' ? 'ambiguous (matches several places)' : 'not found'}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."`; break; }
+                    if (!matched) { isValid = false; reason = `고칠 위치가 ${why === 'ambiguous' ? "여러 곳에 있어요" : "을(를) 찾지 못했어요"}: ‘${(patch.search || patch.anchor || '').slice(0, 40)}…’`; break; }
                     current = result;
                 }
             }
 
             if (!isValid) {
                 item.style.borderLeftColor = 'var(--scp-danger)';
-                warnEl.textContent = `Warning: ${reason}`; warnEl.style.display = 'block';
+                warnEl.textContent = `주의: ${reason}`; warnEl.style.display = 'block';
             } else {
                 item.style.borderLeftColor = ''; warnEl.style.display = 'none';
             }
@@ -19046,14 +19152,14 @@ function renderProposalCard(changes, msgEl) {
         if (c.action !== 'delete') {
             editToggleBtn = document.createElement('button');
             editToggleBtn.className = 'scp-lb-proposal-edit-toggle';
-            editToggleBtn.title = 'Edit before applying'; editToggleBtn.textContent = '✎';
+            editToggleBtn.title = "적용 전에 직접 수정"; editToggleBtn.textContent = '✎';
             itemBtns.appendChild(editToggleBtn);
         }
 
         if (['edit', 'patch', 'prepend', 'append'].includes(c.action)) {
             const diffBtn = document.createElement('button');
             diffBtn.className = 'scp-lb-proposal-diff-btn';
-            diffBtn.title = 'View diff'; diffBtn.innerHTML = I.diff;
+            diffBtn.title = "변경 비교"; diffBtn.innerHTML = I.diff;
             diffBtn.addEventListener('click', async e => {
                 e.stopPropagation();
                 const change = editableChanges[ci];
@@ -19077,16 +19183,16 @@ function renderProposalCard(changes, msgEl) {
 
         const rejectItemBtn = document.createElement('button');
         rejectItemBtn.className = 'scp-lb-proposal-item-reject';
-        rejectItemBtn.title = 'Reject this change'; rejectItemBtn.textContent = '✕';
+        rejectItemBtn.title = "이 수정 거절"; rejectItemBtn.textContent = '✕';
         rejectItemBtn.addEventListener('click', async e => {
             e.stopPropagation();
             if (!currentCard() || isProposalSourceIdentityBlocked(journalSession, editableChanges[ci])) return;
             if (itemStates[ci] !== 'pending' || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
-            if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) { toastr.warning('[LB] Edited source could not be preserved, so Reject was not recorded.', EXT_DISPLAY); return; }
+            if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) { toastr.warning("[로어북] 직접 수정한 내용을 저장하지 못해 거절하지 않았어요.", EXT_DISPLAY); return; }
             if (isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || itemStates[ci] !== 'pending') return;
             closeEditPanel();
             if (!await transitionChangeProposalEvent(journalSession, editableChanges[ci].proposalId, 'rejected')) {
-                toastr.warning('[LB] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                toastr.warning("[로어북] 거절한 내용이 저장됐는지 확인하지 못했어요.", EXT_DISPLAY);
                 return;
             }
             if (!currentCard()) return;
@@ -19101,7 +19207,7 @@ function renderProposalCard(changes, msgEl) {
         manualItemBtn.type = 'button';
         manualItemBtn.className = 'menu_button scp-lb-proposal-item-manual scp-lb-proposal-item-apply';
         manualItemBtn.textContent = '적용';
-        manualItemBtn.title = 'Apply and keep a local snapshot for Undo.';
+        manualItemBtn.title = "적용하고 되돌리기용 기록을 남겨요.";
         manualItemBtn.addEventListener('click', e => {
             e.stopPropagation();
             return applyItemsWithoutJournal([editableChanges[ci]]);
@@ -19119,7 +19225,7 @@ function renderProposalCard(changes, msgEl) {
             previewEl.textContent = isLong ? c.content.slice(0, 120) + '…' : c.content;
             if (isLong) {
                 let _expanded = false;
-                previewEl.title = 'Click to expand'; previewEl.style.cursor = 'pointer';
+                previewEl.title = "눌러서 펼치기"; previewEl.style.cursor = 'pointer';
                 previewEl.addEventListener('click', e => {
                     e.stopPropagation();
                     if (window.getSelection()?.toString()) return;
@@ -19132,10 +19238,10 @@ function renderProposalCard(changes, msgEl) {
         }
         if (c.triggers !== null && c.triggers?.length) {
             triggersEl = document.createElement('div'); triggersEl.className = 'scp-lb-proposal-triggers';
-            triggersEl.textContent = 'Keys: ' + c.triggers.join(', '); item.appendChild(triggersEl);
+            triggersEl.textContent = "키워드: " + c.triggers.join(', '); item.appendChild(triggersEl);
         } else if (c.triggers === null) {
             triggersEl = document.createElement('div'); triggersEl.className = 'scp-lb-proposal-triggers';
-            triggersEl.style.opacity = '0.5'; triggersEl.textContent = 'Keys: keep original'; item.appendChild(triggersEl);
+            triggersEl.style.opacity = '0.5'; triggersEl.textContent = "키워드: 그대로"; item.appendChild(triggersEl);
         }
 
         if (c.action !== 'delete') {
@@ -19153,7 +19259,7 @@ function renderProposalCard(changes, msgEl) {
             nameInput.type = 'text'; nameInput.className = 'scp-lb-pe-input scp-lb-name-input';
             nameInput.value = c.name || '';
             nameInput.addEventListener('input', () => { editableChanges[ci].name = nameInput.value; });
-            editPanel.appendChild(mkRow('Name', nameInput));
+            editPanel.appendChild(mkRow("이름", nameInput));
 
             const trigInput = document.createElement('input');
             trigInput.type = 'text'; trigInput.className = 'scp-lb-pe-input scp-lb-trig-input';
@@ -19162,7 +19268,7 @@ function renderProposalCard(changes, msgEl) {
                 const val = trigInput.value.trim();
                 editableChanges[ci].triggers = val === '' ? [] : val.split(',').map(t => t.trim()).filter(Boolean);
             });
-            editPanel.appendChild(mkRow('Keys', trigInput));
+            editPanel.appendChild(mkRow("키워드", trigInput));
 
             if (c.action === 'patch') {
                 const rebuildPatches = () => {
@@ -19178,9 +19284,9 @@ function renderProposalCard(changes, msgEl) {
                         const replaceTa = document.createElement('textarea');
                         replaceTa.className = 'scp-lb-pe-textarea'; replaceTa.rows = 3; replaceTa.value = patch.replace || '';
                         replaceTa.addEventListener('input', () => { editableChanges[ci].patches[pi].replace = replaceTa.value; });
-                        patchWrap.appendChild(mkRow('Anchor (range)', searchTa));
+                        patchWrap.appendChild(mkRow("고칠 위치", searchTa));
                         anchorHelp(patchWrap, searchTa, () => originalText);
-                        patchWrap.appendChild(mkRow('Replace', replaceTa));
+                        patchWrap.appendChild(mkRow("바꿀 내용", replaceTa));
                     });
                     editPanel.appendChild(patchWrap);
                 };
@@ -19189,7 +19295,7 @@ function renderProposalCard(changes, msgEl) {
                 const contentTa = document.createElement('textarea');
                 contentTa.className = 'scp-lb-pe-textarea'; contentTa.value = c.content || '';
                 contentTa.addEventListener('input', () => { editableChanges[ci].content = contentTa.value; });
-                editPanel.appendChild(mkRow('Content', contentTa));
+                editPanel.appendChild(mkRow("내용", contentTa));
             }
 
             const settingsControls = lorebookSettingsControls({}, editableChanges[ci], { proposal: true });
@@ -19219,20 +19325,20 @@ function renderProposalCard(changes, msgEl) {
     const manualAllBtn = document.createElement('button');
     manualAllBtn.type = 'button';
     manualAllBtn.className = 'menu_button scp-lb-proposal-manual-all scp-lb-proposal-apply';
-    manualAllBtn.textContent = 'Apply all';
-    manualAllBtn.title = 'Apply and keep local snapshots for Undo.';
+    manualAllBtn.textContent = "모두 적용";
+    manualAllBtn.title = "모두 적용하고 되돌리기용 기록을 남겨요.";
     const selection = selectionFor(itemEls, i => manualEligible(editableChanges[i]), manualAllBtn, () => updateFooterBtns());
     manualAllBtn.addEventListener('click', () => applyItemsWithoutJournal(editableChanges.filter((_, i) => selection.includes(i))));
     const rejectAllBtn = document.createElement('button');
-    rejectAllBtn.className = 'scp-lb-proposal-reject'; rejectAllBtn.textContent = 'Reject All';
+    rejectAllBtn.className = 'scp-lb-proposal-reject'; rejectAllBtn.textContent = "모두 거절";
 
     const updateCountBadge = () => {
         const pending = getPendingCount(), applied = getAppliedCount();
         const requested = editableChanges.filter(change => findJournalEntry(change)?.manualApplyRequested).length;
         const counts = [];
-        if (pending) counts.push(pending + ' pending');
-        if (requested) counts.push(requested + ' requested');
-        if (applied) counts.push(applied + ' applied');
+        if (pending) counts.push(pending + "건 대기");
+        if (requested) counts.push(requested + "건 요청");
+        if (applied) counts.push(applied + "건 적용");
         countBadge.textContent = counts.join(' · ');
     };
     const updateFooterBtns = () => {
@@ -19257,7 +19363,7 @@ function renderProposalCard(changes, msgEl) {
             const s = itemStates[i];
             if (s === 'pending' && !isProposalSourceIdentityBlocked(journalSession, editableChanges[i]) && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[i].proposalId))) {
                 if (!await transitionChangeProposalEvent(journalSession, editableChanges[i].proposalId, 'rejected')) {
-                    toastr.warning('[LB] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                    toastr.warning("[로어북] 거절한 내용이 저장됐는지 확인하지 못했어요.", EXT_DISPLAY);
                     continue;
                 }
                 if (!currentCard()) return;
@@ -19294,7 +19400,7 @@ function renderProposalCard(changes, msgEl) {
                 item.querySelectorAll('input, textarea').forEach(input => { input.disabled = true; });
             }
             let reasonEl = item.querySelector('.scp-journal-action-reason');
-            const reason = manualRequested ? '' : change.sourceIdentityAmbiguous ? 'The edited proposal ID conflicts with imported history. The source is retained and actions are disabled.' : change.sourceIdentityBusy ? 'This exact source is part of an Apply already being saved. Wait for that attempt to finish.' : itemStates[i] === 'failed' ? entry?.reason : live?.persistence ? (live.reason || 'The outcome save is unconfirmed. Check the session journal.') : '';
+            const reason = manualRequested ? '' : change.sourceIdentityAmbiguous ? "가져온 기록과 번호가 겹쳐 버튼을 껐어요. 원문은 그대로예요." : change.sourceIdentityBusy ? "이미 적용 중이에요. 끝날 때까지 기다려 주세요." : itemStates[i] === 'failed' ? entry?.reason : live?.persistence ? (live.reason || "저장 결과를 확인하지 못했어요. 변경 이력을 확인해 주세요.") : '';
             if (reason && !reasonEl) { reasonEl = document.createElement('div'); reasonEl.className = 'scp-journal-action-reason'; item.appendChild(reasonEl); }
             if (reasonEl) reasonEl.textContent = reason || '';
         });
@@ -19360,7 +19466,7 @@ function _applyLBBookCheckState(item, name, s) {
     check.classList.remove('checked', 'excluded');
     if (isSelected) check.classList.add('checked');
     else if (isExcluded) check.classList.add('excluded');
-    check.title = isSelected ? 'Selected: all entries included — click to exclude' : isExcluded ? 'Excluded: all entries blocked — click to reset' : 'Default — click to include all';
+    check.title = isSelected ? "모든 항목을 보내요. 누르면 제외해요." : isExcluded ? "모든 항목을 제외했어요. 누르면 기본값으로 돌아가요." : "기본값이에요. 누르면 모든 항목을 보내요.";
     item.classList.toggle('selected', isSelected);
     item.classList.toggle('lb-excluded', isExcluded);
     const isForced = isSelected || isExcluded;
@@ -19381,7 +19487,7 @@ async function refreshLorebookList() {
 
     if (!activeNamesArray.length) {
         if (seq !== _lbRefreshSeq) return;
-        listEl.innerHTML = '<div class="scp-lb-loading">No active lorebooks found.<br><small style="opacity:.5">Link one to the character or select globally.</small></div>';
+        listEl.innerHTML = "<div class=\"scp-lb-loading\">활성화된 로어북이 없어요.<br><small style=\"opacity:.5\">캐릭터에 연결하거나 전체 로어북에서 골라 주세요.</small></div>";
         return;
     }
 
@@ -19439,11 +19545,11 @@ async function refreshLorebookList() {
     });
 
     const getSourceInfo = (name) => {
-        if (name === EMBEDDED_BOOK_KEY) return { cls: 'scp-lb-src-character', label: 'C', title: 'Embedded Character Lorebook' };
+        if (name === EMBEDDED_BOOK_KEY) return { cls: 'scp-lb-src-character', label: 'C', title: "캐릭터에 포함된 로어북" };
 
         if (name === chatBook) return { cls: 'scp-lb-src-chat', label: '채팅', title: '채팅 로어북' };
-        if (name === personaBook) return { cls: 'scp-lb-src-persona', label: 'P', title: 'Persona Lorebook' };
-        if (charBooks.has(name)) return { cls: 'scp-lb-src-character', label: 'C', title: 'Character Lorebook (Primary or Additional)' };
+        if (name === personaBook) return { cls: 'scp-lb-src-persona', label: 'P', title: "페르소나 로어북" };
+        if (charBooks.has(name)) return { cls: 'scp-lb-src-character', label: 'C', title: "캐릭터 로어북 (기본 또는 추가)" };
         if (globalBooks.includes(name)) return { cls: 'scp-lb-src-global', label: 'G', title: '전역 로어북' };
 
         return { cls: 'scp-lb-src-global', label: 'G', title: '전역 로어북' };
@@ -19468,7 +19574,7 @@ async function refreshLorebookList() {
             <div class="scp-lb-book-check${checkState ? ' ' + checkState : ''}" data-book="${escHtml(name)}"></div>
             <div class="scp-lb-book-info">
                 <span class="scp-lb-book-name">${escHtml(displayName)}</span>
-                <span class="scp-lb-book-meta">${entryCount} entries</span>
+                <span class="scp-lb-book-meta">${entryCount}개 항목</span>
             </div>
             <span class="scp-lb-src-badge ${srcInfo.cls}" title="${srcInfo.title}" style="margin-left: auto;">${srcInfo.label}</span>`;
 
@@ -19523,7 +19629,7 @@ async function renderEntryList(bookName, search = '') {
     const container = document.getElementById('scp-lb-entries');
     if (!container) return;
     const data = await fetchWorldInfoBook(bookName);
-    if (!data) { container.innerHTML = '<div class="scp-lb-empty-state">Failed to load lorebook</div>'; return; }
+    if (!data) { container.innerHTML = "<div class=\"scp-lb-empty-state\">로어북을 불러오지 못했어요</div>"; return; }
 
     const entries = wiEntriesToArray(data);
     const s = getSettings();
@@ -19540,7 +19646,7 @@ async function renderEntryList(bookName, search = '') {
     }) : entries;
 
     const label = document.getElementById('scp-lb-entries-label');
-    if (label) label.textContent = `${getDisplayName(bookName)} — ${filtered.length}${filtered.length !== entries.length ? ` of ${entries.length}` : ''} entr${filtered.length !== 1 ? 'ies' : 'y'}`;
+    if (label) label.textContent = `${getDisplayName(bookName)} — 항목 ${filtered.length}개${filtered.length !== entries.length ? ` / ${entries.length}개` : ''}`;
 
     const frag = document.createDocumentFragment();
     for (const entry of filtered) {
@@ -19561,7 +19667,7 @@ async function renderEntryList(bookName, search = '') {
         row.innerHTML = `
             <div class="scp-lb-entry-indicator ${indClass}"></div>
             <div class="scp-lb-entry-info">
-                <span class="scp-lb-entry-name">${escHtml(entry.comment || `#${entry.uid}`)}${isInCtx ? ' <span class="scp-lb-in-ctx-badge">in context</span>' : ''}</span>
+                <span class="scp-lb-entry-name">${escHtml(entry.comment || `#${entry.uid}`)}${isInCtx ? " <span class=\"scp-lb-in-ctx-badge\">개 전송</span>" : ''}</span>
                 <span class="scp-lb-entry-keys">${entry.key?.slice(0, 5).map(k => escHtml(k)).join(' · ') || '—'}</span>
             </div>
             <div class="scp-lb-entry-actions">
@@ -19624,7 +19730,7 @@ function showEntryDetail(entry, bookName) {
     document.getElementById('scp-lb-entry-detail').style.display = 'flex';
     document.getElementById('scp-lb-entries').style.display = 'none';
 
-    document.getElementById('scp-lb-detail-title').textContent = entry.comment || `Entry #${entry.uid}`;
+    document.getElementById('scp-lb-detail-title').textContent = entry.comment || `항목 #${entry.uid}`;
     document.getElementById('scp-lb-detail-name').value = entry.comment || '';
     document.getElementById('scp-lb-detail-triggers').value = (entry.key || []).join(', ');
     document.getElementById('scp-lb-detail-content').value = entry.content || '';
@@ -19632,7 +19738,7 @@ function showEntryDetail(entry, bookName) {
     const lbStatus = document.getElementById('scp-lb-detail-lb-status');
     if (lbStatus) {
         const updateStatus = () => {
-            lbStatus.textContent = entry.disable ? 'Disabled' : 'Enabled';
+            lbStatus.textContent = entry.disable ? "꺼짐" : "켜짐";
             lbStatus.className = `scp-lb-detail-status ${entry.disable ? 'status-disabled' : 'status-enabled'}`;
         };
         updateStatus();
@@ -19650,18 +19756,18 @@ function showEntryDetail(entry, bookName) {
 }
 
 async function saveManualLorebookEntry(bookName,uid,patch,expected,settingsPatch={}) {
-    const host=getManualLorebookHost();if(!host)throw new Error('The native lorebook API is unavailable.');
+    const host=getManualLorebookHost();if(!host)throw new Error("실리태번 로어북 기능을 사용할 수 없어요.");
     const current=captureChangeTargetGuard(),quiet=await host.waitForNativeSaves(bookName);
-    if(!quiet()||!current())throw new Error('The native editor or active chat changed. Reopen this entry.');
-    const book=await host.load(bookName);if(!book?.entries)throw new Error('The lorebook is unavailable.');
+    if(!quiet()||!current())throw new Error("편집 창이나 채팅이 바뀌었어요. 항목을 다시 열어 주세요.");
+    const book=await host.load(bookName);if(!book?.entries)throw new Error("로어북을 찾을 수 없어요.");
     const matches=Object.entries(book.entries).filter(([,entry])=>String(entry.uid)===String(uid));
-    if(expected===null?matches.length!==0||Object.hasOwn(book.entries,String(uid)):matches.length!==1||JSON.stringify(journalValue(matches[0][1]))!==JSON.stringify(journalValue(expected)))throw new Error('This entry changed outside Copilot. Reopen it before saving.');
+    if(expected===null?matches.length!==0||Object.hasOwn(book.entries,String(uid)):matches.length!==1||JSON.stringify(journalValue(matches[0][1]))!==JSON.stringify(journalValue(expected)))throw new Error("다른 곳에서 항목이 수정됐어요. 저장하기 전에 다시 열어 주세요.");
     const [targetKey,before]=expected===null?[String(uid),null]:matches[0],after=patch===null?null:patchLorebookSettings({...structuredClone(before),...patch},settingsPatch);
     const receipt=await beginManualJournalChange('lorebook',bookName+' / '+(before?.comment||after?.comment||uid),{bookName,uid,targetKey,beforeEntry:before,afterEntry:after});
     try{
-        const fresh=await host.load(bookName);if(!fresh?.entries||!current()||!quiet()||!receipt.current()||JSON.stringify(journalValue(fresh.entries[targetKey]??null))!==JSON.stringify(journalValue(before)))throw new Error('The entry changed before save. No replacement was sent.');
+        const fresh=await host.load(bookName);if(!fresh?.entries||!current()||!quiet()||!receipt.current()||JSON.stringify(journalValue(fresh.entries[targetKey]??null))!==JSON.stringify(journalValue(before)))throw new Error("저장하기 전에 항목이 바뀌어서 저장하지 않았어요.");
         const next=structuredClone(fresh);if(after)next.entries[targetKey]=after;else delete next.entries[targetKey];await host.requestSave(bookName,next);
-        const observed=await host.load(bookName);if(JSON.stringify(journalValue(observed?.entries?.[targetKey]??null))!==JSON.stringify(journalValue(after)))throw new Error('The saved entry could not be verified. Check the native editor.');
+        const observed=await host.load(bookName);if(JSON.stringify(journalValue(observed?.entries?.[targetKey]??null))!==JSON.stringify(journalValue(after)))throw new Error("저장됐는지 확인하지 못했어요. 실리태번에서 확인해 주세요.");
         finishManualJournalChange(receipt,true);return after;
     }catch(error){finishManualJournalChange(receipt,false,error.message);throw error;}
 }
@@ -19678,7 +19784,7 @@ async function saveEntryDetail() {
     state.lbOpenedEntrySnapshot=structuredClone(entry);
 
     toastr.success('항목을 저장했어요.', EXT_DISPLAY);
-    document.getElementById('scp-lb-detail-title').textContent = entry.comment || `Entry #${entry.uid}`;
+    document.getElementById('scp-lb-detail-title').textContent = entry.comment || `항목 #${entry.uid}`;
     renderEntryList(state.lbEntryDetailBook, state.lbSearchQuery);
     updateMsgCount(getCurrentSession());
 }
@@ -19686,7 +19792,7 @@ async function saveEntryDetail() {
 async function deleteEntryDetail() {
     if (!state.lbEntryDetailEntry || !state.lbEntryDetailBook) return;
     const target=state.lbEntryDetailEntry,bookName=state.lbEntryDetailBook,before=structuredClone(state.lbOpenedEntrySnapshot),current=captureChangeTargetGuard();
-    const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Entry', message: `Delete "${target.comment || 'this entry'}"?` });
+    const ok = await showCustomDialog({ type: 'confirm', title: "항목 삭제", message: `‘${target.comment || "이 항목"}’ 항목을 삭제할까요?` });
     if (!ok) return;
     if(!current()||state.lbEntryDetailEntry!==target||state.lbEntryDetailBook!==bookName)return;
     await saveManualLorebookEntry(bookName,target.uid,null,before);
@@ -19712,7 +19818,7 @@ async function addNewEntry() {
     const newUid = uids.length ? Math.max(...uids) + 1 : 1;
     const newEntry = {
         uid: newUid, key: [], keysecondary: [], content: '',
-        comment: name.trim() || 'New Entry', disable: false, group: '',
+        comment: name.trim() || "새 항목", disable: false, group: '',
         selective: false, constant: false, position: 0, depth: 4, displayIndex: newUid
     };
 
@@ -19736,9 +19842,9 @@ function updateLBFooterInfo() {
 
     const kwOn = s.lorebookAutoKeyword;
     const parts = [];
-    if (count) parts.push(`${count} book${count !== 1 ? 's' : ''} selected`);
-    if (excCount) parts.push(`${excCount} excluded`);
-    if (kwOn) parts.push('Auto-keywords ON');
+    if (count) parts.push(`로어북 ${count}개 선택`);
+    if (excCount) parts.push(`${excCount}개 제외`);
+    if (kwOn) parts.push("키워드 자동 감지 켜짐");
     el.textContent = parts.join(' · ');
 }
 
@@ -19776,7 +19882,7 @@ function setupLorebookManagerListeners() {
 
     document.getElementById('scp-lb-reset-overrides')?.addEventListener('click', async () => {
         if (!state.lbActiveBook) return;
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Overrides', message: `Reset all copilot injection overrides for "${state.lbActiveBook}"?` });
+        const ok = await showCustomDialog({ type: 'confirm', title: "개별 선택 초기화", message: `‘${state.lbActiveBook}’의 전송·제외 선택을 모두 초기화할까요?` });
         if (!ok) return;
         const s = getSettings();
         if (wiCache[state.lbActiveBook]) Object.values(wiCache[state.lbActiveBook].entries).forEach(e => { delete s.lorebookEntryOverrides[getEntryOverrideKey(state.lbActiveBook, e)]; });
@@ -19812,9 +19918,9 @@ function setupLorebookManagerListeners() {
                 comment: liveName,
             });
             syncPinButton(pinBtn, !!pinned);
-            toastr.success(pinned ? 'Entry pinned to Copilot context.' : 'Entry unpinned from Copilot context.', EXT_DISPLAY);
+            toastr.success(pinned ? "항목을 고정했어요. 계속 AI에게 함께 보내요." : "고정을 풀었어요.", EXT_DISPLAY);
         } catch (err) {
-            toastr.warning(err?.message || 'Could not toggle pin.', EXT_DISPLAY);
+            toastr.warning(err?.message || "고정 상태를 바꾸지 못했어요.", EXT_DISPLAY);
         }
     });
     document.addEventListener('scp-context-pins-updated', () => {
@@ -20075,7 +20181,7 @@ function buildAltGreetingsPicker(container, isOverride = false) {
     if (!isEnabled) { container.style.display = 'none'; return; }
 
     if (!greetings.length) {
-        container.innerHTML = '<div style="font-size:11px;color:var(--scp-text-muted);font-style:italic;padding:4px">No alternate greetings found for current character.</div>';
+        container.innerHTML = "<div style=\"font-size:11px;color:var(--scp-text-muted);font-style:italic;padding:4px\">이 캐릭터에는 대체 첫 메시지가 없어요.</div>";
         container.style.display = '';
         return;
     }
@@ -20094,7 +20200,7 @@ function buildAltGreetingsPicker(container, isOverride = false) {
 
     const label = document.createElement('div');
     label.style.cssText = 'font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--scp-text-muted,#72728a);margin-bottom:5px';
-    label.textContent = 'Which greetings to include:';
+    label.textContent = "보낼 첫 메시지:";
     container.appendChild(label);
 
     const wrap = document.createElement('div');
@@ -20103,7 +20209,7 @@ function buildAltGreetingsPicker(container, isOverride = false) {
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
     allBtn.style.cssText = 'font-size:10px;cursor:pointer;background:none;border:1px solid rgb(var(--scp-ink,255 255 255) / .1);border-radius:4px;color:var(--scp-text-muted,#888);padding:2px 8px;align-self:flex-start;margin-bottom:3px;font-family:inherit';
-    allBtn.textContent = targetArray.length === greetings.length ? 'Deselect All' : 'Select All';
+    allBtn.textContent = targetArray.length === greetings.length ? "모두 해제" : "모두 선택";
 
     allBtn.addEventListener('click', () => {
         const isAll = targetArray.length === greetings.length;
@@ -20143,7 +20249,7 @@ function buildAltGreetingsPicker(container, isOverride = false) {
             }
 
             saveSettings();
-            allBtn.textContent = currentArr.length === greetings.length ? 'Deselect All' : 'Select All';
+            allBtn.textContent = currentArr.length === greetings.length ? "모두 해제" : "모두 선택";
             targetArray = currentArr;
         });
 
@@ -20166,7 +20272,7 @@ const UNWRITTEN_CODES = new Set(['JOURNAL_HOST_UNAVAILABLE', 'CHARACTER_SAVE_REJ
 
 async function applyCharChanges(changes, char, afterMsgId = null, writeOptions = {}) {
     if (blockedPartial(changes)) return [];
-    if (!char) { toastr.error('[CharEdit] No active character.', EXT_DISPLAY); return []; }
+    if (!char) { toastr.error("[캐릭터] 열린 캐릭터가 없어요.", EXT_DISPLAY); return []; }
     const successLog = [];
     // Apply name changes last so earlier attribute edits keep using the original card name.
     const orderedChanges = changes.length > 1 && changes.some(c => c?.field === 'name')
@@ -20185,7 +20291,7 @@ async function applyCharChanges(changes, char, afterMsgId = null, writeOptions =
                     successLog.push(change);
                 } else {
                     const idx = (change.index || 1) - 1;
-                    if (idx < 0 || idx >= greetings.length) { toastr.warning(`[CharEdit] Greeting index ${change.index} out of range.`, EXT_DISPLAY); continue; }
+                    if (idx < 0 || idx >= greetings.length) { toastr.warning(`[캐릭터] ${change.index}번 첫 메시지가 없어요.`, EXT_DISPLAY); continue; }
 
                     if (action === 'overwrite') {
                         greetings[idx] = change.value || '';
@@ -20198,7 +20304,7 @@ async function applyCharChanges(changes, char, afterMsgId = null, writeOptions =
                         let allMatched = true;
                         for (const patch of (change.patches || [])) {
                             const { result, matched, reason } = applySearchReplaceToField(current, patch.search || patch.anchor || '', patch.replace || '');
-                            if (!matched) { toastr.warning(`[CharEdit] SEARCH ${reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found'} in greeting #${change.index}.`, EXT_DISPLAY); allMatched = false; break; }
+                            if (!matched) { toastr.warning(`[캐릭터] 대체 첫 메시지 #${change.index}에서 고칠 글이 ${reason === 'ambiguous' ? "이(가) 여러 곳에 있어요" : "을(를) 찾지 못했어요"}.`, EXT_DISPLAY); allMatched = false; break; }
                             current = result;
                         }
                         if (!allMatched) continue;
@@ -20224,7 +20330,7 @@ async function applyCharChanges(changes, char, afterMsgId = null, writeOptions =
                 let allMatched = true;
                 for (const patch of (change.patches || [])) {
                     const { result, matched, reason } = applySearchReplaceToField(current, patch.search || patch.anchor || '', patch.replace || '');
-                    if (!matched) { toastr.warning(`[CharEdit] SEARCH ${reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found'} in field "${field}": "${(patch.search || '').slice(0, 60)}…"`, EXT_DISPLAY, { timeOut: 8000 }); allMatched = false; break; }
+                    if (!matched) { toastr.warning(`[캐릭터] ‘${field}’에서 고칠 글이 ${reason === 'ambiguous' ? "이(가) 여러 곳에 있어요" : "을(를) 찾지 못했어요"}: ‘${(patch.search || '').slice(0, 60)}…’`, EXT_DISPLAY, { timeOut: 8000 }); allMatched = false; break; }
                     current = result;
                 }
                 if (!allMatched) continue;
@@ -20234,7 +20340,7 @@ async function applyCharChanges(changes, char, afterMsgId = null, writeOptions =
         } catch (e) {
             if (UNWRITTEN_CODES.has(e?.code)) throw e;
             console.error(`[ST-Copilot-Debug] Failed on char field "${field}":`, e);
-            toastr.error(`[CharEdit] Failed on "${field}": ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
+            toastr.error(`[캐릭터] ‘${field}’을(를) 고치지 못했어요: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
         }
     }
 
@@ -20247,22 +20353,22 @@ async function applyCharacterProposalWithIntent(session, change, char, msgId, so
     const current = captureChangeTargetGuard();
     const before = JSON.stringify(getCharFieldValue(char, change.field));
     let target = resolveCharacterByAvatar(SillyTavern.getContext(), char?.avatar);
-    if (!target || JSON.stringify(getCharFieldValue(target, change.field)) !== before) throw new Error('The character target changed before confirmation.');
+    if (!target || JSON.stringify(getCharFieldValue(target, change.field)) !== before) throw new Error("확인하기 전에 캐릭터 내용이 바뀌었어요.");
     const plan = captureCharacterUndoPlan(char, change);
     try {
         if (!sourceCurrent() || !await prepareChangeProposalEvent(session, change.proposalId, {
             applyPending: true, operationOwner: change, target: `${char.avatar || char.name} / ${change.field}`,
             preview: JSON.stringify(change).slice(0, 1200), submittedChange: change, reversible: plan.reversible, reason: plan.reason, undoData: plan.undoData,
-        })) throw new Error('The character intent could not be confirmed.');
+        })) throw new Error("적용 요청을 기록하지 못했어요.");
         target = resolveCharacterByAvatar(SillyTavern.getContext(), char?.avatar);
         if (!current() || !sourceCurrent() || !target || JSON.stringify(getCharFieldValue(target, change.field)) !== before) {
             await prepareChangeProposalEvent(session, change.proposalId, { applyPending: undefined, operationOwner: change });
-            throw new Error('The character target changed during confirmation.');
+            throw new Error("확인하는 사이 캐릭터 내용이 바뀌었어요.");
         }
         const saved = await applyCharChanges([change], target, msgId, { journaled: true, expectedValue: JSON.parse(before), isCurrent: () => current() && sourceCurrent() });
-        if (!current() || !sourceCurrent()) throw new Error('The source swipe changed during the host write. Inspect the journal before retrying.');
-        const confirmed = await transitionChangeProposalEvent(session, change.proposalId, saved.includes(change) ? 'applied' : 'failed', saved.includes(change) ? { operationOwner: change } : { operationOwner: change, reason: 'The character write could not be confirmed. Outcome uncertain; inspect the target before retrying.' });
-        if (!confirmed || !current() || !sourceCurrent()) throw new Error('The character outcome could not be confirmed for the original session. Inspect the journal before retrying.');
+        if (!current() || !sourceCurrent()) throw new Error("저장하는 사이 답변이 바뀌었어요. 다시 시도하기 전에 변경 이력을 확인해 주세요.");
+        const confirmed = await transitionChangeProposalEvent(session, change.proposalId, saved.includes(change) ? 'applied' : 'failed', saved.includes(change) ? { operationOwner: change } : { operationOwner: change, reason: "저장 결과를 확인하지 못했어요. 다시 시도하기 전에 카드를 확인해 주세요." });
+        if (!confirmed || !current() || !sourceCurrent()) throw new Error("원래 대화에 결과를 기록하지 못했어요. 다시 시도하기 전에 변경 이력을 확인해 주세요.");
         return saved.includes(change) ? [original] : [];
     } catch (error) {
         // Nothing was saved, so keep the proposal pending: the same card can simply be applied again.
@@ -20275,7 +20381,7 @@ async function applyCharacterProposalWithIntent(session, change, char, msgId, so
 
 async function undoCharacterProposal(undoData) {
     if (!isValidCharacterUndoData(undoData)) return { status: 'non-revertible' };
-    if (undoData.field === 'alternate_greetings' && document.querySelector('dialog[open] .alternate_greetings_list')) return { status: 'conflict', reason: 'Close the SillyTavern alternate greetings form before Undo; its inputs still refer to array indexes.' };
+    if (undoData.field === 'alternate_greetings' && document.querySelector('dialog[open] .alternate_greetings_list')) return { status: 'conflict', reason: "되돌리기 전에 실리태번의 대체 첫 메시지 창을 닫아 주세요." };
     const ctx = SillyTavern.getContext();
     if (undoData.field === 'user_persona') {
         const personaId = undoData.avatar, read = () => getCharFieldValue(null, 'user_persona', { personaId });
@@ -20285,14 +20391,14 @@ async function undoCharacterProposal(undoData) {
         return read() === undoData.before ? { status: 'undone' } : { status: 'unconfirmed', reason: '저장된 페르소나가 이전 내용과 달라요.' };
     }
     const char = resolveCharacterByAvatar(ctx, undoData.avatar);
-    if (!char) return { status: 'conflict', reason: 'The character avatar is missing or ambiguous.' };
+    if (!char) return { status: 'conflict', reason: "캐릭터를 찾지 못했어요." };
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     if (!same(getCharFieldValue(char, undoData.field), undoData.after)) return { status: 'conflict' };
     try { await saveCharacterField(char, undoData.field, structuredClone(undoData.before), { journaled: true, expectedValue: structuredClone(undoData.after) }); }
-    catch (error) { return { status: 'failed', reason: error?.message || 'Character save failed.' }; }
+    catch (error) { return { status: 'failed', reason: error?.message || "캐릭터를 저장하지 못했어요." }; }
     return same(getCharFieldValue(char, undoData.field), undoData.before)
         ? { status: 'undone' }
-        : { status: 'unconfirmed', reason: 'The saved character value did not match the captured prior field.' };
+        : { status: 'unconfirmed', reason: "저장된 값이 이전 내용과 달라요." };
 }
 
 function inspectCharacterProposal(undoData) {
@@ -20383,10 +20489,10 @@ async function createCharacterProposalWithIntent(session, proposalId, data, owne
     try {
         if (!sourceCurrent() || !await prepareChangeProposalEvent(session, proposalId, { applyPending: true, operationOwner: owner, preview: JSON.stringify(data).slice(0, 1200), submittedChange: data }) || !current() || !sourceCurrent()) throw new Error('Character creation intent could not be confirmed.');
         await createCharacterAPI(data, { journaled: true });
-        if (!current() || !sourceCurrent()) throw new Error('The active session changed during creation. Inspect the character list; this outcome is uncertain.');
-        if (!await transitionChangeProposalEvent(session, proposalId, 'applied', { operationOwner: owner }) || !current() || !sourceCurrent()) throw new Error('Character creation outcome is uncertain. Inspect the character list.');
+        if (!current() || !sourceCurrent()) throw new Error("만드는 사이 다른 대화로 바뀌었어요. 캐릭터 목록을 확인해 주세요.");
+        if (!await transitionChangeProposalEvent(session, proposalId, 'applied', { operationOwner: owner }) || !current() || !sourceCurrent()) throw new Error("캐릭터가 만들어졌는지 확인하지 못했어요. 목록을 확인해 주세요.");
     } catch (error) {
-        if (error.message !== 'Character creation intent could not be confirmed.') await transitionChangeProposalEvent(session, proposalId, 'failed', { operationOwner: owner, reason: error?.code === 'JOURNAL_HOST_UNAVAILABLE' ? error.message : `Outcome uncertain: ${error.message}` });
+        if (error.message !== 'Character creation intent could not be confirmed.') await transitionChangeProposalEvent(session, proposalId, 'failed', { operationOwner: owner, reason: error?.code === 'JOURNAL_HOST_UNAVAILABLE' ? error.message : `결과를 확인하지 못했어요: ${error.message}` });
         throw error;
     } finally {
         releaseChangeProposalOperation(session, proposalId, owner);
@@ -20397,7 +20503,7 @@ async function createCharacterProposalWithIntent(session, proposalId, data, owne
 function readCharacterJournalValue(data) {
     if (data?.field === 'user_persona') return getCharFieldValue(null, 'user_persona', { personaId: data.avatar });
     const char = resolveCharacterByAvatar(SillyTavern.getContext(), data?.avatar);
-    if (!char) throw new Error('The character is unavailable or ambiguous.');
+    if (!char) throw new Error("캐릭터를 찾지 못했어요.");
     return getCharFieldValue(char, data.field);
 }
 
@@ -20444,7 +20550,7 @@ function renderCharCreationCard(creationData, msgEl) {
         }
         proposalIdAmbiguous = !resolved;
     }
-    const entry = proposalIdAmbiguous ? null : (priorVersionEntry && proposalId === baseProposalId ? priorVersionEntry : journal.find(item => item.id === proposalId && originMatches(item)) || recordChangeProposalEvent(journalSession, { id: proposalId, source: 'character', sourceMessageId: msgEl.dataset.id, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceBlockVersion: creationBlockHash, target: 'Create character', preview: JSON.stringify(creationData).slice(0, 1200), reversible: false, reason: 'Created characters cannot be safely removed by journal undo.' }));
+    const entry = proposalIdAmbiguous ? null : (priorVersionEntry && proposalId === baseProposalId ? priorVersionEntry : journal.find(item => item.id === proposalId && originMatches(item)) || recordChangeProposalEvent(journalSession, { id: proposalId, source: 'character', sourceMessageId: msgEl.dataset.id, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceBlockVersion: creationBlockHash, target: "캐릭터 만들기", preview: JSON.stringify(creationData).slice(0, 1200), reversible: false, reason: "만든 캐릭터는 변경 이력에서 되돌릴 수 없어요." }));
     if (entry?.status === 'pending' && !entry.readOnly && !entry.sourceBlockVersion) entry.sourceBlockVersion = creationBlockHash;
     const acknowledged = proposalIdAmbiguous ? { readOnly: true } : getAcknowledgedChangeJournal(journalSession).find(item => item.id === proposalId);
     const exactOwner = !proposalIdAmbiguous && isChangeProposalIdUnique(journalSession, proposalId) && originMatches(entry) && entry.sourceBlockVersion === creationBlockHash;
@@ -20452,7 +20558,7 @@ function renderCharCreationCard(creationData, msgEl) {
         const notice = document.createElement('div');
         notice.className = 'scp-lb-proposal-card scp-char-creation-card scp-char-creation-readonly';
         notice.dataset.for = msgEl.dataset.id;
-        notice.textContent = 'Character Create proposal retained. Its journal identity or source version is ambiguous, so actions are disabled.';
+        notice.textContent = "가져온 기록과 겹쳐 캐릭터 만들기 버튼을 껐어요.";
         msgEl.querySelector(`.scp-char-creation-card[data-for="${msgEl.dataset.id}"]`)?.remove();
         const body = msgEl.querySelector('.scp-msg-body');
         if (body) body.appendChild(notice); else msgEl.after(notice);
@@ -20513,11 +20619,11 @@ function renderCharCreationCard(creationData, msgEl) {
     header.className = 'scp-lb-proposal-header';
     const headerLeft = document.createElement('div');
     headerLeft.style.cssText = 'display:flex;align-items:center;gap:8px;flex:1;min-width:0';
-    headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-success);display:flex"><i class="fa-solid fa-user-plus"></i></span><span class="scp-lb-proposal-title">New Character Proposal</span>`;
+    headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-success);display:flex"><i class="fa-solid fa-user-plus"></i></span><span class="scp-lb-proposal-title">새 캐릭터 제안</span>`;
     const dismissBtn = document.createElement('button');
-    dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.innerHTML = I.x; dismissBtn.title = 'Dismiss';
+    dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.innerHTML = I.x; dismissBtn.title = "닫기";
     dismissBtn.addEventListener('click', async () => {
-        if (!currentCard() || !await transitionChangeProposalEvent(journalSession, proposalId, 'rejected', { reason: 'Dismissed by owner.' }) || !currentCard()) return;
+        if (!currentCard() || !await transitionChangeProposalEvent(journalSession, proposalId, 'rejected', { reason: "직접 닫았어요." }) || !currentCard()) return;
         logCharCreationHistory(editableData, 'Dismissed', card.dataset.for);
         stripAndRemove();
     });
@@ -20526,7 +20632,7 @@ function renderCharCreationCard(creationData, msgEl) {
 
     const hint = document.createElement('div');
     hint.style.cssText = 'font-size:11px;color:var(--scp-text-muted);padding:6px 2px 4px;font-style:italic';
-    hint.textContent = 'Review and edit the proposed character. Name is required.';
+    hint.textContent = "제안된 캐릭터를 확인하고 고쳐 주세요. 이름은 꼭 필요해요.";
     card.appendChild(hint);
 
     const fieldsWrap = document.createElement('div');
@@ -20563,7 +20669,7 @@ function renderCharCreationCard(creationData, msgEl) {
 
     const createBtn = document.createElement('button');
     createBtn.className = 'scp-lb-proposal-apply';
-    createBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create Character';
+    createBtn.innerHTML = "<i class=\"fa-solid fa-user-plus\"></i> 캐릭터 만들기";
 
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'scp-lb-proposal-reject';
@@ -20580,26 +20686,26 @@ function renderCharCreationCard(creationData, msgEl) {
         const sourceCurrent = () => currentCard() && JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]) === actionSourceVersion;
         const proposal = structuredClone(editableData);
         createBtn.disabled = true;
-        createBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating…';
+        createBtn.innerHTML = "<i class=\"fa-solid fa-spinner fa-spin\"></i> 만드는 중…";
         try {
             await createCharacterProposalWithIntent(journalSession, proposalId, proposal, creationData, sourceCurrent);
             if (!sourceCurrent()) return;
             logCharCreationHistory(proposal, 'Applied', card.dataset.for, journalSession);
-            toastr.success(`Character "${escHtml(proposal.name)}" created!`, EXT_DISPLAY);
+            toastr.success(`‘${escHtml(proposal.name)}’ 캐릭터를 만들었어요!`, EXT_DISPLAY);
             stripAndRemove();
         } catch (e) {
             if (!sourceCurrent()) return;
             console.error('[ST-Copilot-Debug] Character creation UI error:', e);
-            toastr.error(`Failed: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
+            toastr.error(`실패했어요: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
             if (e?.code === 'JOURNAL_HOST_UNAVAILABLE') {
                 createBtn.disabled = true;
                 createBtn.title = e.message;
-                createBtn.textContent = 'Creation unavailable';
+                createBtn.textContent = "만들 수 없음";
                 card.dataset.journalBlockReason = e.message;
             } else {
                 createBtn.disabled = true;
                 createBtn.title = e.message;
-                createBtn.textContent = 'Check character list';
+                createBtn.textContent = "캐릭터 목록 확인";
             }
         }
     });
@@ -20673,9 +20779,9 @@ function _syncAllCardsToMessage(msgId, originSession = getCurrentSession(), msgE
                 if (!entry) recordChangeProposalEvent(session, {
                     id: change.proposalId, source: 'character', sourceMessageId: msgId, sourceSwipeIndex: msg.swipeIndex || 0,
                     sourceSwipeId: getProposalSwipeIdentity(session, msgId), sourceItemVersion: change.sourceItemVersion,
-                    target: `${change.sourceAvatarId || change.char || 'Character'} / ${change.field || 'unknown field'}`,
+                    target: `${change.sourceAvatarId || change.char || 'Character'} / ${change.field || "알 수 없는 항목"}`,
                     preview: `${change.action}: ${String(change.value || '').slice(0, 1200)}`, reversible: false,
-                    reason: 'Edited source is persisted before any Apply attempt.',
+                    reason: "수정한 내용을 먼저 저장한 뒤 적용해요.",
                 });
                 const index = card._editableChanges.indexOf(change);
                 change.sourceOriginalProposalId = change.proposalId;
@@ -20736,12 +20842,12 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
     const itemStates = editableChanges.map(change => {
         let entry = bindProposalItemVersion(journalSession, change, 'character', msgId, sourceSwipeIndex, sourceSwipeIdentity, reservedProposalIds);
         if (!entry) {
-            const target = `${char.avatar || char.name} / ${change.field || 'unknown field'}${change.index ? ` #${change.index}` : ''}`;
+            const target = `${char.avatar || char.name} / ${change.field || "알 수 없는 항목"}${change.index ? ` #${change.index}` : ''}`;
             const preview = change.action === 'replace' ? (change.patches || []).map(p => `${p.search || ''} -> ${p.replace || ''}`).join('\n') : String(change.value || '');
             entry = recordChangeProposalEvent(journalSession, {
                 id: change.proposalId, source: 'character', sourceMessageId: msgId, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceItemVersion: change.sourceItemVersion,
                 target, preview: `${change.action}: ${preview}`.slice(0, 1200), reversible: false,
-                reason: 'The exact character field value is captured before apply.',
+                reason: "적용하기 직전의 내용을 기록해요.",
             });
         }
         entry = reopenUnwrittenCharacterProposal(journalSession, entry, getCharFieldValue(char, change.field)) || entry;
@@ -20751,8 +20857,8 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
     const getFieldLabel = (f) => {
         const LBLS = { name:'이름', tags:'태그', description:'설명', personality:'성격', scenario:'시나리오', first_mes:'첫 메시지', mes_example:'대화 예시', authors_note:'작가의 노트', user_persona:'내 페르소나', alternate_greetings:'대체 첫 메시지', creator_notes:'제작자 노트', system_prompt:'메인 프롬프트 재정의', post_history_instructions:'대화 기록 뒤 지침' };
         if (LBLS[f]) return LBLS[f];
-        if (f && f.startsWith('evolutia_char:')) return `Aspect (Char): ${f.split('evolutia_char:')[1]}`;
-        if (f && f.startsWith('evolutia_user:')) return `Aspect (User): ${f.split('evolutia_user:')[1]}`;
+        if (f && f.startsWith('evolutia_char:')) return `Aspect (캐릭터): ${f.split('evolutia_char:')[1]}`;
+        if (f && f.startsWith('evolutia_user:')) return `Aspect (사용자): ${f.split('evolutia_user:')[1]}`;
         return f || '?';
     };
 
@@ -20793,10 +20899,10 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         const edited = editableChanges.some(change => getProposalItemVersion(change) !== change.sourceItemVersion);
         if (!edited) return false;
         if (!_syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource)) {
-            toastr.warning('[CharEdit] The edited source could not be verified and saved. No rejection was recorded.', EXT_DISPLAY);
+            toastr.warning("[캐릭터] 직접 수정한 내용을 저장하지 못해 거절하지 않았어요.", EXT_DISPLAY);
             return true;
         }
-        toastr.info('[CharEdit] The edited text is now a separate pending proposal. Review it again before rejecting.', EXT_DISPLAY);
+        toastr.info("[캐릭터] 직접 고친 글이 새 수정안으로 바뀌었어요. 거절하기 전에 다시 확인해 주세요.", EXT_DISPLAY);
         refreshJournalItems();
         return true;
     };
@@ -20851,7 +20957,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         for (let i = 0; i < editableChanges.length; i++) {
             const change = editableChanges[i];
             if (!currentCard()) return;
-            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: 'Dismissed by owner.' })) {
+            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: "직접 닫았어요." })) {
                 if (!currentCard()) return;
                 itemStates[i] = 'rejected'; dismissed.push(change);
             }
@@ -20921,11 +21027,11 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             const { valid, reason } = validateReplaceChange(editableChanges[ci]);
             if (!valid) {
                 applyBtn.disabled = true;
-                applyBtn.title = reason || 'Cannot apply';
+                applyBtn.title = reason || "적용할 수 없음";
                 item.style.borderLeftColor = 'var(--scp-danger)';
                 const warn = document.createElement('div'); warn.className='scp-ko-warning';
                 warn.style.cssText = 'font-size:10px;color:var(--scp-danger);margin-top:4px';
-                warn.textContent = `\u26A0 ${reason || 'SEARCH text not found — this edit may be outdated.'}`;
+                warn.textContent = `\u26A0 ${reason || "고칠 글을 찾지 못했어요. 원문이 바뀌었을 수 있어요."}`;
                 meta.appendChild(warn);
             }
         }
@@ -20942,7 +21048,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             applyBtn.disabled = true; applyBtn.textContent = '\u2026';
 
             try {
-                if (getProposalItemVersion(editableChanges[ci]) !== editableChanges[ci].sourceItemVersion && !_syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource)) throw new Error('Edited character source could not be durably preserved; Apply is blocked.');
+                if (getProposalItemVersion(editableChanges[ci]) !== editableChanges[ci].sourceItemVersion && !_syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource)) throw new Error("직접 수정한 내용을 저장하지 못해 적용을 멈췄어요.");
                 const sourceVersion = JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]);
                 const sourceCurrent = () => currentCard() && JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]) === sourceVersion;
                 const change = structuredClone(editableChanges[ci]);
@@ -20971,7 +21077,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             } catch (err) {
                 if (!currentCard()) return;
                 const lateEditPersisted = _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
-                if (!lateEditPersisted) toastr.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
+                if (!lateEditPersisted) toastr.warning("[캐릭터] 나중에 고친 글이 저장됐는지 확인하지 못했어요. 화면에는 남아 있어요.", EXT_DISPLAY);
                 toastr.error(`적용하지 못했어요. ${reviewReason(err.message)}`, EXT_DISPLAY);
                 applyBtn.disabled = false; applyBtn.textContent = '적용';
             } finally {
@@ -20987,7 +21093,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             if (getProposalItemVersion(editableChanges[ci]) !== editableChanges[ci].sourceItemVersion) { persistEditedSourceBeforeDecision(); return; }
             if (isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || itemStates[ci] !== 'pending' || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
             if (isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || !await transitionChangeProposalEvent(journalSession, editableChanges[ci].proposalId, 'rejected')) {
-                toastr.warning('[CharEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                toastr.warning("[캐릭터] 거절한 내용이 저장됐는지 확인하지 못했어요.", EXT_DISPLAY);
                 return;
             }
             if (!currentCard()) return;
@@ -21180,7 +21286,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         try {
             for (const change of pending) {
                     if (!currentCard()) return;
-                if (!current()) throw new Error('The active session changed.');
+                if (!current()) throw new Error("다른 대화로 바뀌었어요.");
                 prepared.push(change);
                 hostApplyStarted = true;
                 savedChanges.push(...await applyCharacterProposalWithIntent(journalSession, change, char, msgId, sourceCurrent));
@@ -21192,7 +21298,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 const status = applied ? 'applied' : 'failed';
                 const confirmed = getAcknowledgedChangeJournal(journalSession).some(e => e.id === change.proposalId && e.status === status);
                 if (!confirmed) {
-                    toastr.warning('[CharEdit] A character outcome could not be confirmed in the session journal.', EXT_DISPLAY);
+                    toastr.warning("[캐릭터] 적용 결과가 저장됐는지 확인하지 못했어요.", EXT_DISPLAY);
                     continue;
                 }
                 if (!currentCard()) return;
@@ -21214,7 +21320,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             if (!currentCard()) return;
             if (!hostApplyStarted) for (const change of prepared) await prepareChangeProposalEvent(journalSession, change.proposalId, { applyPending: undefined, operationOwner: change });
             const lateEditPersisted = _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
-            if (!lateEditPersisted) toastr.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
+            if (!lateEditPersisted) toastr.warning("[캐릭터] 나중에 고친 글이 저장됐는지 확인하지 못했어요. 화면에는 남아 있어요.", EXT_DISPLAY);
             toastr.error(`적용하지 못했어요. ${reviewReason(e.message)}`, EXT_DISPLAY);
             applyAllBtn.disabled = false; applyAllBtn.textContent = '모두 적용';
         } finally {
@@ -21230,7 +21336,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         for (const { change, i } of pending) {
             if (!currentCard()) return;
             if (!await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected')) {
-                toastr.warning('[CharEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                toastr.warning("[캐릭터] 거절한 내용이 저장됐는지 확인하지 못했어요.", EXT_DISPLAY);
                 continue;
             }
             if (!currentCard()) return;
@@ -21258,7 +21364,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             item.querySelectorAll('input, textarea').forEach(input => { input.disabled = locked; });
             item.dataset.state = itemStates[i];
             item.querySelectorAll('button').forEach(button => { if (button.classList.contains('scp-ko-retry')) { button.disabled = false; return; } button.disabled = locked || (button.className === 'scp-lb-proposal-item-apply' && change.action === 'replace' && !validateReplaceChange(change).valid); });
-            const reason = change.sourceIdentityAmbiguous ? 'The edited proposal ID conflicts with imported history. The source is retained and actions are disabled.' : change.sourceIdentityBusy ? 'This exact source is part of an Apply already being saved. Wait for that attempt to finish.' : !isChangeProposalIdUnique(journalSession, change.proposalId) ? 'Duplicate proposal ID. This imported history is read-only; source retained.' : itemStates[i] === 'failed' ? entry?.reason : live?.persistence ? 'The journal outcome is unconfirmed. Inspect it before retrying.' : '';
+            const reason = change.sourceIdentityAmbiguous ? "가져온 기록과 번호가 겹쳐 버튼을 껐어요. 원문은 그대로예요." : change.sourceIdentityBusy ? "이미 적용 중이에요. 끝날 때까지 기다려 주세요." : !isChangeProposalIdUnique(journalSession, change.proposalId) ? "가져온 기록과 번호가 겹쳐 볼 수만 있어요. 원문은 그대로예요." : itemStates[i] === 'failed' ? entry?.reason : live?.persistence ? "결과를 기록하지 못했어요. 다시 시도하기 전에 원문을 확인해 주세요." : '';
             if (reason) { let el = item.querySelector('.scp-journal-action-reason'); if (!el) { el = document.createElement('div'); el.className = 'scp-journal-action-reason'; item.appendChild(el); } el.textContent = reviewReason(reason); }
         });
         updateFooter();
@@ -21313,7 +21419,7 @@ var featureCharacterUi = /*#__PURE__*/Object.freeze({
 
 function assertChatReady() {
     if (ST_Host?.chatLoadFailed || ST_Host?.isChatLoading) {
-        throw new Error('Wait for the chat to finish loading before editing it.');
+        throw new Error("채팅을 다 불러온 뒤 수정해 주세요.");
     }
 }
 
@@ -21723,7 +21829,7 @@ async function _saveChatMessage(ctx, idx, msg) {
         assertChatReady();
         if (typeof ctx.saveChat === 'function') await ctx.saveChat();
         else if (typeof window.saveChat === 'function') await window.saveChat();
-        else throw new Error('Chat save API is unavailable.');
+        else throw new Error("채팅 저장 기능을 사용할 수 없어요.");
         const es = ctx.eventSource || window.eventSource;
         const et = ctx.event_types || window.event_types;
         if (es && et?.MESSAGE_UPDATED) {
@@ -21737,7 +21843,7 @@ async function _saveChatAfterDelete(ctx) {
     assertChatReady();
     if (typeof ctx.saveChat === 'function') await ctx.saveChat();
     else if (typeof window.saveChat === 'function') await window.saveChat();
-    else throw new Error('Chat save API is unavailable.');
+    else throw new Error("채팅 저장 기능을 사용할 수 없어요.");
 }
 
 function fingerprintChatPreviewIdentity(identity) {
@@ -21759,9 +21865,9 @@ function captureChatChangePreview(change, msgs) {
 
 /** Re-evaluate bulk/regex targets against the live chat immediately before applying. */
 function validateLiveBulkChatChange(change, msgs = SillyTavern.getContext().chat || [], matches = []) {
-    if (change?.previewInvalid || (change?.previewSnapshot !== undefined && !isValidChatPreviewSnapshot(change.previewSnapshot))) return { valid: false, affected: 0, reason: 'The saved preview is invalid. This proposal is read-only; request a new proposal.' };
+    if (change?.previewInvalid || (change?.previewSnapshot !== undefined && !isValidChatPreviewSnapshot(change.previewSnapshot))) return { valid: false, affected: 0, reason: "저장된 미리 보기가 올바르지 않아요. 수정안을 새로 요청해 주세요." };
     if (!['bulk_replace', 'regex'].includes(change?.action)) return { valid: true, affected: null };
-    if (change.previewTargets && change.previewTargets.some(target => msgs[target.index] !== target.message || msgs[target.index]?.mes !== target.content)) return { valid: false, affected: 0, reason: 'The previewed message identity or content changed.' };
+    if (change.previewTargets && change.previewTargets.some(target => msgs[target.index] !== target.message || msgs[target.index]?.mes !== target.content)) return { valid: false, affected: 0, reason: "미리 본 메시지의 내용이나 위치가 바뀌었어요." };
     let indices = [];
     if (Array.isArray(change.msg_indices) && change.msg_indices.length) indices = change.msg_indices.filter(i => Number.isInteger(i) && i >= 0 && i < msgs.length);
     else {
@@ -21770,7 +21876,7 @@ function validateLiveBulkChatChange(change, msgs = SillyTavern.getContext().chat
         else if (change.msg_index !== undefined) start = end = change.msg_index;
         for (let i = Math.max(0, start); i <= Math.min(msgs.length - 1, end); i++) indices.push(i);
     }
-    if (change.previewSnapshot && (change.previewSnapshot.length !== indices.length || change.previewSnapshot.some(target => !indices.includes(target.index) || chatPreviewIdentity(msgs[target.index]) !== target.identity))) return { valid: false, affected: 0, reason: 'The persisted preview target changed. Review a new proposal.' };
+    if (change.previewSnapshot && (change.previewSnapshot.length !== indices.length || change.previewSnapshot.some(target => !indices.includes(target.index) || chatPreviewIdentity(msgs[target.index]) !== target.identity))) return { valid: false, affected: 0, reason: "원문이 바뀌었어요. 수정안을 새로 확인해 주세요." };
     for (const i of indices) {
         const content = msgs[i]?.mes || '';
         if (change.action === 'bulk_replace') {
@@ -21785,11 +21891,11 @@ function validateLiveBulkChatChange(change, msgs = SillyTavern.getContext().chat
                 const re = m ? new RegExp(m[1], m[2]) : new RegExp(change.regex, 'g');
                 re.lastIndex = 0;
                 if (content.replace(re, change.replace || '') !== content) matches.push(i);
-            } catch (_) { return { valid: false, affected: 0, reason: 'The regex is invalid.' }; }
+            } catch (_) { return { valid: false, affected: 0, reason: "정규식이 올바르지 않아요." }; }
         }
     }
     const affected = matches.length;
-    return { valid: affected > 0, affected, reason: affected ? '' : 'No live messages match this proposal.' };
+    return { valid: affected > 0, affected, reason: affected ? '' : "이 수정안에 맞는 메시지가 없어요." };
 }
 
 function _refreshSTChatDOM(ctx) {
@@ -21861,15 +21967,15 @@ function selectedSnapshot(ctx, indices, structural) {
 async function applyChatChanges(changes, afterMsgId = null, { deferReport = false, journaled = false, onHostWriteStart = null } = {}) {
     if (blockedPartial(changes)) return [];
     if (journaled && changes.some(change => change.action === 'rename_chat')) {
-        const error = new Error('Chat rename proposals cannot preserve the session binding. Rename the chat in SillyTavern. No chat write was attempted.');
+        const error = new Error("이름을 바꾸면 Copilot 대화와의 연결이 끊길 수 있어 적용하지 않았어요. 채팅 이름은 실리태번에서 바꿔 주세요.");
         error.code = 'JOURNAL_HOST_UNAVAILABLE'; throw error;
     }
     const ctx = SillyTavern.getContext();
     const msgs = ctx.chat;
-    if (!msgs) { toastr.error('[ChatEdit] No active chat.', EXT_DISPLAY); return []; }
+    if (!msgs) { toastr.error("[채팅] 열린 채팅이 없어요.", EXT_DISPLAY); return []; }
     const successLog = [];
     const current = captureChangeTargetGuard();
-    const assertCurrent = () => { assertChatReady(); if (!current()) throw new Error('The active chat changed. Remaining targets were left untouched.'); };
+    const assertCurrent = () => { assertChatReady(); if (!current()) throw new Error("채팅이 바뀌었어요. 남은 메시지는 그대로 뒀어요."); };
     let hostWriteNotified = false;
     const markHostWrite = (wp) => {
         if (!hostWriteNotified) {
@@ -21890,11 +21996,11 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                 before: selectedSnapshot(ctx, indices, structural), after: null };
             if (!await prepareChangeProposalEvent(getCurrentSession(), change.proposalId, {
                 undoData, reversible: true, reason: '', applyPending: true, operationOwner: change,
-            })) throw new Error('The local chat snapshot could not be saved.');
+            })) throw new Error("되돌리기용 기록을 저장하지 못했어요.");
         }
         try {
             assertCurrent();
-            if (undoData && !chatJournalMatches(undoData, undoData.before)) throw new Error('The chat changed during preparation.');
+            if (undoData && !chatJournalMatches(undoData, undoData.before)) throw new Error("준비하는 사이 채팅이 바뀌었어요.");
             const validation = validateLiveBulkChatChange(change, msgs);
             if (!validation.valid) throw new Error(validation.reason);
             if (change.action === 'rename_chat') {
@@ -21903,7 +22009,7 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                 const oldFileName = window.chat_file_name;
 
                 try {
-                    if (typeof ctx2.executeSlashCommandsWithOptions !== 'function') throw new Error('Chat rename API is unavailable.');
+                    if (typeof ctx2.executeSlashCommandsWithOptions !== 'function') throw new Error("채팅 이름 변경 기능을 사용할 수 없어요.");
                     assertCurrent();
                     writeProgress.attempted = true;
                     await ctx2.executeSlashCommandsWithOptions(`/renamechat ${newName}`);
@@ -21925,20 +22031,20 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                     console.error('[ChatEdit] Error renaming chat', e);
                     if (writeProgress.attempted) {
                         successLog.push({ ...change, outcome: 'uncertain', knownAffected: writeProgress.persisted, error: e.message });
-                        toastr.warning('[ChatEdit] Chat rename outcome is uncertain; verify the chat name before retrying.', EXT_DISPLAY, { timeOut: 10000 });
+                        toastr.warning("[채팅] 이름이 바뀌었는지 확인하지 못했어요. 다시 시도하기 전에 확인해 주세요.", EXT_DISPLAY, { timeOut: 10000 });
                     }
                 }
                 continue;
             }
             if (change.action === 'hide' || change.action === 'unhide') {
-                if (typeof ctx.executeSlashCommandsWithOptions !== 'function') throw new Error('Chat visibility command API is unavailable.');
+                if (typeof ctx.executeSlashCommandsWithOptions !== 'function') throw new Error("메시지 숨기기 기능을 사용할 수 없어요.");
                 const cmd = change.action === 'hide' ? '/hide' : '/unhide';
                 if (Array.isArray(change.msg_indices) && change.msg_indices.length) {
                     const valid = change.msg_indices.filter(i => i >= 0 && i < msgs.length);
                     const expected = new Map(valid.map(idx => [idx, msgs[idx]]));
                     for (const idx of valid) {
                         assertCurrent();
-                        if (msgs[idx] !== expected.get(idx)) throw new Error('A visibility target moved. Remaining messages were left untouched.');
+                        if (msgs[idx] !== expected.get(idx)) throw new Error("메시지 위치가 바뀌었어요. 남은 메시지는 그대로 뒀어요.");
                         writeProgress.attempted = true;
                         await ctx.executeSlashCommandsWithOptions(`${cmd} ${idx}-${idx}`);
                         writeProgress.persisted++;
@@ -22027,7 +22133,7 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                 for (const target of targets) {
                     const { i, msg } = target;
                     assertCurrent();
-                    if (!msg || msgs[i] !== msg || msg.mes !== target.content) throw new Error('A bulk target moved or changed. Remaining messages were left untouched.');
+                    if (!msg || msgs[i] !== msg || msg.mes !== target.content) throw new Error("메시지가 옮겨졌거나 바뀌었어요. 남은 메시지는 그대로 뒀어요.");
                     let content = msg.mes || '';
                     let changed = false;
 
@@ -22047,7 +22153,7 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                                 content = content.replace(re, change.replace || '');
                                 changed = true;
                             }
-                        } catch(e) { toastr.error(`[ChatEdit] Invalid regex: ${change.regex}`, EXT_DISPLAY); }
+                        } catch(e) { toastr.error(`[채팅] 정규식이 올바르지 않아요: ${change.regex}`, EXT_DISPLAY); }
                     }
 
                     if (changed) {
@@ -22075,9 +22181,9 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                 for (const idx of sortedIndices) {
                     assertCurrent();
                     const expected = targets.get(idx);
-                    if (msgs[idx] !== expected.msg || msgs[idx]?.mes !== expected.content) throw new Error('A message target moved or changed. Remaining messages were left untouched.');
+                    if (msgs[idx] !== expected.msg || msgs[idx]?.mes !== expected.content) throw new Error("메시지가 옮겨졌거나 바뀌었어요. 남은 메시지는 그대로 뒀어요.");
                     if (idx < 0 || idx >= msgs.length) {
-                        toastr.warning(`[ChatEdit] Message #${idx} not found`, EXT_DISPLAY, { timeOut: 6000 });
+                        toastr.warning(`[채팅] 메시지 #${idx}을(를) 찾지 못했어요.`, EXT_DISPLAY, { timeOut: 6000 });
                         allSuccess = false; continue;
                     }
                     const msg = msgs[idx];
@@ -22103,7 +22209,7 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                         let matched = true;
                         for (const patch of (change.patches || [])) {
                             const { result, matched: m, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                            if (!m) { toastr.warning(`[ChatEdit] ANCHOR ${reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 60)}"`, EXT_DISPLAY, { timeOut: 8000 }); matched = false; break; }
+                            if (!m) { toastr.warning(`[채팅] 메시지 #${idx}에서 고칠 글이 ${reason === 'ambiguous' ? "이(가) 여러 곳에 있어요" : "을(를) 찾지 못했어요"}: ‘${(patch.search || patch.anchor || '').slice(0, 60)}’`, EXT_DISPLAY, { timeOut: 8000 }); matched = false; break; }
                             content = result;
                         }
                         if (!matched) { allSuccess = false; continue; }
@@ -22117,13 +22223,13 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                     assertCurrent();
                 }
                 if (allSuccess && writeProgress.persisted > 0) successLog.push(change);
-                else if (writeProgress.persisted) successLog.push({ ...change, outcome: 'partial', affectedCount: writeProgress.persisted, knownAffected: writeProgress.persisted, error: 'Later targets no longer matched.' });
+                else if (writeProgress.persisted) successLog.push({ ...change, outcome: 'partial', affectedCount: writeProgress.persisted, knownAffected: writeProgress.persisted, error: "뒤쪽 메시지가 바뀌어 있었어요." });
                 continue;
             }
 
             const resolved = _resolveStMsgByIndexOrId(change);
             if (!resolved) {
-                toastr.warning(`[ChatEdit] Message not found: Index ${change.msg_index ?? change.msg_id}`, EXT_DISPLAY, { timeOut: 6000 });
+                toastr.warning(`[채팅] ${change.msg_index ?? change.msg_id}번 메시지를 찾지 못했어요.`, EXT_DISPLAY, { timeOut: 6000 });
                 continue;
             }
             const { idx, msg } = resolved;
@@ -22155,7 +22261,7 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                 for (const patch of (change.patches || [])) {
                     const { result, matched, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
                     if (!matched) {
-                        toastr.warning(`[ChatEdit] ANCHOR ${reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found'} in message ${change.msg_index ?? change.msg_id}: "${(patch.search || patch.anchor || '').slice(0, 60)}"`, EXT_DISPLAY, { timeOut: 8000 });
+                        toastr.warning(`[채팅] 메시지 ${change.msg_index ?? change.msg_id}에서 고칠 글이 ${reason === 'ambiguous' ? "이(가) 여러 곳에 있어요" : "을(를) 찾지 못했어요"}: ‘${(patch.search || patch.anchor || '').slice(0, 60)}’`, EXT_DISPLAY, { timeOut: 8000 });
                         allMatched = false; break;
                     }
                     content = result;
@@ -22174,8 +22280,8 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
             console.error(`[ST-Copilot-Debug] ChatEdit Failed:`, e);
             if (writeProgress.attempted) {
                 successLog.push({ ...change, outcome: 'uncertain', knownAffected: writeProgress.persisted, error: e.message });
-                toastr.warning(`[ChatEdit] Outcome uncertain: ${writeProgress.persisted} earlier message(s) saved; the last save may also have reached storage.`, EXT_DISPLAY, { timeOut: 10000 });
-            } else toastr.error(`[ChatEdit] Failed on change: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
+                toastr.warning(`[채팅] 앞의 메시지 ${writeProgress.persisted}개는 저장했어요. 마지막 것도 저장됐을 수 있어요.`, EXT_DISPLAY, { timeOut: 10000 });
+            } else toastr.error(`[채팅] 고치지 못했어요: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
         } finally {
             if (undoData && current()) {
                 const before = undoData.before;
@@ -22199,7 +22305,7 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                         after: selectedSnapshot(ctx, indices, false) };
                 }
                 if (!await prepareChangeProposalEvent(getCurrentSession(), change.proposalId, { undoData, reversible: JSON.stringify(undoData.before) !== JSON.stringify(undoData.after), reason: '', operationOwner: change })) {
-                    throw new Error('The local chat outcome could not be saved. Open Change Journal before retrying.');
+                    throw new Error("결과를 기록하지 못했어요. 다시 시도하기 전에 변경 이력을 확인해 주세요.");
                 }
             }
         }
@@ -22209,7 +22315,7 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
     if (successLog.length && current()) _refreshSTChatDOM(ctx);
     if (confirmedSuccesses.length > 0 && !deferReport && current()) {
         await logChatEditHistory$1(confirmedSuccesses, 'Applied', afterMsgId);
-        toastr.success(`[ChatEdit] ${confirmedSuccesses.length} change(s) applied.`, EXT_DISPLAY);
+        toastr.success(`[채팅] ${confirmedSuccesses.length}건을 적용했어요.`, EXT_DISPLAY);
     }
     return successLog;
 }
@@ -22217,7 +22323,7 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
 
 function readChatJournalValue() {
     const ctx = SillyTavern.getContext();
-    if (!Array.isArray(ctx.chat)) throw new Error('The current chat is unavailable.');
+    if (!Array.isArray(ctx.chat)) throw new Error("열린 채팅을 찾을 수 없어요.");
     return { messages: structuredClone(ctx.chat), name: ctx.chatMetadata?.name ?? null };
 }
 
@@ -22256,13 +22362,13 @@ function inspectChatProposal(data) {
 }
 
 function previewChatUndo(data) {
-    if (inspectChatProposal(data) !== 'after') throw new Error('The chat target changed. Undo is blocked to preserve newer edits.');
+    if (inspectChatProposal(data) !== 'after') throw new Error("채팅이 그사이 바뀌어 되돌리지 않았어요.");
     const result = readChatJournalValue(), delta = chatJournalDelta(data);
     if (data.before.fingerprint) {
         for (const i of [...data.after.indices].sort((a, b) => b - a)) result.messages.splice(i, 1);
         const restored = data.before.indices.map((i, n) => ({ i, message: data.before.messages[n] }));
         for (const { i, message } of restored.sort((a, b) => a.i - b.i)) result.messages.splice(i, 0, structuredClone(message));
-        if (chatFingerprint(result.messages) !== data.before.fingerprint) throw new Error('The original message order cannot be restored.');
+        if (chatFingerprint(result.messages) !== data.before.fingerprint) throw new Error("원래 메시지 순서로 되돌릴 수 없어요.");
         return result;
     }
     if (!delta) return structuredClone(data.before);
@@ -22290,7 +22396,7 @@ async function undoChatProposal(data) {
     if (ctx.chatMetadata && data.before.name !== data.after.name) ctx.chatMetadata.name = data.before.name;
     try {
         await _saveChatAfterDelete(ctx);
-        if (!current()) return { status: 'unconfirmed', reason: 'The chat changed during Undo.' };
+        if (!current()) return { status: 'unconfirmed', reason: "되돌리는 사이 채팅이 바뀌었어요." };
         _refreshSTChatDOM(ctx);
         return inspectChatProposal(data) === 'before' ? { status: 'undone' } : { status: 'conflict' };
     } catch (error) {
@@ -22378,14 +22484,14 @@ function renderChatProposalCard(changes, msgEl) {
         captureChatChangePreview(change, stMsgs);
         let entry = bindProposalItemVersion(journalSession, change, 'chat-edit', msgEl.dataset.id, sourceSwipeIndex, sourceSwipeIdentity, reservedProposalIds);
         if (!entry) {
-            const target = change.action === 'rename_chat' ? 'Current chat name' :
-                Array.isArray(change.msg_indices) ? `Messages ${change.msg_indices.join(', ')}` :
-                    Array.isArray(change.msg_range) ? `Messages ${change.msg_range[0]}-${change.msg_range[1]}` : `Message ${change.msg_index ?? '?'}`;
+            const target = change.action === 'rename_chat' ? "현재 채팅 이름" :
+                Array.isArray(change.msg_indices) ? `메시지 ${change.msg_indices.join(', ')}` :
+                    Array.isArray(change.msg_range) ? `메시지 ${change.msg_range[0]}-${change.msg_range[1]}` : `메시지 ${change.msg_index ?? '?'}`;
             const preview = JSON.stringify({ action: change.action, content: change.content, replace: change.replace, patches: change.patches, replacements: change.replacements, name: change.name }).slice(0, 1200);
             entry = recordChangeProposalEvent(journalSession, {
                 id: change.proposalId, source: 'chat-edit', sourceMessageId: msgEl.dataset.id, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceItemVersion: change.sourceItemVersion,
                 target, preview, reversible: false,
-                reason: 'Chat edit operations have no stable target revision for conflict-checked undo.',
+                reason: "이 채팅 수정은 안전하게 되돌릴 수 없어요.",
             });
         }
         return isProposalSourceIdentityBlocked(journalSession, change) ? 'pending' : entry.status;
@@ -22457,21 +22563,21 @@ function renderChatProposalCard(changes, msgEl) {
     };
 
     const validateChatChange = (change) => {
-        if (change.previewInvalid) return { valid: false, reason: 'The saved preview is invalid. This proposal is read-only; request a new proposal.' };
+        if (change.previewInvalid) return { valid: false, reason: "저장된 미리 보기가 올바르지 않아요. 수정안을 새로 요청해 주세요." };
         const stMsgs = SillyTavern.getContext().chat || [];
         if (change.action === 'rename_chat') {
-            return { valid: !!(change.name && change.name.trim()), reason: 'Chat name cannot be empty' };
+            return { valid: !!(change.name && change.name.trim()), reason: "채팅 이름을 적어 주세요" };
         }
         if (change.action === 'add') {
-            if (!['user', 'assistant', 'system'].includes(change.role)) return { valid: false, reason: 'Invalid role' };
-            if (change.msg_index !== undefined && change.msg_index !== null && change.msg_index < 0) return { valid: false, reason: 'Index out of bounds' };
+            if (!['user', 'assistant', 'system'].includes(change.role)) return { valid: false, reason: "역할이 올바르지 않아요" };
+            if (change.msg_index !== undefined && change.msg_index !== null && change.msg_index < 0) return { valid: false, reason: "없는 메시지 번호예요" };
             return { valid: true };
         }
         let startIdx, endIdx;
         if (['bulk_replace', 'regex', 'hide', 'unhide'].includes(change.action)) {
             if (Array.isArray(change.msg_indices) && change.msg_indices.length) {
                 const invalid = change.msg_indices.filter(i => i < 0 || i >= stMsgs.length);
-                if (invalid.length) return { valid: false, reason: `Indices out of bounds: ${invalid.join(', ')}` };
+                if (invalid.length) return { valid: false, reason: `없는 메시지 번호예요: ${invalid.join(', ')}` };
                 if (change.action === 'hide' || change.action === 'unhide') return { valid: true };
                 if (change.action === 'bulk_replace') {
                     let anyMatch = false;
@@ -22484,14 +22590,14 @@ function renderChatProposalCard(changes, msgEl) {
                         }
                         if (thisMsgMatch && change.replacements?.length > 0) anyMatch = true;
                     }
-                    if (!anyMatch) return { valid: false, reason: 'Anchors not found in the specified messages' };
+                    if (!anyMatch) return { valid: false, reason: "지정한 메시지에서 고칠 글을 찾지 못했어요" };
                 } else if (change.action === 'regex') {
                     try {
                         const m = (change.regex || '').match(/^\/([\s\S]+)\/([a-z]*)$/i);
                         const re = m ? new RegExp(m[1], m[2]) : new RegExp(change.regex, 'g');
                         const anyMatch = change.msg_indices.some(i => _reTest(re, stMsgs[i].mes || ''));
-                        if (!anyMatch) return { valid: false, reason: 'Regex matched nothing in the specified messages' };
-                    } catch(e) { return { valid: false, reason: 'Invalid regex syntax' }; }
+                        if (!anyMatch) return { valid: false, reason: "지정한 메시지에서 정규식에 맞는 글이 없어요" };
+                    } catch(e) { return { valid: false, reason: "정규식이 올바르지 않아요" }; }
                 }
                 return { valid: true };
             }
@@ -22499,9 +22605,9 @@ function renderChatProposalCard(changes, msgEl) {
                 startIdx = change.msg_range[0]; endIdx = change.msg_range[1];
             } else if (change.msg_index !== undefined) {
                 startIdx = change.msg_index; endIdx = change.msg_index;
-            } else return { valid: false, reason: 'Target index or range not specified' };
+            } else return { valid: false, reason: "고칠 메시지 번호가 없어요" };
 
-            if (startIdx < 0 || endIdx >= stMsgs.length || startIdx > endIdx) return { valid: false, reason: `Range [${startIdx}-${endIdx}] is out of bounds` };
+            if (startIdx < 0 || endIdx >= stMsgs.length || startIdx > endIdx) return { valid: false, reason: `[${startIdx}-${endIdx}] 범위의 메시지가 없어요` };
 
             if (change.action === 'hide' || change.action === 'unhide') return { valid: true };
 
@@ -22517,7 +22623,7 @@ function renderChatProposalCard(changes, msgEl) {
                     }
                     if (thisMsgMatch && change.replacements?.length > 0) anyMatch = true;
                 }
-                if (!anyMatch) return { valid: false, reason: 'Anchors not found in the specified range' };
+                if (!anyMatch) return { valid: false, reason: "지정한 범위에서 고칠 글을 찾지 못했어요" };
             } else if (change.action === 'regex') {
                 try {
                     const m = (change.regex || '').match(/^\/([\s\S]+)\/([a-z]*)$/i);
@@ -22525,14 +22631,14 @@ function renderChatProposalCard(changes, msgEl) {
                     for (let i = startIdx; i <= endIdx; i++) {
                         if (_reTest(re, stMsgs[i].mes || '')) { anyMatch = true; break; }
                     }
-                    if (!anyMatch) return { valid: false, reason: 'Regex matched nothing in the specified range' };
-                } catch(e) { return { valid: false, reason: 'Invalid regex syntax' }; }
+                    if (!anyMatch) return { valid: false, reason: "지정한 범위에서 정규식에 맞는 글이 없어요" };
+                } catch(e) { return { valid: false, reason: "정규식이 올바르지 않아요" }; }
             }
             return { valid: true };
         } else {
             if (Array.isArray(change.msg_indices) && change.msg_indices.length) {
                 const invalid = change.msg_indices.filter(i => i < 0 || i >= stMsgs.length);
-                if (invalid.length) return { valid: false, reason: `Indices out of bounds: ${invalid.join(', ')}` };
+                if (invalid.length) return { valid: false, reason: `없는 메시지 번호예요: ${invalid.join(', ')}` };
                 if (change.action === 'replace') {
                     for (const idx of change.msg_indices) {
                         const check=validateSequence(stMsgs[idx].mes || '',change.patches);
@@ -22542,7 +22648,7 @@ function renderChatProposalCard(changes, msgEl) {
                 return { valid: true };
             }
             const resolved = _resolveStMsgByIndexOrId(change);
-            if (!resolved) return { valid: false, reason: `Message not found (Index: ${change.msg_index ?? change.msg_id})` };
+            if (!resolved) return { valid: false, reason: `메시지를 찾지 못했어요 (번호: ${change.msg_index ?? change.msg_id})` };
 
             if (change.action === 'replace') {
                 return validateSequence(resolved.msg.mes || '',change.patches);
@@ -22597,13 +22703,13 @@ function renderChatProposalCard(changes, msgEl) {
     dismissBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (editableChanges.some((change, index) => getProposalItemVersion(change) !== initialItemVersions[index]) && !syncBlockToMessage()) {
-            toastr.warning('[ChatEdit] Edited source could not be preserved, so Dismiss was not recorded.', EXT_DISPLAY); return;
+            toastr.warning("[채팅] 직접 수정한 내용을 저장하지 못해 닫지 않았어요.", EXT_DISPLAY); return;
         }
         const dismissed = [];
         for (let i = 0; i < editableChanges.length; i++) {
             if (!currentCard()) return;
             const change = editableChanges[i];
-            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: 'Dismissed by owner.' })) {
+            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: "직접 닫았어요." })) {
                 if (!currentCard()) return;
                 itemStates[i] = 'rejected'; dismissed.push(change);
             }
@@ -22628,7 +22734,7 @@ function renderChatProposalCard(changes, msgEl) {
         const meta = document.createElement('div');
         meta.className = 'scp-lb-proposal-item-meta';
 
-        const actionMeta = ACTION_LABELS[c.action] || { label: String(c.action || 'Edit'), icon: 'edit' };
+        const actionMeta = ACTION_LABELS[c.action] || { label: String(c.action || "수정"), icon: 'edit' };
         const { titleEl: targetDescEl } = populateProposalItemMeta(meta, {
             title: '',
             action: actionMeta.label,
@@ -22639,17 +22745,17 @@ function renderChatProposalCard(changes, msgEl) {
             const change = editableChanges[ci];
             let targetDesc = '';
             if (change.action === 'rename_chat') {
-                targetDesc = `Current chat`;
+                targetDesc = `현재 채팅`;
             } else if (change.action === 'add') {
-                targetDesc = `Insert at #${change.msg_index} (${change.role})`;
+                targetDesc = `#${change.msg_index}에 추가 (${change.role})`;
             } else if (Array.isArray(change.msg_indices) && change.msg_indices.length) {
-                targetDesc = `msgs [${change.msg_indices.join(', ')}]`;
+                targetDesc = `메시지 [${change.msg_indices.join(', ')}]`;
             } else if (['bulk_replace', 'regex', 'hide', 'unhide'].includes(change.action)) {
-                if (change.msg_range) targetDesc = `msgs [${change.msg_range[0]}–${change.msg_range[1]}]`;
-                else targetDesc = `msg #${change.msg_index}`;
+                if (change.msg_range) targetDesc = `메시지 [${change.msg_range[0]}–${change.msg_range[1]}]`;
+                else targetDesc = `메시지 #${change.msg_index}`;
             } else {
                 const resolved = _resolveStMsgByIndexOrId(change);
-                targetDesc = resolved ? `#${resolved.idx} ${stMsgs[resolved.idx]?.is_user ? '내 메시지' : '캐릭터 메시지'}` : `Index ${change.msg_index ?? change.msg_id}`;
+                targetDesc = resolved ? `#${resolved.idx} ${stMsgs[resolved.idx]?.is_user ? '내 메시지' : '캐릭터 메시지'}` : `번호 ${change.msg_index ?? change.msg_id}`;
             }
             targetDescEl.textContent = targetDesc;
         };
@@ -22681,7 +22787,7 @@ function renderChatProposalCard(changes, msgEl) {
                     for (let i = Math.max(0, startIdx); i <= Math.min(stMsgs.length - 1, endIdx); i++) { if (stMsgs[i]) targetIdxList.push(i); }
                 }
 
-                if (!targetIdxList.length) { toastr.warning(`Message(s) not found — chat may have changed since this proposal was generated.`, EXT_DISPLAY, { timeOut: 7000 }); return; }
+                if (!targetIdxList.length) { toastr.warning(`메시지를 찾지 못했어요. 수정안이 나온 뒤 채팅이 바뀌었을 수 있어요.`, EXT_DISPLAY, { timeOut: 7000 }); return; }
 
                 let origCombined = [];
                 let newCombined = [];
@@ -22731,7 +22837,7 @@ function renderChatProposalCard(changes, msgEl) {
             const live = getChangeJournal(journalSession).find(entry => entry.id === change.proposalId);
             if (isProposalSourceIdentityBlocked(journalSession, change) || itemStates[ci] !== 'pending' || isChangeProposalOperationLive(live) || live?.applyPending || live?.persistence) {
                 applyBtn.disabled = true;
-                applyBtn.title = change.sourceIdentityAmbiguous ? 'The source identity is ambiguous; this item is read-only.' : change.sourceIdentityBusy || isChangeProposalOperationLive(live) ? 'This proposal is already being applied; wait for its save to finish.' : 'This proposal is not actionable.';
+                applyBtn.title = change.sourceIdentityAmbiguous ? "수정안이 겹쳐 볼 수만 있어요." : change.sourceIdentityBusy || isChangeProposalOperationLive(live) ? "이미 적용 중이에요. 끝날 때까지 기다려 주세요." : "처리할 수 없는 수정안이에요.";
                 return;
             }
             const { valid, reason } = validateChatChange(change);
@@ -22757,7 +22863,7 @@ function renderChatProposalCard(changes, msgEl) {
                     if (!check.valid) return toastr.warning(check.reason);
                 }
                 if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) {
-                    toastr.warning('[ChatEdit] Could not save your edited draft back into the message source. No chat edit was applied.', EXT_DISPLAY);
+                    toastr.warning("[채팅] 직접 수정한 내용을 저장하지 못해 적용하지 않았어요.", EXT_DISPLAY);
                     return;
                 }
                 const change = structuredClone(editableChanges[ci]);
@@ -22775,14 +22881,14 @@ function renderChatProposalCard(changes, msgEl) {
 
                 let hostApplyStarted = false;
                 try {
-                    if (!syncBlockToMessage()) throw new Error('The edited proposal source could not be durably patched. No chat edit was applied.');
+                    if (!syncBlockToMessage()) throw new Error("직접 수정한 내용을 저장하지 못해 적용하지 않았어요.");
                     if (!await prepareChangeProposalEvent(journalSession, change.proposalId, {
                         applyPending: true, operationOwner: change, sourceItemVersion: change.sourceItemVersion,
                         submittedChange: module.createSubmittedChatChange(change),
-                        target: `Chat message ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
+                        target: `채팅 메시지 ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
                         preview: JSON.stringify({ action: change.action, content: change.content, replace: change.replace, patches: change.patches, replacements: change.replacements, name: change.name }).slice(0, 1200),
-                        reversible: false, reason: 'Chat edit operations have no stable target revision for conflict-checked undo.',
-                    })) throw new Error('The pending journal entry could not be confirmed. No chat edit was applied.');
+                        reversible: false, reason: "이 채팅 수정은 안전하게 되돌릴 수 없어요.",
+                    })) throw new Error("변경 이력을 저장하지 못해 적용하지 않았어요.");
                     const liveValidation = module.validateLiveBulkChatChange(change, SillyTavern.getContext().chat || []);
                     if (!liveValidation.valid) throw new Error(liveValidation.reason);
                     if (!currentCard()) return;
@@ -22797,13 +22903,13 @@ function renderChatProposalCard(changes, msgEl) {
                     const uncertain = ['uncertain', 'partial'].includes(outcome?.outcome);
                     const confirmed = await transitionChangeProposalEvent(journalSession, change.proposalId, applied ? 'applied' : 'failed',
                         applied ? { operationOwner: change } : { operationOwner: change, sourceItemVersion: change.sourceItemVersion, reason: uncertain
-                            ? `Outcome uncertain: ${outcome.knownAffected} earlier message(s) were saved; the last write may also have persisted. ${outcome.error || ''}`
-                            : 'The live target no longer matches or the chat edit could not be saved.' });
+                            ? `앞의 메시지 ${outcome.knownAffected}개는 저장했어요. 마지막 것도 저장됐을 수 있어요. ${outcome.error || ''}`
+                            : "원문이 바뀌었거나 저장하지 못했어요." });
                     if (!confirmed) {
                         itemStates[ci] = 'pending';
                         item.classList.remove('scp-lb-item-applied');
                         btns.querySelectorAll('button').forEach(b => { b.disabled = false; });
-                        toastr.warning('[ChatEdit] The chat outcome could not be confirmed in the session journal.', EXT_DISPLAY);
+                        toastr.warning("[채팅] 적용 결과가 저장됐는지 확인하지 못했어요.", EXT_DISPLAY);
                         return;
                     }
                     const editedWhileApplying = preserveLateEditAsNewProposal(ci, change);
@@ -22811,12 +22917,12 @@ function renderChatProposalCard(changes, msgEl) {
                     if (applied) {
                         item.classList.toggle('scp-lb-item-applied', !editedWhileApplying);
                         logChatEditHistory([change], 'Applied', card.dataset.for, journalSession);
-                        toastr.success('[ChatEdit] Change applied.', EXT_DISPLAY);
+                        toastr.success("[채팅] 적용했어요.", EXT_DISPLAY);
                     } else {
                         item.classList.remove('scp-lb-item-applied');
                         toastr[uncertain ? 'warning' : 'error'](uncertain
-                            ? `[ChatEdit] Outcome uncertain: ${outcome.knownAffected} earlier message(s) saved; the last write may have persisted. Check the chat before retrying.`
-                            : `[ChatEdit] ${liveValidation.valid ? 'Change was not saved.' : liveValidation.reason}`, EXT_DISPLAY);
+                            ? `[채팅] 앞의 메시지 ${outcome.knownAffected}개는 저장했어요. 마지막 것도 저장됐을 수 있으니 다시 시도하기 전에 채팅을 확인해 주세요.`
+                            : `[채팅] ${liveValidation.valid ? "저장하지 못했어요." : liveValidation.reason}`, EXT_DISPLAY);
                     }
                     syncBlockToMessage();
                     checkAllResolved();
@@ -22835,7 +22941,7 @@ function renderChatProposalCard(changes, msgEl) {
                     updateFooterBtns();
                     syncBlockToMessage();
 
-                    toastr.error(`Failed: ${err.message}`, EXT_DISPLAY);
+                    toastr.error(`실패했어요: ${err.message}`, EXT_DISPLAY);
                     applyBtn.disabled = blocked;
                     applyBtn.textContent = '적용';
                 } finally {
@@ -22849,11 +22955,11 @@ function renderChatProposalCard(changes, msgEl) {
         rejectBtn.addEventListener('click', async e => {
             e.stopPropagation();
             if (!currentCard() || isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
-            if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) { toastr.warning('[ChatEdit] Edited source could not be preserved, so Reject was not recorded.', EXT_DISPLAY); return; }
+            if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) { toastr.warning("[채팅] 직접 수정한 내용을 저장하지 못해 거절하지 않았어요.", EXT_DISPLAY); return; }
             if (itemStates[ci] !== 'pending' || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
             if (isProposalSourceIdentityBlocked(journalSession, editableChanges[ci])) return;
             if (!await transitionChangeProposalEvent(journalSession, editableChanges[ci].proposalId, 'rejected')) {
-                toastr.warning('[ChatEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                toastr.warning("[채팅] 거절한 내용이 저장됐는지 확인하지 못했어요.", EXT_DISPLAY);
                 return;
             }
             if (!currentCard()) return;
@@ -22869,19 +22975,20 @@ function renderChatProposalCard(changes, msgEl) {
 
         const buildPreview = () => {
             const change = editableChanges[ci];
-            if (change.action === 'rename_chat') return `New Name: ${change.name || ''}`;
-            if (change.action === 'hide') return 'Exclude message(s) from AI prompt context.';
-            if (change.action === 'unhide') return 'Include message(s) back into AI context.';
+            if (change.action === 'rename_chat') return `새 이름: ${change.name || ''}`;
+            if (change.action === 'hide') return "AI에게 보내지 않도록 숨겨요.";
+            if (change.action === 'unhide') return "다시 AI에게 보내요.";
             if (change.action === 'replace' && change.patches?.length) {
                 const target = Array.isArray(change.msg_indices) && change.msg_indices.length
-                    ? ` (msgs ${change.msg_indices.join(', ')})` : '';
+                    ? ` (메시지 ${change.msg_indices.join(', ')})` : '';
                 return change.patches.map((p, pi) => `수정 ${pi+1}${target}: "${(p.search||p.anchor||'').slice(0,_expanded ? Infinity : 60)}" → "${(p.replace||'').slice(0,_expanded ? Infinity : 60)}"`).join('\n');
             }
             if (change.action === 'bulk_replace' && change.replacements?.length) {
                 return change.replacements.map(r => `"${(r.search||r.anchor||'').slice(0,40)}" → "${(r.replace||'').slice(0,40)}"`).join('\n');
             }
             if (change.action === 'regex') {
-                return `Regex: ${change.regex}\nReplace: ${change.replace || ''}`;
+                return `정규식: ${change.regex}
+바꿀 내용: ${change.replace || ''}`;
             }
             return change.content || '';
         };
@@ -22942,7 +23049,7 @@ function renderChatProposalCard(changes, msgEl) {
                         }
                         refreshPreview(); refreshValidation(); updateTargetDesc();
                     });
-                    editPanel.appendChild(mkRow('Message Indices (comma-separated)', idxInp));
+                    editPanel.appendChild(mkRow("메시지 번호 (쉼표로 구분)", idxInp));
                 } else if (change.msg_range) {
                     const rangeRow = document.createElement('div');
                     rangeRow.style.cssText = 'display:flex;gap:8px;';
@@ -22959,11 +23066,11 @@ function renderChatProposalCard(changes, msgEl) {
                     sInp.addEventListener('input', () => { change.msg_range[0] = parseInt(sInp.value)||0; refreshRangePreview(); refreshPreview(); refreshValidation(); updateTargetDesc(); });
                     eInp.addEventListener('input', () => { change.msg_range[1] = parseInt(eInp.value)||0; refreshRangePreview(); refreshPreview(); refreshValidation(); updateTargetDesc(); });
                     rangeRow.append(sInp, eInp);
-                    editPanel.appendChild(mkRow('Msg Range (Start - End)', rangeRow));
+                    editPanel.appendChild(mkRow("메시지 범위 (처음 - 끝)", rangeRow));
                 } else if (change.msg_index !== undefined || change.msg_id !== undefined) {
                     const idxInp = document.createElement('input'); idxInp.type='number'; idxInp.className='scp-lb-pe-input'; idxInp.value=change.msg_index ?? change.msg_id;
                     idxInp.addEventListener('input', () => { change.msg_index = parseInt(idxInp.value)||0; refreshPreview(); refreshValidation(); updateTargetDesc(); });
-                    editPanel.appendChild(mkRow('Message Index', idxInp));
+                    editPanel.appendChild(mkRow("메시지 번호", idxInp));
                 }
 
                 if (['hide', 'unhide'].includes(change.action)) {
@@ -22978,12 +23085,12 @@ function renderChatProposalCard(changes, msgEl) {
                     });
                     roleSel.value = change.role || 'assistant';
                     roleSel.addEventListener('change', () => { change.role = roleSel.value; refreshValidation(); updateTargetDesc(); });
-                    editPanel.appendChild(mkRow('Role', roleSel));
+                    editPanel.appendChild(mkRow("역할", roleSel));
 
                     const valueTa = document.createElement('textarea');
                     valueTa.className = 'scp-lb-pe-textarea';
                     valueTa.rows = 4;
-                    valueTa.placeholder = 'Type the message content here...';
+                    valueTa.placeholder = "메시지 내용을 적어 주세요…";
                     valueTa.value = change.content || '';
                     valueTa.addEventListener('input', () => {
                         change.content = valueTa.value;
@@ -23103,9 +23210,9 @@ function renderChatProposalCard(changes, msgEl) {
                 let entry = bindProposalItemVersion(journalSession, change, 'chat-edit', msgEl.dataset.id, sourceSwipeIndex, sourceSwipeIdentity, reserved);
                 if (!entry && !isProposalSourceIdentityBlocked(journalSession, change)) entry = recordChangeProposalEvent(journalSession, {
                     id: change.proposalId, source: 'chat-edit', sourceMessageId: msgEl.dataset.id, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity,
-                    sourceItemVersion: change.sourceItemVersion, target: `Chat message ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
+                    sourceItemVersion: change.sourceItemVersion, target: `채팅 메시지 ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
                     preview: JSON.stringify({ action: change.action, content: change.content, replace: change.replace, patches: change.patches, replacements: change.replacements, name: change.name }).slice(0, 1200),
-                    reversible: false, reason: 'Edited source is persisted before any Apply attempt.',
+                    reversible: false, reason: "수정한 내용을 먼저 저장한 뒤 적용해요.",
                 });
                 itemStates[index] = entry?.status || 'pending';
                 initialItemVersions[index] = getProposalItemVersion(change);
@@ -23185,14 +23292,14 @@ function renderChatProposalCard(changes, msgEl) {
         const reservedProposalIds = new Set(currentChanges.map(change => change.proposalId).filter(Boolean));
         let currentEntry = bindProposalItemVersion(journalSession, currentChange, 'chat-edit', msgEl.dataset.id, sourceSwipeIndex, sourceSwipeIdentity, reservedProposalIds);
         if (!currentEntry && !isProposalSourceIdentityBlocked(journalSession, currentChange)) {
-            const target = currentChange.action === 'rename_chat' ? 'Current chat name' :
-                Array.isArray(currentChange.msg_indices) ? `Messages ${currentChange.msg_indices.join(', ')}` :
-                    Array.isArray(currentChange.msg_range) ? `Messages ${currentChange.msg_range[0]}-${currentChange.msg_range[1]}` : `Message ${currentChange.msg_index ?? '?'}`;
+            const target = currentChange.action === 'rename_chat' ? "현재 채팅 이름" :
+                Array.isArray(currentChange.msg_indices) ? `메시지 ${currentChange.msg_indices.join(', ')}` :
+                    Array.isArray(currentChange.msg_range) ? `메시지 ${currentChange.msg_range[0]}-${currentChange.msg_range[1]}` : `메시지 ${currentChange.msg_index ?? '?'}`;
             currentEntry = recordChangeProposalEvent(journalSession, {
                 id: currentChange.proposalId, source: 'chat-edit', sourceMessageId: msgEl.dataset.id,
                 sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceItemVersion: currentChange.sourceItemVersion,
                 target, preview: JSON.stringify({ action: currentChange.action, content: currentChange.content, replace: currentChange.replace, patches: currentChange.patches, replacements: currentChange.replacements, name: currentChange.name }).slice(0, 1200),
-                reversible: false, reason: 'Chat edit operations have no stable target revision for conflict-checked undo.',
+                reversible: false, reason: "이 채팅 수정은 안전하게 되돌릴 수 없어요.",
             });
         }
         const identityPatch = replaceChatChangesAtSourceSlots(sourceMessage.content, [currentChange]);
@@ -23231,7 +23338,7 @@ function renderChatProposalCard(changes, msgEl) {
         applyAllBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
             if (editableChanges.some((change, index) => getProposalItemVersion(change) !== initialItemVersions[index]) && !syncBlockToMessage()) {
-                toastr.error('[ChatEdit] Edited source could not be durably preserved; 모두 적용 is blocked.', EXT_DISPLAY);
+                toastr.error("[채팅] 직접 수정한 내용을 저장하지 못해 모두 적용하지 않았어요.", EXT_DISPLAY);
                 return;
             }
             const pendingIndices = [];
@@ -23264,21 +23371,21 @@ function renderChatProposalCard(changes, msgEl) {
             const prepared = [];
             let hostApplyStarted = false;
             try {
-                if (!syncBlockToMessage()) throw new Error('The edited proposal source could not be durably patched. No chat edits were applied.');
+                if (!syncBlockToMessage()) throw new Error("직접 수정한 내용을 저장하지 못해 적용하지 않았어요.");
                 for (const change of pending) {
                     if (!sourceOwnerCurrent()) return;
-                    if (!currentCard()) { const error = new Error('The proposal source changed while its Apply intent was being saved.'); error.code = 'CHAT_PROPOSAL_SOURCE_CHANGED'; throw error; }
+                    if (!currentCard()) { const error = new Error("저장하는 사이 수정안이 바뀌었어요."); error.code = 'CHAT_PROPOSAL_SOURCE_CHANGED'; throw error; }
                     if (!await prepareChangeProposalEvent(journalSession, change.proposalId, {
                         applyPending: true, operationOwner: change, sourceItemVersion: change.sourceItemVersion,
                         submittedChange: module.createSubmittedChatChange(change),
-                        target: `Chat message ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
+                        target: `채팅 메시지 ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
                         preview: JSON.stringify({ action: change.action, content: change.content, replace: change.replace, patches: change.patches, replacements: change.replacements, name: change.name }).slice(0, 1200),
-                        reversible: false, reason: 'Chat edit operations have no stable target revision for conflict-checked undo.',
-                    })) throw new Error('A pending journal entry could not be confirmed. No chat edits were applied.');
+                        reversible: false, reason: "이 채팅 수정은 안전하게 되돌릴 수 없어요.",
+                    })) throw new Error("변경 이력을 저장하지 못해 적용하지 않았어요.");
                     prepared.push(change);
-                    if (!currentCard()) { const error = new Error('The proposal source changed while its Apply intent was being saved.'); error.code = 'CHAT_PROPOSAL_SOURCE_CHANGED'; throw error; }
+                    if (!currentCard()) { const error = new Error("저장하는 사이 수정안이 바뀌었어요."); error.code = 'CHAT_PROPOSAL_SOURCE_CHANGED'; throw error; }
                 }
-                if (!currentCard()) { const error = new Error('The proposal source changed while its Apply intent was being saved.'); error.code = 'CHAT_PROPOSAL_SOURCE_CHANGED'; throw error; }
+                if (!currentCard()) { const error = new Error("저장하는 사이 수정안이 바뀌었어요."); error.code = 'CHAT_PROPOSAL_SOURCE_CHANGED'; throw error; }
                 const saved = await module.applyChatChanges(pending, card.dataset.for, {
                     deferReport: true,
                     journaled: true,
@@ -23294,13 +23401,13 @@ function renderChatProposalCard(changes, msgEl) {
                     const uncertain = ['uncertain', 'partial'].includes(outcome?.outcome);
                     const confirmed = await transitionChangeProposalEvent(journalSession, change.proposalId, applied ? 'applied' : 'failed',
                         applied ? { operationOwner: change } : { operationOwner: change, sourceItemVersion: change.sourceItemVersion, reason: uncertain
-                            ? `Outcome uncertain: ${outcome.knownAffected} earlier message(s) were saved; the last write may also have persisted. ${outcome.error || ''}`
-                            : 'The live target no longer matches or the chat edit could not be saved.' });
+                            ? `앞의 메시지 ${outcome.knownAffected}개는 저장했어요. 마지막 것도 저장됐을 수 있어요. ${outcome.error || ''}`
+                            : "원문이 바뀌었거나 저장하지 못했어요." });
                     if (!confirmed) {
                         itemStates[i] = 'pending';
                         itemEls[i]?.classList.remove('scp-lb-item-applied');
                         itemEls[i]?.querySelectorAll('button').forEach(b => { b.disabled = false; });
-                        toastr.warning('[ChatEdit] A chat outcome could not be confirmed in the session journal.', EXT_DISPLAY);
+                        toastr.warning("[채팅] 적용 결과가 저장됐는지 확인하지 못했어요.", EXT_DISPLAY);
                         continue;
                     }
                     itemStates[i] = applied ? 'applied' : 'failed';
@@ -23308,12 +23415,12 @@ function renderChatProposalCard(changes, msgEl) {
                     if (applied) accepted.push(change);
                     else {
                         itemEls[i]?.classList.remove('scp-lb-item-applied');
-                        if (uncertain) toastr.warning(`[ChatEdit] Outcome uncertain: ${outcome.knownAffected} earlier message(s) saved; the last write may have persisted. Check the chat before retrying.`, EXT_DISPLAY);
+                        if (uncertain) toastr.warning(`[채팅] 앞의 메시지 ${outcome.knownAffected}개는 저장했어요. 마지막 것도 저장됐을 수 있으니 다시 시도하기 전에 채팅을 확인해 주세요.`, EXT_DISPLAY);
                     }
                 }
                 if (accepted.length) {
                     logChatEditHistory(accepted, 'Applied', card.dataset.for, journalSession);
-                    toastr.success(`[ChatEdit] ${accepted.length} change(s) applied.`, EXT_DISPLAY);
+                    toastr.success(`[채팅] ${accepted.length}건을 적용했어요.`, EXT_DISPLAY);
                 }
                 for (let submittedIndex = 0; submittedIndex < pending.length; submittedIndex++) preserveLateEditAsNewProposal(pendingIndices[submittedIndex], pending[submittedIndex]);
                 syncBlockToMessage();
@@ -23322,7 +23429,7 @@ function renderChatProposalCard(changes, msgEl) {
                 if (!sourceOwnerCurrent()) return;
                 const sourceChangedDuringIntent = e?.code === 'CHAT_PROPOSAL_SOURCE_CHANGED';
                 if (e?.code === 'JOURNAL_HOST_UNAVAILABLE' || sourceChangedDuringIntent) {
-                    const reason = sourceChangedDuringIntent ? 'The source changed while Apply was pending; the submitted snapshot was not sent to the host.' : e.message;
+                    const reason = sourceChangedDuringIntent ? "적용하는 사이 수정안이 바뀌어 보내지 않았어요." : e.message;
                     if (sourceChangedDuringIntent) {
                         // The host was never called. Drop each durable intent back to pending instead
                         // of recording a failed host outcome; the exact edited item is re-bound below.
@@ -23346,7 +23453,7 @@ function renderChatProposalCard(changes, msgEl) {
                 updateFooterBtns();
                 syncBlockToMessage();
 
-                toastr.error(`Failed: ${e.message}`, EXT_DISPLAY);
+                toastr.error(`실패했어요: ${e.message}`, EXT_DISPLAY);
                 applyAllBtn.disabled = false;
                 applyAllBtn.textContent = '모두 적용';
             } finally {
@@ -23361,14 +23468,14 @@ function renderChatProposalCard(changes, msgEl) {
     rejectAllBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (editableChanges.some((change, index) => getProposalItemVersion(change) !== initialItemVersions[index]) && !syncBlockToMessage()) {
-            toastr.warning('[ChatEdit] Edited source could not be preserved, so 모두 거절 was not recorded.', EXT_DISPLAY); return;
+            toastr.warning("[채팅] 직접 수정한 내용을 저장하지 못해 거절하지 않았어요.", EXT_DISPLAY); return;
         }
         const pending = editableChanges.map((change, i) => ({ change, i })).filter(({ change, i }) => !isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)));
         const rejected = [];
         for (const { change, i } of pending) {
             if (!currentCard()) return;
             if (!await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected')) {
-                toastr.warning('[ChatEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                toastr.warning("[채팅] 거절한 내용이 저장됐는지 확인하지 못했어요.", EXT_DISPLAY);
                 continue;
             }
             if (!currentCard()) return;
@@ -23396,7 +23503,7 @@ function renderChatProposalCard(changes, msgEl) {
             item.dataset.state = itemStates[i];
             item.querySelectorAll('button').forEach(button => { if (button.classList.contains('scp-ko-retry')) { button.disabled = false; return; } button.disabled = locked || (button.className === 'scp-lb-proposal-item-apply' && !validateChatChange(change).valid); });
             let reasonEl = item.querySelector('.scp-journal-action-reason');
-            const reason = change.sourceIdentityAmbiguous ? 'The edited proposal ID conflicts with imported history. The source is retained and actions are disabled.' : change.sourceIdentityBusy ? 'This exact source is part of an Apply already being saved. Wait for that attempt to finish.' : itemStates[i] === 'failed' ? entry?.reason : live?.persistence ? (live.reason || 'The outcome save is unconfirmed. Check the session journal.') : '';
+            const reason = change.sourceIdentityAmbiguous ? "가져온 기록과 번호가 겹쳐 버튼을 껐어요. 원문은 그대로예요." : change.sourceIdentityBusy ? "이미 적용 중이에요. 끝날 때까지 기다려 주세요." : itemStates[i] === 'failed' ? entry?.reason : live?.persistence ? (live.reason || "저장 결과를 확인하지 못했어요. 변경 이력을 확인해 주세요.") : '';
             if (reason && !reasonEl) { reasonEl = document.createElement('div'); reasonEl.className = 'scp-journal-action-reason'; item.appendChild(reasonEl); }
             if (reasonEl) reasonEl.textContent = reviewReason(reason || '');
         });
@@ -23492,7 +23599,7 @@ function formatSupporterAmount(cents) {
 
 async function fetchRanking(endpoint, fetcher) {
     const response = await fetcher(endpoint, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
-    if (!response.ok || Number(response.headers.get('content-length') || 0) > MAX_BYTES) throw new Error('Ranking could not be refreshed.');
+    if (!response.ok || Number(response.headers.get('content-length') || 0) > MAX_BYTES) throw new Error("순위를 새로 고치지 못했어요.");
     const reader = response.body.getReader(), chunks = []; let size = 0;
     try { while (true) { const result = await reader.read(); if (result.done) break; size += result.value.byteLength; if (size > MAX_BYTES) throw new Error('Ranking is too large.'); chunks.push(result.value); } }
     finally { await reader.cancel().catch(() => {}); }
@@ -23502,7 +23609,7 @@ async function fetchRanking(endpoint, fetcher) {
 }
 
 async function loadSupporters({ endpoint = SUPPORTERS_ENDPOINT, fetcher = globalThis.fetch, force = false } = {}) {
-    if (!endpoint) return { data: null, error: 'The supporter leaderboard is being connected.', configured: false };
+    if (!endpoint) return { data: null, error: "후원자 순위를 연결하는 중이에요.", configured: false };
     const url = new URL(endpoint);
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Ranking source is invalid.');
     if (cached?.endpoint !== endpoint) {
@@ -23518,7 +23625,7 @@ async function loadSupporters({ endpoint = SUPPORTERS_ENDPOINT, fetcher = global
             cached = { endpoint, data }; fetchedAt = Date.now();
             try { localStorage.setItem(CACHE_KEY, JSON.stringify(cached)); } catch (_) {}
             return { data, configured: true };
-        } catch { return { data: cached?.endpoint === endpoint ? cached.data : null, error: 'Could not refresh the ranking.', configured: true }; }
+        } catch { return { data: cached?.endpoint === endpoint ? cached.data : null, error: "순위를 새로 고치지 못했어요.", configured: true }; }
     })();
     pending = { endpoint, promise };
     try { return await promise; } finally { if (pending?.promise === promise) pending = null; }
@@ -23528,20 +23635,20 @@ function mountSupporters(container) {
     if (!container) return;
     if (container._scpSupporters) { container._scpSupporters.refresh(false); return; }
     const header = el('div', null, 'scp-supporters-header');
-    header.append(el('h3', 'Supporter Leaderboard'), el('span', 'USD', 'scp-supporters-currency'));
-    const intro = el('p', 'Thank you to everyone who supports the development of Copilot!', 'scp-supporters-intro');
+    header.append(el('h3', "후원자 순위"), el('span', 'USD', 'scp-supporters-currency'));
+    const intro = el('p', "원본 Copilot 개발을 후원해 주신 분들이에요!", 'scp-supporters-intro');
     const tabs = el('div', null, 'scp-supporters-tabs');
-    const status = el('p', 'Loading supporters…', 'scp-supporters-status'); status.setAttribute('role', 'status');
+    const status = el('p', "불러오는 중…", 'scp-supporters-status'); status.setAttribute('role', 'status');
     const list = el('ol', null, 'scp-supporters-list');
     let mode = 'allTime', data = null, limit = 20, refreshing = false, lastRefresh = 0;
-    const allTime = action('All Time', () => { mode = 'allTime'; limit = 20; render(); });
-    const month = action('This Month', () => { mode = 'thisMonth'; limit = 20; render(); });
+    const allTime = action("전체 기간", () => { mode = 'allTime'; limit = 20; render(); });
+    const month = action("이번 달", () => { mode = 'thisMonth'; limit = 20; render(); });
     tabs.append(allTime, month);
-    const more = action('Show more', () => { limit += 20; render(); });
-    const refresh = action('Refresh', () => update(true));
+    const more = action("더 보기", () => { limit += 20; render(); });
+    const refresh = action("새로고침", () => update(true));
     const footer = el('div', null, 'scp-supporters-footer');
     const updated = el('small');
-    const policy = el('a', 'Privacy & display name');
+    const policy = el('a', "개인정보와 표시 이름");
     policy.href = 'https://boosty.to/quren/posts/be9c4e03-c4fb-4f3d-9f43-b212c115a4e0';
     policy.target = '_blank'; policy.rel = 'noopener noreferrer';
     footer.append(updated, policy, refresh);
@@ -23552,7 +23659,7 @@ function mountSupporters(container) {
         for (const row of rows.slice(0, limit)) {
             const item = el('li', null, 'scp-supporter-row' + (row.anonymous ? ' scp-supporter-anonymous' : row.rank <= 3 ? ' scp-supporter-top-' + row.rank : ''));
             if (row.anonymous) {
-                item.append(el('span', 'Anonymous', 'scp-supporter-anonymous-label'), el('strong', formatSupporterAmount(row.usdCents), 'scp-supporter-amount'));
+                item.append(el('span', "익명", 'scp-supporter-anonymous-label'), el('strong', formatSupporterAmount(row.usdCents), 'scp-supporter-amount'));
                 list.append(item);
                 continue;
             }
@@ -23563,9 +23670,9 @@ function mountSupporters(container) {
         }
         more.hidden = limit >= rows.length;
         if (data) {
-            status.textContent = rows.length ? 'Supporters are listed by default. Private listings show amounts only.' : data.setupRequired.length ? 'The leaderboard is connected. Public listings are being set up.' : 'No public supporters in this period yet.';
+            status.textContent = rows.length ? "후원자는 기본으로 표시돼요. 비공개를 선택하면 금액만 보여요." : data.setupRequired.length ? "순위는 연결됐고 공개 목록을 준비하는 중이에요." : "이 기간에는 공개된 후원자가 없어요.";
             const stale = Date.now() - Date.parse(data.updatedAt) > 3600000;
-            updated.textContent = `${stale ? 'Last saved update: ' : 'Updated: '}${new Date(data.updatedAt).toLocaleString()}. ${data.amountBasis === 'net' ? 'After platform fees. ' : ''}${data.converted ? 'Converted USD equivalents.' : ''}`;
+            updated.textContent = `${stale ? "마지막 저장: " : "업데이트: "}${new Date(data.updatedAt).toLocaleString()}. ${data.amountBasis === 'net' ? "플랫폼 수수료를 뺀 금액이에요. " : ''}${data.converted ? "달러로 환산한 금액이에요." : ''}`;
         }
     };
     async function update(force) {
@@ -23575,7 +23682,7 @@ function mountSupporters(container) {
         refreshing = false; refresh.disabled = !result.configured;
         if (!container.isConnected) return;
         data = result.data; render();
-        if (result.error) status.textContent = data ? 'Showing the last saved ranking. Could not refresh it.' : result.error;
+        if (result.error) status.textContent = data ? "마지막으로 저장된 순위예요. 새로 고치지 못했어요." : result.error;
     }
     container.append(header, intro, tabs, status, list, more, footer);
     container._scpSupporters = { refresh: update };
@@ -23918,13 +24025,13 @@ function markDefaultPromptSeen(settings, id) {
 
 function _applyDefaultPromptBySuffix(suffix) {
     const map = {
-        'reset-prompt': { key: 'systemPrompt', val: DEFAULT_SYSTEM_PROMPT, ids: ['scp-sysprompt', 'scp-sp-sysprompt'], label: 'System prompt', dirty: true, updCtx: true },
-        'reset-char-edit-prompt': { key: 'charEditPrompt', val: DEFAULT_CHAR_EDIT_DIRECTIVE.trim(), ids: ['scp-char-edit-prompt', 'scp-sp-char-edit-prompt'], label: 'Char edit prompt', dirty: true, updCtx: true },
-        'reset-lb-prompt': { key: 'lorebookManagePrompt', val: DEFAULT_LB_MANAGE_PROMPT, ids: ['scp-lb-manage-prompt', 'scp-sp-lb-manage-prompt'], label: 'Lorebook prompt', dirty: true, updCtx: false },
-        'reset-chat-edit-prompt': { key: 'chatEditPrompt', val: DEFAULT_CHAT_EDIT_DIRECTIVE.trim(), ids: ['scp-sp-chat-edit-prompt', 'scp-chat-edit-prompt-st'], label: 'Chat edit prompt', dirty: true, updCtx: true },
-        'reset-memory-prompt': { key: 'memoryManagePrompt', val: DEFAULT_MEMORY_PROMPT, ids: ['scp-memory-prompt', 'scp-sp-memory-prompt'], label: 'Memory prompt', dirty: false, updCtx: true },
+        'reset-prompt': { key: 'systemPrompt', val: DEFAULT_SYSTEM_PROMPT, ids: ['scp-sysprompt', 'scp-sp-sysprompt'], label: "AI의 기본 말투와 역할", dirty: true, updCtx: true },
+        'reset-char-edit-prompt': { key: 'charEditPrompt', val: DEFAULT_CHAR_EDIT_DIRECTIVE.trim(), ids: ['scp-char-edit-prompt', 'scp-sp-char-edit-prompt'], label: "캐릭터 편집 규칙", dirty: true, updCtx: true },
+        'reset-lb-prompt': { key: 'lorebookManagePrompt', val: DEFAULT_LB_MANAGE_PROMPT, ids: ['scp-lb-manage-prompt', 'scp-sp-lb-manage-prompt'], label: "로어북 편집 규칙", dirty: true, updCtx: false },
+        'reset-chat-edit-prompt': { key: 'chatEditPrompt', val: DEFAULT_CHAT_EDIT_DIRECTIVE.trim(), ids: ['scp-sp-chat-edit-prompt', 'scp-chat-edit-prompt-st'], label: "채팅 편집 규칙", dirty: true, updCtx: true },
+        'reset-memory-prompt': { key: 'memoryManagePrompt', val: DEFAULT_MEMORY_PROMPT, ids: ['scp-memory-prompt', 'scp-sp-memory-prompt'], label: "기억 저장 규칙", dirty: false, updCtx: true },
         'reset-prompt-editing': { key: 'promptProposalGuidance', val: DEFAULT_PROMPT_EDITING_INSTRUCTIONS, ids: ['scp-proposal-guidance', 'scp-sp-proposal-guidance'], label: '프롬프트 편집 지침', dirty: true, updCtx: true },
-        'tools-reset': { key: 'toolsSystemPrompt', val: DEFAULT_TOOLS_PROMPT, ids: ['scp-sp-tools-prompt'], label: 'Tools prompt', dirty: false, updCtx: false },
+        'tools-reset': { key: 'toolsSystemPrompt', val: DEFAULT_TOOLS_PROMPT, ids: ['scp-sp-tools-prompt'], label: "도구 사용 규칙", dirty: false, updCtx: false },
     };
     if (suffix === 'reset-context-ack') {
         const text = document.getElementById('scp-sp-context-ack-text');
@@ -23945,19 +24052,19 @@ function _applyDefaultPromptBySuffix(suffix) {
     if (cfg.dirty) _markDirty('config');
     cfg.ids.forEach(id => { const node = document.getElementById(id); if (node) node.value = cfg.val; });
     if (cfg.updCtx) Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession()));
-    toastr.success(`${cfg.label} reset to default.`, EXT_DISPLAY);
+    toastr.success(`‘${cfg.label}’을(를) 기본값으로 되돌렸어요.`, EXT_DISPLAY);
 }
 
 function setupDefaultPromptPreviews() {
     const prompts = [
-        ['reset-prompt','System prompt',DEFAULT_SYSTEM_PROMPT],
-        ['reset-char-edit-prompt','Character editing',DEFAULT_CHAR_EDIT_DIRECTIVE],
-        ['reset-lb-prompt','Lorebook editing',DEFAULT_LB_MANAGE_PROMPT],
-        ['reset-chat-edit-prompt','Chat editing',DEFAULT_CHAT_EDIT_DIRECTIVE],
-        ['reset-memory-prompt','Memory instructions',DEFAULT_MEMORY_PROMPT],
-        ['reset-prompt-editing','Prompt editing instructions',DEFAULT_PROMPT_EDITING_INSTRUCTIONS],
-        ['tools-reset','Tool instructions',DEFAULT_TOOLS_PROMPT],
-        ['reset-context-ack','Context acknowledgement',DEFAULT_CONTEXT_ACKNOWLEDGEMENT],
+        ['reset-prompt',"AI의 기본 말투와 역할",DEFAULT_SYSTEM_PROMPT],
+        ['reset-char-edit-prompt',"캐릭터 편집 규칙",DEFAULT_CHAR_EDIT_DIRECTIVE],
+        ['reset-lb-prompt',"로어북 편집 규칙",DEFAULT_LB_MANAGE_PROMPT],
+        ['reset-chat-edit-prompt',"채팅 편집 규칙",DEFAULT_CHAT_EDIT_DIRECTIVE],
+        ['reset-memory-prompt',"기억 저장 규칙",DEFAULT_MEMORY_PROMPT],
+        ['reset-prompt-editing',"프리셋 편집 규칙",DEFAULT_PROMPT_EDITING_INSTRUCTIONS],
+        ['tools-reset',"도구 사용 규칙",DEFAULT_TOOLS_PROMPT],
+        ['reset-context-ack',"컨텍스트 확인 문구",DEFAULT_CONTEXT_ACKNOWLEDGEMENT],
     ];
     const settings = getSettings();
     let changed = false;
@@ -23970,42 +24077,42 @@ function setupDefaultPromptPreviews() {
         for (const [resetId] of targets) {
             const reset = document.getElementById(resetId);
             if (!reset || reset.parentElement.querySelector(`[data-preview-for="${resetId}"]`)) continue;
-            const preview = action('Preview default', () => {
-                const view = modal('scp-default-prompt-preview', 'Default · ' + title, { wide: true, animate: true });
-                view.body.append(el('p', 'Compare the previous built-in default with the current one. Your saved prompt is kept until you click Apply default or Reset to Default.', 'scp-x-intro'));
+            const preview = action("기본값 보기", () => {
+                const view = modal('scp-default-prompt-preview', "기본값 · " + title, { wide: true, animate: true });
+                view.body.append(el('p', "이전 기본값과 새 기본값을 비교해요. 적용하거나 초기화하기 전까지 저장한 규칙은 그대로예요.", 'scp-x-intro'));
                 const diff = el('div', null, 'scp-default-prompt-diff');
                 diff.innerHTML = renderDiffSplit(revision.previous, revision.current);
                 const headings = diff.querySelectorAll('th');
-                if (headings[0]) headings[0].textContent = 'Previous default';
-                if (headings[1]) headings[1].textContent = 'Current default';
+                if (headings[0]) headings[0].textContent = "이전 기본값";
+                if (headings[1]) headings[1].textContent = "현재 기본값";
                 const toolbar = el('div', null, 'scp-x-toolbar scp-default-prompt-actions');
-                const applyBtn = action('Apply default', async () => {
+                const applyBtn = action("기본값 적용", async () => {
                     const ok = await showCustomDialog({
                         type: 'confirm',
-                        title: 'Apply Default · ' + title,
-                        message: 'Replace your current prompt with the current built-in default?',
+                        title: "기본값 적용 · " + title,
+                        message: "지금 규칙을 새 기본값으로 바꿀까요?",
                     });
                     if (!ok) return;
                     _applyDefaultPromptBySuffix(suffix);
                     view.close();
                 });
-                toolbar.append(applyBtn, action('Copy default', () => copyText(text)));
+                toolbar.append(applyBtn, action("기본값 복사", () => copyText(text)));
                 view.body.append(diff, toolbar);
                 markDefaultPromptSeen(settings, suffix);
                 saveSettings();
                 document.querySelectorAll('[data-default-prompt]').forEach(button => {
                     if (button.dataset.defaultPrompt !== suffix) return;
                     button.querySelector('.scp-default-update')?.remove();
-                    button.setAttribute('aria-label', 'Preview default · ' + title);
+                    button.setAttribute('aria-label', "기본값 보기 · " + title);
                 });
             }, 'scp-action-btn scp-default-prompt-preview');
             preview.prepend(Object.assign(document.createElement('i'), { className: 'fa-regular fa-eye' }));
             preview.dataset.previewFor = resetId;
             preview.dataset.defaultPrompt = suffix;
-            preview.setAttribute('aria-label', 'Preview default · ' + title + (!revision.seen ? ' · Updated default available' : ''));
+            preview.setAttribute('aria-label', "기본값 보기 · " + title + (!revision.seen ? " · 새 기본값 있음" : ''));
             if (!revision.seen) {
-                const badge = el('span', 'Updated', 'scp-default-update');
-                badge.title = 'The built-in default changed. View the diff to see what is new.';
+                const badge = el('span', "새 기본값", 'scp-default-update');
+                badge.title = "기본 규칙이 바뀌었어요. 눌러서 달라진 점을 확인하세요.";
                 preview.append(badge);
             }
             reset.before(preview);
@@ -24270,7 +24377,7 @@ function refreshProfilesDropdown() {
     }
     sel.innerHTML = ''; let hasActive = false;
     for (const name of Object.keys(s.profiles)) {
-        const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+        const opt = document.createElement('option'); opt.value = name; opt.textContent = koTerm(name);
         if (name === s.activeProfile) { opt.selected = true; hasActive = true; }
         sel.appendChild(opt);
     }
@@ -24312,7 +24419,7 @@ async function updateProfilesList() {
         return;
     }
     profSel.innerHTML = '<option value="">-- 프로필 선택 --</option>';
-    if (currentVal && !profiles.some(p => p.id === currentVal)) { const o = document.createElement('option'); o.value = currentVal; o.textContent = 'Unavailable profile · select another'; profSel.append(o); }
+    if (currentVal && !profiles.some(p => p.id === currentVal)) { const o = document.createElement('option'); o.value = currentVal; o.textContent = "없는 프로필이에요 · 다시 골라 주세요"; profSel.append(o); }
     profiles.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; profSel.appendChild(o); });
     if (Array.from(profSel.options).some(o => o.value === currentVal)) profSel.value = currentVal;
 }
@@ -24327,7 +24434,7 @@ async function updateSPConnProfileList() {
         const sel = document.getElementById(sid); if (!sel) return;
         let targetVal = s.connectionProfileId || '';
         sel.innerHTML = '<option value="">-- 프로필 선택 --</option>';
-        if (targetVal && !profiles.some(p => p.id === targetVal)) { const o = document.createElement('option'); o.value = targetVal; o.textContent = 'Unavailable profile · select another'; sel.append(o); }
+        if (targetVal && !profiles.some(p => p.id === targetVal)) { const o = document.createElement('option'); o.value = targetVal; o.textContent = "없는 프로필이에요 · 다시 골라 주세요"; sel.append(o); }
         profiles.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.appendChild(o); });
         if (Array.from(sel.options).some(o => o.value === targetVal)) sel.value = targetVal;
     });
@@ -24342,7 +24449,7 @@ function refreshSPProfilesDropdown() {
     }
     sel.innerHTML = '';
     for (const name of Object.keys(s.profiles)) {
-        const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+        const opt = document.createElement('option'); opt.value = name; opt.textContent = koTerm(name);
         if (name === s.activeProfile) opt.selected = true;
         sel.appendChild(opt);
     }
@@ -24442,7 +24549,7 @@ function buildThemeEditor(containerOverride) {
     if (userKeys.length) {
         const optGrpCustom = document.createElement('optgroup'); optGrpCustom.label = '내가 저장한 테마';
         for (const name of userKeys) {
-            const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+            const opt = document.createElement('option'); opt.value = name; opt.textContent = koTerm(name);
             if (name === s.activeThemeProfile) opt.selected = true;
             optGrpCustom.appendChild(opt);
         }
@@ -24514,7 +24621,7 @@ function buildThemeEditor(containerOverride) {
             const file = inp.files?.[0]; if (!file) return;
             try {
                 const data = JSON.parse(await file.text()); const imported = data.theme || data;
-                if (typeof imported !== 'object' || Array.isArray(imported)) throw new Error('Invalid format');
+                if (typeof imported !== 'object' || Array.isArray(imported)) throw new Error("형식이 맞지 않아요");
                 const themeName = (data.name && typeof data.name === 'string') ? data.name : file.name.replace(/\.json$/i, '');
                 const s2 = getSettings(); s2.savedThemes[themeName] = { ...THEME_PRESETS.default, ...imported }; s2.activeThemeProfile = themeName; s2.customTheme = { ...s2.savedThemes[themeName] };
                 saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success(`‘${escHtml(themeName)}’ 테마를 불러왔어요.`, EXT_DISPLAY);
@@ -24793,7 +24900,7 @@ function syncSPFromSettings() {
 const _OVERRIDE_LABELS = {
     connectionSource: '연결 방식', connectionProfileId: '연결 프로필', customUrl: 'API 주소', customKey: 'API 키', customModel: '모델명',
     thinkingEffort: 'AI가 고민하는 정도', maxTokens: '답변 최대 길이', forceStreaming: '작성 중 보여 주기', contextDepth: '보낼 최근 채팅 수',
-    localHistoryLimit: '세션 기록 제한', reasoningTrimStrings: '추론 문구 제거', includeCharacterCard: '캐릭터 정보 보내기',
+    localHistoryLimit: '대화 기록 제한', reasoningTrimStrings: '추론 문구 제거', includeCharacterCard: '캐릭터 정보 보내기',
     includeUserPersonality: '페르소나 보내기', includeAlternateSwipes: '다른 답변 후보 포함', applyRegexToContext: '정규식 적용',
     contextAcknowledgementEnabled: '컨텍스트 확인 문구 전송', contextAcknowledgementText: '컨텍스트 확인 문구',
     systemPrompt: 'AI의 기본 말투와 역할', charEditAIEnabled: '캐릭터 편집 허용', charEditPrompt: '캐릭터 편집 규칙',
@@ -24856,11 +24963,11 @@ const _TAB_LABELS = {
 };
 
 const _ABOUT_WAIFU_POSES = [
-    { file: 'waifu_present.png', label: 'Presenting' },
-    { file: 'waifu_wave.png', label: 'Greeting' },
-    { file: 'waifu_confident.png', label: 'Confident' },
-    { file: 'waifu_think.png', label: 'Thoughtful' },
-    { file: 'waifu_thumbs.png', label: 'Encouraging' },
+    { file: 'waifu_present.png', label: "설명" },
+    { file: 'waifu_wave.png', label: "인사" },
+    { file: 'waifu_confident.png', label: "자신감" },
+    { file: 'waifu_think.png', label: "생각" },
+    { file: 'waifu_thumbs.png', label: "응원" },
     { file: 'waifu_excited.png', label: '기쁨' },
 ];
 let _aboutPoseIndex = _ABOUT_WAIFU_POSES.findIndex(pose => pose.file === 'waifu_excited.png');
@@ -24891,7 +24998,7 @@ function _hydrateAboutTab() {
         const lbl = document.getElementById('scp-about-pose-label');
         if (lbl) lbl.textContent = pose.label;
         const poseButton = document.getElementById('scp-about-pose-btn');
-        if (poseButton) { poseButton.title = 'Change expression · ' + pose.label; poseButton.setAttribute('aria-label', poseButton.title); }
+        if (poseButton) { poseButton.title = "표정 바꾸기 · " + pose.label; poseButton.setAttribute('aria-label', poseButton.title); }
         const poseIcon = document.getElementById('scp-about-pose-icon');
         if (poseIcon) poseIcon.innerHTML = companionExpressionIcon(pose.file.replace('waifu_', '').replace('.png', ''));
         if (!img) return;
@@ -25158,23 +25265,23 @@ function _syncBgToOverlay() {
 
 async function clearCurrentChatSessions(source, confirm = showCustomDialog) {
     const binding = captureChatStorageBinding();
-    const ok = await confirm({ type: 'confirm', title: '모든 세션 삭제', message: 'Delete all Copilot sessions in this chat? This cannot be undone.', delayConfirm: 3 });
+    const ok = await confirm({ type: 'confirm', title: '모든 대화 삭제', message: "이 채팅의 Copilot 대화를 모두 삭제할까요? 되돌릴 수 없어요.", delayConfirm: 3 });
     if (!ok) return { status: 'cancelled' };
     const { charId, chatId } = binding;
     if (!isChatStorageBindingCurrent(binding)) {
-        toastr.warning('확인 전에 채팅이 바뀌어 세션을 삭제하지 않았어요.', EXT_DISPLAY);
+        toastr.warning('확인 전에 채팅이 바뀌어 대화를 삭제하지 않았어요.', EXT_DISPLAY);
         return { status: 'stale' };
     }
     _dbgAdd('SESSION_CLEAR_REQUESTED', { source, charId, chatId });
     try {
         const result = await initChatBucket({ forceReset: true, expectedStorage: binding });
         if (result?.status === 'stale') {
-            toastr.warning('확인 전에 채팅이 바뀌어 세션을 삭제하지 않았어요.', EXT_DISPLAY);
+            toastr.warning('확인 전에 채팅이 바뀌어 대화를 삭제하지 않았어요.', EXT_DISPLAY);
             return result;
         }
         if (result?.status !== 'cleared' && result?.status !== 'cleared-unconfirmed') {
             _dbgAdd('SESSION_CLEAR_UNCONFIRMED', { source, charId, chatId });
-            toastr.warning('Session deletion could not be confirmed. The current chat was preserved.', EXT_DISPLAY);
+            toastr.warning("삭제됐는지 확인하지 못했어요. 현재 채팅은 그대로예요.", EXT_DISPLAY);
             return { status: 'unconfirmed' };
         }
         _dbgAdd('SESSION_CLEAR_DONE', { source, charId, chatId });
@@ -25183,12 +25290,12 @@ async function clearCurrentChatSessions(source, confirm = showCustomDialog) {
             if (activation !== getSessionActivationToken() || !isActiveSessionReady()) return;
             chat.renderSession?.(getCurrentSession()); app.refreshSessionDropdown?.();
         });
-        if (result.status === 'cleared-unconfirmed') toastr.warning('Sessions were cleared locally, but the chat link save was not confirmed. A missing-link recovery may be needed after reload.', EXT_DISPLAY);
-        else toastr.success('세션을 삭제했어요.', EXT_DISPLAY);
+        if (result.status === 'cleared-unconfirmed') toastr.warning("화면에서는 지웠지만 채팅과의 연결이 저장됐는지 확인하지 못했어요. 새로고침한 뒤 문제가 있으면 세션 파일 창에서 복구해 주세요.", EXT_DISPLAY);
+        else toastr.success('대화를 삭제했어요.', EXT_DISPLAY);
         return result;
     } catch (e) {
         _dbgAdd('SESSION_CLEAR_FAILED', { source, charId, chatId, error: e?.message || String(e), stack: e?.stack });
-        toastr.error(`Failed to clear sessions: ${e.message}`, EXT_DISPLAY);
+        toastr.error(`대화를 삭제하지 못했어요: ${e.message}`, EXT_DISPLAY);
         return { status: 'failed' };
     }
 }
@@ -25196,7 +25303,7 @@ async function clearCurrentChatSessions(source, confirm = showCustomDialog) {
 function setupSettingsHandlers() {
     setupDefaultPromptPreviews();
     for (const id of ['scp-reset-prompt-editing', 'scp-sp-reset-prompt-editing']) document.getElementById(id)?.addEventListener('click', () =>
-        _resetPrompt('promptProposalGuidance', DEFAULT_PROMPT_EDITING_INSTRUCTIONS, 'scp-proposal-guidance', 'scp-sp-proposal-guidance', 'Prompt Editing Instructions'));
+        _resetPrompt('promptProposalGuidance', DEFAULT_PROMPT_EDITING_INSTRUCTIONS, 'scp-proposal-guidance', 'scp-sp-proposal-guidance', "프리셋 편집 규칙"));
     _bindAllSettings();
 
     // ── forceStreaming button group ──
@@ -25209,7 +25316,7 @@ function setupSettingsHandlers() {
 
     // ── Reset buttons ──
     const _resetPrompt = async (key, defaultVal, stId, spId, label) => {
-        const ok = await showCustomDialog({ type: 'confirm', title: `Reset ${label}`, message: `Reset to default?` }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: `${label} 초기화`, message: `기본값으로 되돌릴까요?` }); if (!ok) return;
         getSettings()[key] = '';   // '' = use the built-in default
         saveSettings(); _markDirty('config');
         const displayVal = defaultVal || (key === 'charEditPrompt' ? DEFAULT_CHAR_EDIT_DIRECTIVE.trim() : key === 'chatEditPrompt' ? DEFAULT_CHAT_EDIT_DIRECTIVE.trim() : key === 'lorebookManagePrompt' ? DEFAULT_LB_MANAGE_PROMPT : key === 'memoryManagePrompt' ? DEFAULT_MEMORY_PROMPT : DEFAULT_SYSTEM_PROMPT);
@@ -25217,22 +25324,22 @@ function setupSettingsHandlers() {
         Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession()));
         toastr.success(`${label} reset.`, EXT_DISPLAY);
     };
-    document.getElementById('scp-reset-prompt')?.addEventListener('click', () => _resetPrompt('systemPrompt', DEFAULT_SYSTEM_PROMPT, 'scp-sysprompt', 'scp-sp-sysprompt', 'System Prompt'));
+    document.getElementById('scp-reset-prompt')?.addEventListener('click', () => _resetPrompt('systemPrompt', DEFAULT_SYSTEM_PROMPT, 'scp-sysprompt', 'scp-sp-sysprompt', "AI의 기본 말투와 역할"));
     document.getElementById('scp-reset-char-edit-prompt')?.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Char Edit Prompt', message: 'Reset to built-in default?' }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: "캐릭터 편집 규칙 초기화", message: "기본값으로 되돌릴까요?" }); if (!ok) return;
         getSettings().charEditPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-char-edit-prompt', 'scp-sp-char-edit-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_CHAR_EDIT_DIRECTIVE.trim(); });
         Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('캐릭터 편집 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-reset-lb-prompt')?.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Lorebook Prompt', message: 'Reset to default?' }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: "로어북 편집 규칙 초기화", message: "기본값으로 되돌릴까요?" }); if (!ok) return;
         getSettings().lorebookManagePrompt = ''; saveSettings();
         ['scp-lb-manage-prompt', 'scp-sp-lb-manage-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_LB_MANAGE_PROMPT; });
         toastr.success('로어북 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
-    document.getElementById('scp-reset-chat-edit-prompt-st')?.addEventListener('click', () => _resetPrompt('chatEditPrompt', DEFAULT_CHAT_EDIT_DIRECTIVE.trim(), 'scp-chat-edit-prompt-st', 'scp-sp-chat-edit-prompt', 'Chat Edit Prompt'));
+    document.getElementById('scp-reset-chat-edit-prompt-st')?.addEventListener('click', () => _resetPrompt('chatEditPrompt', DEFAULT_CHAT_EDIT_DIRECTIVE.trim(), 'scp-chat-edit-prompt-st', 'scp-sp-chat-edit-prompt', "채팅 편집 규칙"));
     document.getElementById('scp-reset-memory-prompt')?.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset memory prompt to default?' }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: "규칙 초기화", message: "기억 저장 규칙을 기본값으로 되돌릴까요?" }); if (!ok) return;
         getSettings().memoryManagePrompt = ''; saveSettings();
         ['scp-memory-prompt', 'scp-sp-memory-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_MEMORY_PROMPT; });
         Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('프롬프트를 초기화했어요.', EXT_DISPLAY);
@@ -25242,36 +25349,36 @@ function setupSettingsHandlers() {
     document.getElementById('scp-profile-select')?.addEventListener('change', async () => {
         const sel = document.getElementById('scp-profile-select'); const name = sel.value;
         if (isConfigProfileDirty()) {
-            const ok = await showCustomDialog({ type: 'confirm', title: '저장하지 않은 설정', message: 'You have unsaved changes. Switch anyway?' });
+            const ok = await showCustomDialog({ type: 'confirm', title: '저장하지 않은 설정', message: "저장하지 않은 변경이 있어요. 그래도 바꿀까요?" });
             if (!ok) { sel.value = getSettings().activeProfile || ''; return; }
         }
         if (name) loadProfile(name); updateBindingSection();
     });
     document.getElementById('scp-profile-save')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-profile-select'); let name = sel?.value;
-        if (!name) { name = await showCustomDialog({ type: 'prompt', title: '설정 저장', message: 'Enter a name for this configuration:', placeholder: 'My Config' }); if (!name?.trim()) return; name = name.trim(); }
+        if (!name) { name = await showCustomDialog({ type: 'prompt', title: '설정 저장', message: "이 설정의 이름을 적어 주세요.", placeholder: "내 설정" }); if (!name?.trim()) return; name = name.trim(); }
         saveProfile(name); refreshProfilesDropdown(); if (sel) sel.value = name;
-        updateBindingSection(); toastr.success(`Saved "${name}"`, EXT_DISPLAY); _clearDirty('config');
+        updateBindingSection(); toastr.success(`‘${name}’에 저장했어요.`, EXT_DISPLAY); _clearDirty('config');
     });
     document.getElementById('scp-profile-create-new')?.addEventListener('click', async () => {
-        const name = await showCustomDialog({ type: 'prompt', title: '새 설정', message: 'Enter a name for the new default profile:', placeholder: 'New Config' }); if (!name?.trim()) return;
+        const name = await showCustomDialog({ type: 'prompt', title: '새 설정', message: "새 프로필 이름을 적어 주세요.", placeholder: "새 설정" }); if (!name?.trim()) return;
         const n = name.trim(); const s = getSettings();
         s.profiles[n] = { systemPrompt: '', includeSystemPrompt: true, includeAuthorsNote: true, includeCharacterCard: true, includeUserPersonality: true, contextDepth: 15, localHistoryLimit: 50, connectionSource: 'default', connectionProfileId: '', thinkingEffort: 'inherit', maxTokens: 8200 };
         saveSettings(); refreshProfilesDropdown(); loadProfile(n);
         const sel = document.getElementById('scp-profile-select'); if (sel) sel.value = n;
-        updateBindingSection(); toastr.success(`Created "${n}"`, EXT_DISPLAY);
+        updateBindingSection(); toastr.success(`‘${n}’을(를) 만들었어요.`, EXT_DISPLAY);
     });
     document.getElementById('scp-profile-duplicate')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return toastr.info('설정을 선택하세요.', EXT_DISPLAY);
-        const newName = await showCustomDialog({ type: 'prompt', title: '설정 복제', message: 'Name for the new profile:', defaultValue: sel.value + ' (Copy)' }); if (!newName?.trim()) return;
+        const newName = await showCustomDialog({ type: 'prompt', title: '설정 복제', message: "새 프로필 이름을 적어 주세요.", defaultValue: sel.value + " (복사본)" }); if (!newName?.trim()) return;
         const n = newName.trim(); const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[n] = JSON.parse(JSON.stringify(p)); saveSettings(); refreshProfilesDropdown(); refreshSPProfilesDropdown(); loadProfile(n);
         const newSel = document.getElementById('scp-profile-select'); if (newSel) newSel.value = n;
-        updateBindingSection(); toastr.success(`Duplicated as "${n}"`, EXT_DISPLAY);
+        updateBindingSection(); toastr.success(`‘${n}’(으)로 복제했어요.`, EXT_DISPLAY);
     });
     document.getElementById('scp-profile-rename')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return toastr.info('설정을 선택하세요.', EXT_DISPLAY);
-        const newName = await showCustomDialog({ type: 'prompt', title: '설정 이름 변경', message: 'New name:', defaultValue: sel.value }); if (!newName?.trim() || newName.trim() === sel.value) return;
+        const newName = await showCustomDialog({ type: 'prompt', title: '설정 이름 변경', message: "새 이름을 적어 주세요.", defaultValue: sel.value }); if (!newName?.trim() || newName.trim() === sel.value) return;
         const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[newName.trim()] = p; delete s.profiles[sel.value];
         if (s.activeProfile === sel.value) s.activeProfile = newName.trim();
@@ -25283,7 +25390,7 @@ function setupSettingsHandlers() {
     document.getElementById('scp-profile-delete')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return;
         const s = getSettings(); if (Object.keys(s.profiles).length <= 1) { toastr.warning('마지막 설정 프로필은 삭제할 수 없어요.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: '설정 삭제', message: `Delete "${sel.value}"?` }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: '설정 삭제', message: `‘${sel.value}’을(를) 삭제할까요?` }); if (!ok) return;
         deleteProfile(sel.value); refreshProfilesDropdown(); updateBindingSection(); toastr.success('삭제했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-bind-char')?.addEventListener('click', () => {
@@ -25354,36 +25461,36 @@ function setupSettingsPanelListeners() {
     document.getElementById('scp-sp-profile-select')?.addEventListener('change', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return;
         if (isConfigProfileDirty()) {
-            const ok = await showCustomDialog({ type: 'confirm', title: '저장하지 않은 설정', message: 'Unsaved changes. Switch anyway?' });
+            const ok = await showCustomDialog({ type: 'confirm', title: '저장하지 않은 설정', message: "저장하지 않은 변경이 있어요. 그래도 바꿀까요?" });
             if (!ok) { sel.value = getSettings().activeProfile || ''; return; }
         }
         loadProfile(sel.value); syncSPFromSettings(); updateSettingsUI(); updateSPBindingSection();
     });
     document.getElementById('scp-sp-profile-save')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); let name = sel?.value;
-        if (!name) { name = await showCustomDialog({ type: 'prompt', title: '설정 저장', message: 'Profile name:', placeholder: 'My Config' }); if (!name?.trim()) return; name = name.trim(); }
+        if (!name) { name = await showCustomDialog({ type: 'prompt', title: '설정 저장', message: "프로필 이름", placeholder: "내 설정" }); if (!name?.trim()) return; name = name.trim(); }
         saveProfile(name); refreshSPProfilesDropdown(); refreshProfilesDropdown(); if (sel) sel.value = name;
-        updateSPBindingSection(); toastr.success(`Saved "${name}"`, EXT_DISPLAY); _clearDirty('config');
+        updateSPBindingSection(); toastr.success(`‘${name}’에 저장했어요.`, EXT_DISPLAY); _clearDirty('config');
     });
     document.getElementById('scp-sp-profile-create')?.addEventListener('click', async () => {
-        const name = await showCustomDialog({ type: 'prompt', title: '새 설정', message: 'Name:', placeholder: 'New Config' }); if (!name?.trim()) return;
+        const name = await showCustomDialog({ type: 'prompt', title: '새 설정', message: "이름", placeholder: "새 설정" }); if (!name?.trim()) return;
         const n = name.trim(); const s = getSettings();
         s.profiles[n] = { systemPrompt: '', includeSystemPrompt: true, includeAuthorsNote: true, includeCharacterCard: true, includeUserPersonality: true, contextDepth: 15, localHistoryLimit: 50, connectionSource: 'default', connectionProfileId: '', thinkingEffort: 'inherit', maxTokens: 8200, applyRegexToContext: true };
         saveSettings(); refreshSPProfilesDropdown(); refreshProfilesDropdown(); loadProfile(n); syncSPFromSettings(); updateSettingsUI();
         const sel = document.getElementById('scp-sp-profile-select'); if (sel) sel.value = n;
-        updateSPBindingSection(); toastr.success(`Created "${n}"`, EXT_DISPLAY);
+        updateSPBindingSection(); toastr.success(`‘${n}’을(를) 만들었어요.`, EXT_DISPLAY);
     });
     document.getElementById('scp-sp-profile-duplicate')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return toastr.info('설정을 선택하세요.', EXT_DISPLAY);
-        const newName = await showCustomDialog({ type: 'prompt', title: '설정 복제', message: 'Name for the new profile:', defaultValue: sel.value + ' (Copy)' }); if (!newName?.trim()) return;
+        const newName = await showCustomDialog({ type: 'prompt', title: '설정 복제', message: "새 프로필 이름을 적어 주세요.", defaultValue: sel.value + " (복사본)" }); if (!newName?.trim()) return;
         const n = newName.trim(); const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[n] = JSON.parse(JSON.stringify(p)); saveSettings(); refreshSPProfilesDropdown(); refreshProfilesDropdown(); loadProfile(n); syncSPFromSettings(); updateSettingsUI();
         const newSel = document.getElementById('scp-sp-profile-select'); if (newSel) newSel.value = n;
-        updateSPBindingSection(); toastr.success(`Duplicated as "${n}"`, EXT_DISPLAY);
+        updateSPBindingSection(); toastr.success(`‘${n}’(으)로 복제했어요.`, EXT_DISPLAY);
     });
     document.getElementById('scp-sp-profile-rename')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return;
-        const newName = await showCustomDialog({ type: 'prompt', title: '이름 변경', message: 'New name:', defaultValue: sel.value }); if (!newName?.trim() || newName.trim() === sel.value) return;
+        const newName = await showCustomDialog({ type: 'prompt', title: '이름 변경', message: "새 이름을 적어 주세요.", defaultValue: sel.value }); if (!newName?.trim() || newName.trim() === sel.value) return;
         const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[newName.trim()] = p; delete s.profiles[sel.value];
         if (s.activeProfile === sel.value) s.activeProfile = newName.trim();
@@ -25395,7 +25502,7 @@ function setupSettingsPanelListeners() {
     document.getElementById('scp-sp-profile-delete')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return;
         const s = getSettings(); if (Object.keys(s.profiles).length <= 1) { toastr.warning('마지막 프로필은 삭제할 수 없어요.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: '프로필 삭제', message: `Delete "${sel.value}"?` }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: '프로필 삭제', message: `‘${sel.value}’을(를) 삭제할까요?` }); if (!ok) return;
         deleteProfile(sel.value); refreshSPProfilesDropdown(); refreshProfilesDropdown(); updateSPBindingSection(); toastr.success('삭제했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-bind-char')?.addEventListener('click', () => {
@@ -25415,43 +25522,43 @@ function setupSettingsPanelListeners() {
     document.getElementById('scp-sp-reset-context-ack')?.addEventListener('click', async () => {
         const text = document.getElementById('scp-sp-context-ack-text');
         if (!text || text.value === DEFAULT_CONTEXT_ACKNOWLEDGEMENT) return;
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Restore Default Acknowledgement', message: 'Replace the current global acknowledgement text?' });
+        const ok = await showCustomDialog({ type: 'confirm', title: "기본 확인 문구로 되돌리기", message: "지금 확인 문구를 기본값으로 바꿀까요?" });
         if (!ok) return;
         text.value = DEFAULT_CONTEXT_ACKNOWLEDGEMENT;
         text.dispatchEvent(new Event('input', { bubbles: true }));
     });
     document.getElementById('scp-sp-reset-prompt')?.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset System Prompt', message: 'Reset to default?' }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: "기본 말투와 역할 초기화", message: "기본값으로 되돌릴까요?" }); if (!ok) return;
         getSettings().systemPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-sysprompt', 'scp-sysprompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_SYSTEM_PROMPT; });
         Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('시스템 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-lb-prompt')?.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset LB Prompt', message: 'Reset to default?' }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: "로어북 편집 규칙 초기화", message: "기본값으로 되돌릴까요?" }); if (!ok) return;
         getSettings().lorebookManagePrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-lb-manage-prompt', 'scp-lb-manage-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_LB_MANAGE_PROMPT; });
         toastr.success('로어북 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-char-edit-prompt')?.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Char Edit Prompt', message: 'Reset to built-in default?' }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: "캐릭터 편집 규칙 초기화", message: "기본값으로 되돌릴까요?" }); if (!ok) return;
         getSettings().charEditPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-char-edit-prompt', 'scp-char-edit-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_CHAR_EDIT_DIRECTIVE.trim(); });
         Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('캐릭터 편집 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-chat-edit-prompt')?.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Chat Edit Prompt', message: 'Reset to default?' }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: "채팅 편집 규칙 초기화", message: "기본값으로 되돌릴까요?" }); if (!ok) return;
         getSettings().chatEditPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-chat-edit-prompt', 'scp-chat-edit-prompt-st'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_CHAT_EDIT_DIRECTIVE.trim(); });
         Promise.resolve().then(function () { return uiChat; }).then(m => m.updateMsgCount(getCurrentSession())); toastr.success('채팅 편집 프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-memory-prompt')?.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset memory prompt to default?' }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: "규칙 초기화", message: "기억 저장 규칙을 기본값으로 되돌릴까요?" }); if (!ok) return;
         getSettings().memoryManagePrompt = ''; saveSettings();
         ['scp-sp-memory-prompt', 'scp-memory-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_MEMORY_PROMPT; });
         toastr.success('프롬프트를 초기화했어요.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-tools-reset')?.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset tools prompt to default?' }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: "규칙 초기화", message: "도구 사용 규칙을 기본값으로 되돌릴까요?" }); if (!ok) return;
         getSettings().toolsSystemPrompt = ''; saveSettings();
         const ta = document.getElementById('scp-sp-tools-prompt'); if (ta) ta.value = DEFAULT_TOOLS_PROMPT;
         toastr.success('도구 프롬프트를 초기화했어요.', EXT_DISPLAY);
@@ -25485,14 +25592,14 @@ function buildBackgroundSettingsUI(container) {
     const mkLbl = text => { const l = document.createElement(isSP ? 'label' : 'b'); l.className = isSP ? 'scp-sp-label' : ''; if (!isSP) l.style.cssText = 'font-size:11px;color:#888;display:block;margin-bottom:4px'; l.textContent = text; return l; };
     const mkBtn = (icon, label, cls, cb) => { const b = document.createElement('button'); b.className = isSP ? `scp-action-btn${cls ? ' '+cls : ''}` : 'menu_button interactable'; b.innerHTML = `<i class="fa-solid fa-${icon}"></i><span>${label}</span>`; if (!isSP) b.style.flex = '1'; b.addEventListener('click', cb); return b; };
 
-    const typeRow = mkRow(); const typeLbl = mkLbl('Background Type');
+    const typeRow = mkRow(); const typeLbl = mkLbl("배경 종류");
     const typeWrap = document.createElement('div'); typeWrap.style.cssText = 'display:flex;gap:6px;align-items:center';
     const typeSel = document.createElement('select'); typeSel.className = isSP ? 'scp-sp-select text_pole' : 'text_pole'; typeSel.style.flex = '1';
 
     const renderDropdown = () => {
         typeSel.innerHTML = '<option value="none">없음</option>';
         if (Object.keys(s.customBackgrounds).length) {
-            const grp = document.createElement('optgroup'); grp.label = 'Custom Backgrounds';
+            const grp = document.createElement('optgroup'); grp.label = "내가 추가한 배경";
             for (const [key, bg] of Object.entries(s.customBackgrounds)) { const o = document.createElement('option'); o.value = key; o.textContent = bg.name; grp.appendChild(o); }
             typeSel.appendChild(grp);
         }
@@ -25504,7 +25611,7 @@ function buildBackgroundSettingsUI(container) {
     const actWrap = document.createElement('div'); actWrap.style.cssText = isSP ? 'display:flex;gap:6px;margin-top:6px' : 'display:flex;gap:6px;margin-top:6px;align-items:center';
     const rebuildAll = () => { [document.getElementById('scp-bg-settings'), document.getElementById('scp-sp-bg-settings')].filter(Boolean).forEach(c => buildBackgroundSettingsUI(c)); Promise.resolve().then(function () { return uiWindow; }).then(m => m.applyWindowBackground()); };
 
-    actWrap.appendChild(mkBtn('upload', 'Upload', '', () => {
+    actWrap.appendChild(mkBtn('upload', "파일 올리기", '', () => {
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/mp4,video/webm';
         inp.onchange = async () => {
             const file = inp.files?.[0]; if (!file) return;
@@ -25517,33 +25624,33 @@ function buildBackgroundSettingsUI(container) {
         inp.click();
     }));
     actWrap.appendChild(mkBtn('link', 'URL', '', async () => {
-        const url = await showCustomDialog({ type: 'prompt', title: 'Add Background', message: 'Enter direct URL to image or video:', placeholder: 'https://...' });
+        const url = await showCustomDialog({ type: 'prompt', title: "배경 추가", message: "이미지나 동영상의 주소를 적어 주세요.", placeholder: 'https://...' });
         if (url?.trim()) {
             const s2 = getSettings(); const id = 'bg_' + Date.now();
-            s2.customBackgrounds[id] = { name: 'URL Background', dataUrl: url.trim(), isVideo: url.endsWith('.mp4') || url.endsWith('.webm'), fit: 'cover' }; s2.windowBg = id; saveSettings(); rebuildAll();
+            s2.customBackgrounds[id] = { name: "주소로 추가한 배경", dataUrl: url.trim(), isVideo: url.endsWith('.mp4') || url.endsWith('.webm'), fit: 'cover' }; s2.windowBg = id; saveSettings(); rebuildAll();
         }
     }));
-    actWrap.appendChild(mkBtn('pen', 'Rename', '', async () => {
+    actWrap.appendChild(mkBtn('pen', "이름 바꾸기", '', async () => {
         const val = typeSel.value; if (val === 'none') return;
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Background', message: 'New name:', defaultValue: s.customBackgrounds[val]?.name });
+        const newName = await showCustomDialog({ type: 'prompt', title: "배경 이름 바꾸기", message: "새 이름을 적어 주세요.", defaultValue: s.customBackgrounds[val]?.name });
         if (newName?.trim()) { s.customBackgrounds[val].name = newName.trim(); saveSettings(); rebuildAll(); }
     }));
-    actWrap.appendChild(mkBtn('trash', 'Delete', isSP ? 'scp-sp-danger-btn' : '', async () => {
+    actWrap.appendChild(mkBtn('trash', "삭제", isSP ? 'scp-sp-danger-btn' : '', async () => {
         const val = typeSel.value; if (val === 'none') return;
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Background', message: 'Delete this background?' }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: "배경 삭제", message: "이 배경을 삭제할까요?" }); if (!ok) return;
         const s2 = getSettings(); delete s2.customBackgrounds[val]; s2.windowBg = 'none'; saveSettings(); rebuildAll();
     }));
     container.appendChild(actWrap);
 
     const extraWrap = document.createElement('div'); extraWrap.style.marginTop = '12px';
-    const fitRow = mkRow(); const fitLbl = mkLbl('Image/Video Fit');
+    const fitRow = mkRow(); const fitLbl = mkLbl("맞춤 방식");
     const fitSel = document.createElement('select'); fitSel.className = isSP ? 'scp-sp-select text_pole' : 'text_pole'; fitSel.id = isSP ? 'scp-sp-fit-sel' : 'scp-fit-sel';
-    ['cover','contain','fill','center'].forEach(f => { const o = document.createElement('option'); o.value = f; o.textContent = f; fitSel.appendChild(o); });
+    ['cover','contain','fill','center'].forEach(f => { const o = document.createElement('option'); o.value = f; o.textContent = koTerm(f); fitSel.appendChild(o); });
     fitSel.value = s.customBackgrounds[s.windowBg]?.fit || 'cover';
     fitSel.addEventListener('change', () => { if (s.windowBg !== 'none' && s.customBackgrounds[s.windowBg]) { s.customBackgrounds[s.windowBg].fit = fitSel.value; saveSettings(); Promise.resolve().then(function () { return uiWindow; }).then(m => m.applyWindowBackground()); } });
     fitRow.appendChild(fitLbl); fitRow.appendChild(fitSel); extraWrap.appendChild(fitRow);
 
-    const dimRow = mkRow(); dimRow.style.marginTop = '8px'; const dimLbl = mkLbl('Darkness Overlay');
+    const dimRow = mkRow(); dimRow.style.marginTop = '8px'; const dimLbl = mkLbl("배경 어둡게");
     const dimFlex = document.createElement('div'); dimFlex.className = isSP ? 'scp-sp-row' : ''; if (!isSP) dimFlex.style.cssText = 'display:flex;align-items:center;gap:10px';
     const dimSlider = document.createElement('input'); dimSlider.type = 'range'; dimSlider.min = '0'; dimSlider.max = '100'; dimSlider.className = isSP ? 'scp-slider' : 'neo-range-slider'; dimSlider.style.flex = '1'; dimSlider.value = s.windowBgDim ?? 50;
     const dimVal = document.createElement('span'); dimVal.style.cssText = isSP ? 'min-width:32px;text-align:right;font-size:11px;color:var(--scp-accent)' : 'font-size:12px;min-width:34px;text-align:right;color:var(--SmartThemeQuoteColor,#a99bfb)'; dimVal.textContent = `${dimSlider.value}%`;
@@ -25910,7 +26017,7 @@ async function _processAttachmentsBeforeSend(atts, isPreview = false) {
                     _dbgAdd('IMAGE_CAPTIONING_SERVICE_MISSING', { name: a.name });
                     return '';
                 });
-                if (!cap) toastr.warning(`Captioning failed for ${a.name}`, EXT_DISPLAY);
+                if (!cap) toastr.warning(`이미지 설명을 만들지 못했어요: ${a.name}`, EXT_DISPLAY);
                 processed.push({
                     ...a,
                     sendAsText: true,
@@ -25995,7 +26102,7 @@ function _renderAttachmentPreviews() {
         const removeBtn = document.createElement('button');
         removeBtn.className = 'scp-att-remove';
         removeBtn.innerHTML = '×';
-        removeBtn.title = 'Remove';
+        removeBtn.title = "삭제";
         removeBtn.addEventListener('click', e => {
             e.stopPropagation();
             _dbgAdd('ATTACHMENT_REMOVE', { id: att.id });
@@ -26076,7 +26183,7 @@ async function _openTextLightbox(att) {
         try { text = await att.file.text(); att.textContent = text; }
         catch(e) { text = 'Error reading file.'; }
     }
-    pre.textContent = text || 'Loading...';
+    pre.textContent = text || "불러오는 중…";
 
     overlay.appendChild(pre);
     document.body.appendChild(overlay);
@@ -26161,7 +26268,7 @@ function renderMarkdown(text) {
         }
         const i = codeBlocks.length;
         const escaped = code.replace(/\r?\n$/, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        codeBlocks.push(`<div class="scp-code-snippet"><div class="scp-code-toolbar"><span>${lang || 'text'}</span><button type="button" class="scp-code-copy" aria-label="Copy code" title="Copy code"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>복사</span></button></div><pre class="scp-code-block${lang ? ` lang-${lang}` : ''}"><code>${escaped}</code></pre></div>`);
+        codeBlocks.push(`<div class="scp-code-snippet"><div class="scp-code-toolbar"><span>${lang || 'text'}</span><button type="button" class="scp-code-copy" aria-label="코드 복사" title="코드 복사"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>복사</span></button></div><pre class="scp-code-block${lang ? ` lang-${lang}` : ''}"><code>${escaped}</code></pre></div>`);
         return `\x00B${i}\x00`;
     });
 
@@ -26389,7 +26496,7 @@ function createHTMLBlockEl(code) {
     previewBtn.textContent = '미리보기';
     const codeBtn = document.createElement('button');
     codeBtn.className = 'scp-html-block-btn';
-    codeBtn.textContent = 'Code';
+    codeBtn.textContent = "코드";
     const copyBtn = document.createElement('button');
     copyBtn.className = 'scp-html-block-btn';
     copyBtn.innerHTML = '<i class="fa-regular fa-copy" aria-hidden="true"></i><span>복사</span>';
@@ -26461,7 +26568,7 @@ function postProcessHTMLBlocks(el, inertHTML = false) {
                     button.querySelector('span').textContent = '복사';
                     button.querySelector('i').className = 'fa-regular fa-copy';
                 }, 1600);
-            } catch (_) { globalThis.toastr?.error('Could not copy code.'); }
+            } catch (_) { globalThis.toastr?.error("코드를 복사하지 못했어요."); }
         });
     }
     el.querySelectorAll('.scp-html-block-ph').forEach(ph => {
@@ -26529,8 +26636,8 @@ function cancelStreamRender(owner = null) {
 
 function reasoningSummaryText(ms, done) {
     const secs = (typeof ms === 'number' && isFinite(ms)) ? (ms / 1000).toFixed(1) : null;
-    if (done) return secs ? `Thought for ${secs}s` : 'Reasoning';
-    return secs ? `Thinking for ${secs}s…` : 'Thinking…';
+    if (done) return secs ? `${secs}초 동안 생각함` : "생각한 내용";
+    return secs ? `${secs}초째 생각하는 중…` : "생각하는 중…";
 }
 
 function renderStreamingReasoning(msgEl, reasoningText, ms, done, readmeContext = false) {
@@ -26703,7 +26810,7 @@ function _renderMsgBodyContent(msgEl, msg) {
             const rm = document.createElement('button');
             rm.className = 'scp-msg-att-remove';
             rm.type = 'button';
-            rm.title = 'Remove attachment';
+            rm.title = "첨부 삭제";
             rm.textContent = '✕';
             rm.addEventListener('click', e => {
                 e.stopPropagation();
@@ -26756,7 +26863,7 @@ function _renderMsgBodyContent(msgEl, msg) {
                 if (charChanges?.length) renderCharProposalCard(charChanges, msgEl);
                 if (charCreation) renderCharCreationCard(charCreation, msgEl);
                 if (chatChanges?.length) renderChatProposalCard(chatChanges, msgEl);
-            } else contentEl.appendChild(Object.assign(document.createElement('small'), { textContent: 'Historical proposal copied from the source conversation. World changes are not replayed.', className: 'scp-x-muted' }));
+            } else contentEl.appendChild(Object.assign(document.createElement('small'), { textContent: "이전 대화에서 복사한 수정안이에요. 다시 적용되지 않아요.", className: 'scp-x-muted' }));
             // Rendering can add stable proposal IDs to the source. Rebase these
             // synchronous render-time normalizations before the detached node is
             // appended, while sibling callbacks still require their own block
@@ -26861,26 +26968,26 @@ function createMsgEl(msg, onCopy, onEdit, onDelete, onRegen) {
         return b;
     };
 
-    actions.appendChild(makeBtn(I.copy, 'Copy', '', () => onCopy(msg)));
-    const pin = makeBtn('', 'Pin to Copilot context', 'scp-x-message-action', () => { const pinned = pinCopilotMessage(msg); syncPin(); globalThis.toastr?.success(pinned ? 'Message pinned to Copilot context.' : 'Message unpinned.'); });
+    actions.appendChild(makeBtn(I.copy, "복사", '', () => onCopy(msg)));
+    const pin = makeBtn('', "Copilot에 고정", 'scp-x-message-action', () => { const pinned = pinCopilotMessage(msg); syncPin(); globalThis.toastr?.success(pinned ? "이 메시지를 고정했어요. 계속 AI에게 함께 보내요." : "고정을 풀었어요."); });
     const syncPin = () => syncPinButton(pin, !!copilotContextPin(msg));
     pin.classList.add('scp-copilot-pin'); pin.dataset.messageId = msg.id;
     syncPin(); actions.appendChild(pin);
-    actions.appendChild(makeBtn('<i class="fa-solid fa-code-branch"></i>', 'Branch conversation here', 'scp-x-message-action', () => branchFromMessage(msg.id).catch(error => toastr.error(error.message))));
-    actions.appendChild(makeBtn(I.edit, 'Edit', '', () => onEdit(wrap, msg)));
-    actions.appendChild(makeBtn(I.refresh, 'Regen', '', () => onRegen(wrap, msg)));
-    actions.appendChild(makeBtn(I.trash, 'Delete', 'scp-msg-btn-danger', () => onDelete(wrap, msg)));
+    actions.appendChild(makeBtn('<i class="fa-solid fa-code-branch"></i>', "여기서 대화 갈라 만들기", 'scp-x-message-action', () => branchFromMessage(msg.id).catch(error => toastr.error(error.message))));
+    actions.appendChild(makeBtn(I.edit, "수정", '', () => onEdit(wrap, msg)));
+    actions.appendChild(makeBtn(I.refresh, "다시 생성", '', () => onRegen(wrap, msg)));
+    actions.appendChild(makeBtn(I.trash, "삭제", 'scp-msg-btn-danger', () => onDelete(wrap, msg)));
     if (!isUser) {
-        const deleteSwipe = makeBtn(I.deleteSwipe, 'Delete current swipe', 'scp-msg-btn-danger scp-delete-swipe', () => handleDeleteSwipe(wrap, msg));
+        const deleteSwipe = makeBtn(I.deleteSwipe, "이 답변만 삭제", 'scp-msg-btn-danger scp-delete-swipe', () => handleDeleteSwipe(wrap, msg));
         deleteSwipe.hidden = (msg.swipes?.length || 1) < 2;
         actions.appendChild(deleteSwipe);
     }
 
     const isStarred = isMessageStarred(msg.id);
-    const starBtn = makeBtn(isStarred ? I.starFill : I.star, isStarred ? 'Unstar' : 'Star message', `scp-msg-btn-star${isStarred ? ' starred' : ''}`, () => {
+    const starBtn = makeBtn(isStarred ? I.starFill : I.star, isStarred ? "별표 해제" : "별표", `scp-msg-btn-star${isStarred ? ' starred' : ''}`, () => {
         const nowStarred = toggleStarMessage(msg.id);
         starBtn.innerHTML = nowStarred ? I.starFill : I.star;
-        starBtn.title = nowStarred ? 'Unstar' : 'Star message';
+        starBtn.title = nowStarred ? "별표 해제" : "별표";
         starBtn.classList.toggle('starred', nowStarred);
         wrap.classList.toggle('scp-msg-starred', nowStarred);
         if (document.getElementById('scp-fav-panel')?.style.display !== 'none' && uiWdgMod) {
@@ -26891,7 +26998,7 @@ function createMsgEl(msg, onCopy, onEdit, onDelete, onRegen) {
     if (isStarred) wrap.classList.add('scp-msg-starred');
 
     if (!isUser) {
-        const continueBtn = makeBtn(I.continueArrow, 'Continue response', 'scp-msg-btn-continue', () => {
+        const continueBtn = makeBtn(I.continueArrow, "이어서 쓰기", 'scp-msg-btn-continue', () => {
             if (apiMod) apiMod.runContinue(getCurrentSession(), msg.id);
         });
         actions.appendChild(continueBtn);
@@ -26907,7 +27014,7 @@ function createMsgEl(msg, onCopy, onEdit, onDelete, onRegen) {
         const prevBtn = document.createElement('button');
         prevBtn.className = 'scp-swipe-btn scp-swipe-prev';
         prevBtn.innerHTML = I.chevronLeft;
-        prevBtn.title = 'Previous swipe';
+        prevBtn.title = "이전 답변";
         prevBtn.disabled = true;
 
         const counter = document.createElement('span');
@@ -26916,7 +27023,7 @@ function createMsgEl(msg, onCopy, onEdit, onDelete, onRegen) {
         const nextBtn = document.createElement('button');
         nextBtn.className = 'scp-swipe-btn scp-swipe-next';
         nextBtn.innerHTML = I.chevronRight;
-        nextBtn.title = 'New swipe (regenerate)';
+        nextBtn.title = "새 답변 만들기";
 
         prevBtn.addEventListener('click', async () => {
             if (prevBtn.disabled || state.generating) return;
@@ -27078,8 +27185,8 @@ async function handleDeleteSwipe(wrap, msg) {
     const session = getCurrentSession(), activation = getSessionActivationToken();
     if (!session?.messages.includes(msg) || state.generating || (msg.swipes?.length || 1) < 2) return;
     const swipe = msg.swipes[msg.swipeIndex || 0];
-    const confirmed = await showCustomDialog({ type: 'confirm', title: 'Delete current swipe',
-        message: `Delete swipe ${(msg.swipeIndex || 0) + 1} of ${msg.swipes.length}? Other swipes will be kept.` });
+    const confirmed = await showCustomDialog({ type: 'confirm', title: "이 답변만 삭제",
+        message: `답변 ${msg.swipes.length}개 중 ${(msg.swipeIndex || 0) + 1}번째를 삭제할까요? 나머지는 남아요.` });
     if (!confirmed || getCurrentSession() !== session || getSessionActivationToken() !== activation ||
         msg.swipes[msg.swipeIndex || 0] !== swipe || !deleteCurrentSwipe(session, msg.id)) return;
     _renderMsgBodyContent(wrap, msg);
@@ -27222,7 +27329,7 @@ async function _runSwipeRegen(session, msgId, wrapEl, { truncateAfterSuccess = f
     try {
         const targetIndex = session.messages.findIndex(m => m.id === msgId);
         const tempSession = { ...session, messages: session.messages.slice(0, targetIndex).filter(m => !m._tcTemp) };
-        if (!apiMod) throw new Error("API module not loaded");
+        if (!apiMod) throw new Error("연결 기능을 아직 불러오지 못했어요");
 
         const nativeRequest = captureNativePromptRequest(tempSession, settings);
         let preparedReadmeContext = false;
@@ -27564,8 +27671,8 @@ function handleEdit(wrapEl, msg) {
         let receipt;
         if (newText !== original) {
             receipt = recordChangeProposalEvent(session, { id: genId('manual_message'), source: 'copilot-message', sourceMessageId: msg.id,
-                target: 'Copilot message / ' + msg.id, preview: 'Manual message edit', reversible: !resend });
-            if(resend)receipt.reason='Save & Resend also replaces later conversation messages. This snapshot records the text edit only; automatic text-only Undo is disabled. Use Save without Resend for a reversible text edit.';
+                target: "Copilot 메시지 / " + msg.id, preview: "직접 수정", reversible: !resend });
+            if(resend)receipt.reason="‘저장하고 다시 보내기’는 뒤쪽 대화도 바꿔요. 이 기록에는 글 수정만 남고 자동으로 되돌릴 수 없어요. 되돌리려면 다시 보내지 않고 저장하세요.";
             receipt.actor = 'user'; receipt.sessionName = session.name; receipt.objectId = JSON.stringify(['copilot-message', session.id, msg.id]);
             receipt.undoData = { sessionId: session.id, messageId: msg.id, swipeIndex: msg.swipeIndex || 0,
                 swipeId: msg.swipes?.[msg.swipeIndex || 0]?.journalId || 'original', before: original, after: newText };
@@ -27716,8 +27823,8 @@ async function handleMessageRegen(wrapEl, msg) {
     if (needsConfirm) {
         const ok = await showCustomDialog({
             type: 'confirm',
-            title: 'Regenerate Message',
-            message: 'Regenerating will delete all subsequent messages. Continue?'
+            title: "답변 다시 생성",
+            message: "이 뒤의 메시지가 모두 삭제돼요. 계속할까요?"
         });
         if (!ok) return;
     }
@@ -27744,8 +27851,8 @@ async function handleDelete(wrapEl, msg) {
         type: 'confirm',
         title: '메시지 삭제',
         message: isUser
-            ? 'Delete this message and all subsequent messages?'
-            : 'Delete this assistant message?',
+            ? "이 메시지와 뒤쪽 메시지를 모두 삭제할까요?"
+            : "이 답변을 삭제할까요?",
     });
     if (!confirmed || getSessionActivationToken() !== activation || getCurrentSession() !== session) return;
     if (isUser) {
@@ -27775,8 +27882,8 @@ function renderSession(session) {
                 <div class="scp-empty-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" /><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-25 12 12)" /><circle cx="21.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" /></svg>
                 </div>
-                <div class="scp-empty-title">새 세션</div>
-                <div class="scp-empty-sub">Ask anything about your roleplay — continuity checks, character analysis, writing feedback, worldbuilding, and more.</div>
+                <div class="scp-empty-title">새 대화</div>
+                <div class="scp-empty-sub">롤플레이에 관해 무엇이든 물어보세요. 설정 오류 확인, 캐릭터 분석, 글 다듬기, 세계관 만들기도 도와줘요.</div>
             </div>`;
         updateMsgCount(session);
         return;
@@ -27877,7 +27984,7 @@ let _pendingTokenCalc = false;
 
 const _journalReconciliation = new WeakSet();
 const _journalUnavailable = new WeakMap();
-const lorebookJournalUnavailable = 'The lorebook target is unavailable. Reopen it in SillyTavern before Undo.';
+const lorebookJournalUnavailable = "로어북을 찾을 수 없어요. 되돌리기 전에 실리태번에서 다시 열어 주세요.";
 let _journalGeneration = 0;
 let _journalOwner = null;
 let filterJournal = null;
@@ -27907,7 +28014,7 @@ async function _reconcileJournalTargetOutcomes(session, generation) {
         if (entry.source === 'native-prompt') continue;
         const inspect = entry.source === 'lorebook' ? inspectLorebookProposal : entry.source === 'character' ? inspectCharacterProposal : entry.source === 'chat-edit' ? inspectChatProposal : null;
         if ((!inspect || !entry.reversible || !entry.undoData) && entry.applyPending) {
-            changed = await transitionChangeProposalEvent(session, entry.id, 'failed', { reason: 'Outcome uncertain: an interrupted host operation cannot be verified. Inspect the target before proposing another change.', reversible: false }) || changed;
+            changed = await transitionChangeProposalEvent(session, entry.id, 'failed', { reason: "중간에 끊긴 작업의 결과를 확인하지 못했어요. 다시 수정하기 전에 원문을 확인해 주세요.", reversible: false }) || changed;
             continue;
         }
         if (!inspect || !entry.reversible || !entry.undoData) continue;
@@ -27916,35 +28023,35 @@ async function _reconcileJournalTargetOutcomes(session, generation) {
             if (getCurrentSession() !== session || generation !== _journalGeneration) return;
             if (isChangeProposalOperationLive(entry)) continue;
             if (target === 'unavailable') {
-                changed = await transitionChangeProposalEvent(session, entry.id, 'failed', { reason: entry.source === 'lorebook' ? lorebookJournalUnavailable : 'Target inspection is unavailable. The interrupted outcome cannot be confirmed; no target write was attempted.', reversible: false }) || changed;
+                changed = await transitionChangeProposalEvent(session, entry.id, 'failed', { reason: entry.source === 'lorebook' ? lorebookJournalUnavailable : "원문을 확인할 수 없어 결과를 알 수 없어요. 아무것도 바꾸지 않았어요.", reversible: false }) || changed;
                 continue;
             }
             if (target === 'after') {
                 changed = await transitionChangeProposalEvent(session, entry.id, 'applied') || changed;
             } else if (target === 'conflict') {
-                changed = await transitionChangeProposalEvent(session, entry.id, 'failed', { reason: 'Recovery found a target that matches neither the captured prior nor proposed value; it was left untouched.' }) || changed;
+                changed = await transitionChangeProposalEvent(session, entry.id, 'failed', { reason: "원문이 수정 전후 내용과 모두 달라 건드리지 않았어요." }) || changed;
             } else if (target === 'before' && entry.applyPending) {
-                changed = await prepareChangeProposalEvent(session, entry.id, { applyPending: undefined, reason: 'The previous apply did not reach the host target; this proposal remains pending.' }) || changed;
+                changed = await prepareChangeProposalEvent(session, entry.id, { applyPending: undefined, reason: "이전 적용이 저장되지 않았어요. 수정안은 그대로 남아 있어요." }) || changed;
             }
         } else if (entry.status === 'applied' && entry.undoPending) {
             const target = await inspect(entry.undoData);
             if (getCurrentSession() !== session || generation !== _journalGeneration) return;
             if (isChangeProposalOperationLive(entry)) continue;
             if (target === 'unavailable') {
-                changed = await finishChangeProposalUndo(session, entry.id, 'undo-failed', { reason: entry.source === 'lorebook' ? lorebookJournalUnavailable : 'Target inspection is unavailable. No further undo write was attempted.' }) || changed;
+                changed = await finishChangeProposalUndo(session, entry.id, 'undo-failed', { reason: entry.source === 'lorebook' ? lorebookJournalUnavailable : "원문을 확인할 수 없어 되돌리지 않았어요." }) || changed;
                 continue;
             }
             if (target === 'before') {
                 changed = await finishChangeProposalUndo(session, entry.id, 'undone') || changed;
             } else if (target === 'after') {
-                changed = await finishChangeProposalUndo(session, entry.id, 'undo-failed', { reason: 'Recovery found the proposed value still present; undo can be retried.' }) || changed;
+                changed = await finishChangeProposalUndo(session, entry.id, 'undo-failed', { reason: "수정한 내용이 그대로 있어요. 다시 되돌릴 수 있어요." }) || changed;
             } else if (target === 'conflict') {
-                changed = await finishChangeProposalUndo(session, entry.id, 'undo-conflict', { reason: 'Recovery found a target that matches neither captured value; it was left untouched.' }) || changed;
+                changed = await finishChangeProposalUndo(session, entry.id, 'undo-conflict', { reason: "원문이 저장된 기록과 모두 달라 건드리지 않았어요." }) || changed;
             }
         } else if (entry.status === 'applied') {
             const target = await inspect(entry.undoData);
             if (getCurrentSession() !== session || generation !== _journalGeneration) return;
-            if (target === 'unavailable' && !_journalUnavailable.has(entry)) { _journalUnavailable.set(entry, 'Target inspection is unavailable. Undo is disabled.'); changed = true; }
+            if (target === 'unavailable' && !_journalUnavailable.has(entry)) { _journalUnavailable.set(entry, "원문을 확인할 수 없어 되돌리기를 껐어요."); changed = true; }
         }
     }
     if (changed && getCurrentSession() === session && generation === _journalGeneration && document.getElementById('scp-journal-modal')?.style.display !== 'none') openChangeJournal();
@@ -27986,7 +28093,7 @@ function reviewFailedChanges(session, ids) {
         const encode = source === 'character' ? reconstructCharChangesBlock : source === 'chat-edit' ? reconstructChatChangesBlock : reconstructLBChangesBlock;
         const block = encode(changes);
         if (source === 'character' && ((block.match(/```/g) || []).length !== 2 || parseCharChangesFromText(block)?.length !== changes.length)) {
-            toastr.warning('The original character edit cannot be reconstructed safely. Request a new edit.', EXT_DISPLAY);
+            toastr.warning("원래 수정 내용을 되살릴 수 없어요. 새로 요청해 주세요.", EXT_DISPLAY);
             return;
         }
         blocks.push(block);
@@ -27995,7 +28102,7 @@ function reviewFailedChanges(session, ids) {
         toastr.warning('원본이 변경됐어요. 새 제안을 요청하세요.', EXT_DISPLAY);
         return;
     }
-    const content = 'Retry failed changes · Check the current target before applying.' + '\n\n' + blocks.join('\n\n');
+    const content = "실패한 수정 다시 시도 · 적용 전에 원문을 확인하세요." + '\n\n' + blocks.join('\n\n');
     const message = addMessage(session, 'assistant', content, { retryOf: accepted, swipes: [{ content }], swipeIndex: 0 });
     if (!message) return;
     closeChangeJournal();
@@ -28054,10 +28161,10 @@ function openChangeJournal() {
         const first = getAcknowledgedPromptProposalEvents(session).find(item => item?.id === event.id) || event;
         return {
             event, kind: 'prompt', id: event.id, status: event.status, timestamp: first.timestamp || event.timestamp || 0,
-            target: apiMod?.COPILOT_PROMPT_DEFINITIONS?.find(prompt => prompt.id === event.targetId)?.label || event.targetId || 'Prompt edit', scope: event.scope || 'session',
+            target: apiMod?.COPILOT_PROMPT_DEFINITIONS?.find(prompt => prompt.id === event.targetId)?.label || event.targetId || "프롬프트 수정", scope: event.scope || 'session',
             preview: (event.replacements || []).map(change => `− ${change.find}\n+ ${change.replace}`).join('\n\n'),
             persistence: event.persistence,
-            reason: event.readOnly ? (event.reason || 'Unsupported prompt history is read-only.') : event.scope === 'session' ? '' : 'Global prompt settings do not provide a durable save acknowledgement.',
+            reason: event.readOnly ? (event.reason || "지원하지 않는 옛 기록이라 볼 수만 있어요.") : event.scope === 'session' ? '' : "전체 프롬프트 설정은 저장 결과를 확인할 수 없어요.",
             canReject: !event.readOnly && event.status === 'pending' && !['unknown', 'unconfirmed'].includes(event.persistence) && !isPromptProposalWriteInProgress(session, event.id),
             canUndo: isValidPromptUndoEvent(event) && event.status === 'applied' && event.persistence !== 'unknown' && event.persistence !== 'unconfirmed' && !!event.beforeOverride,
             history: [...new Set(getAcknowledgedPromptProposalEvents(session).filter(item => item?.id === event.id).map(item => item.status))],
@@ -28071,7 +28178,7 @@ function openChangeJournal() {
         event, kind: 'change', source: event.source, id: event.id, status: event.status, timestamp: event.createdAt || 0,
         target: event.target, sourceMessageId: event.sourceMessageId, sourceSwipeId: event.sourceSwipeId, preview: event.preview,
         manualApplyRequested: event.manualApplyRequested,
-        persistence: event.persistence, reason: event.manualApplyRequested ? '' : claimed ? 'This proposal is being saved. Wait for the operation result.' : live ? 'A journal decision is being saved.' : ['lorebook', 'native-prompt'].includes(event.source) && event.status === 'pending' && !event.readOnly ? 'Open the source proposal to review and apply this change.' : _journalUnavailable.get(entry) || event.reason || (event.reversible ? '' : 'Non-revertible proposal.'),
+        persistence: event.persistence, reason: event.manualApplyRequested ? '' : claimed ? "저장하는 중이에요. 끝날 때까지 기다려 주세요." : live ? "변경 이력을 저장하는 중이에요." : ['lorebook', 'native-prompt'].includes(event.source) && event.status === 'pending' && !event.readOnly ? "원래 수정안을 열어 확인하고 적용하세요." : _journalUnavailable.get(entry) || event.reason || (event.reversible ? '' : "되돌릴 수 없는 수정이에요."),
         live,
         claimed,
         rawApplyPending: entry?.applyPending,
@@ -28102,7 +28209,7 @@ function openChangeJournal() {
     const messages = new Map(Array.from(document.getElementById('scp-messages')?.querySelectorAll('.scp-msg') || [], el => [el.dataset.id, el]));
     if (!rows.length) {
         const empty = document.createElement('div'); empty.className = 'scp-journal-empty';
-        empty.textContent = 'No proposed changes in this Copilot session.'; list.appendChild(empty);
+        empty.textContent = "이 대화에는 수정안이 없어요."; list.appendChild(empty);
     }
     for (const row of rows) {
         const card = document.createElement('article'); card.className = 'scp-journal-entry';
@@ -28110,21 +28217,21 @@ function openChangeJournal() {
         const head = document.createElement('div'); head.className = 'scp-journal-entry-head';
         const title = document.createElement('div'); title.className = 'scp-journal-entry-title'; title.textContent = row.target;
         const status = document.createElement('div'); status.className = 'scp-journal-entry-status';
-        status.textContent = row.nativeUncertain ? 'Interrupted preset operation' : row.manualApplyRequested ? 'Legacy apply request'
+        status.textContent = row.nativeUncertain ? "중단된 프리셋 저장" : row.manualApplyRequested ? "예전 방식의 적용 요청"
             : row.kind === 'prompt' && isPromptProposalWriteInProgress(session, row.id)
-            ? `${row.status} · decision in progress`
+            ? `${koStatus(row.status)} · 처리 중`
             : row.kind === 'change' && (row.claimed || row.rawApplyPending)
-            ? `${row.status} · apply in progress`
+            ? `${koStatus(row.status)} · 적용 중`
             : row.persistence === 'unconfirmed' || row.persistence === 'unknown'
-            ? `${row.status} · save unconfirmed`
-            : row.status === 'applied' && row.history.at(-1) === 'undo-pending' ? 'applied · undo unconfirmed' : row.status;
+            ? `${koStatus(row.status)} · 저장 확인 안 됨`
+            : row.status === 'applied' && row.history.at(-1) === 'undo-pending' ? "적용됨 · 되돌리기 확인 안 됨" : koStatus(row.status);
         head.append(title, status); card.appendChild(head);
-        const preview = document.createElement('pre'); preview.className = 'scp-journal-entry-preview'; preview.textContent = row.preview || 'No preview captured.'; card.appendChild(preview);
+        const preview = document.createElement('pre'); preview.className = 'scp-journal-entry-preview'; preview.textContent = row.preview || "미리 볼 내용이 없어요."; card.appendChild(preview);
         const meta = document.createElement('div'); meta.className = 'scp-sp-hint';
-        meta.textContent = [row.source || row.kind, row.scope, row.timestamp ? new Date(row.timestamp).toLocaleString() : '', row.manualApplyRequested ? '' : row.history.join(' → ')].filter(Boolean).join(' · '); card.appendChild(meta);
-        if (row.reason) { const reason = document.createElement('div'); reason.className = 'scp-journal-entry-reason'; reason.textContent = row.reason; card.appendChild(reason); }
+        meta.textContent = [koKind(row.source || row.kind), koKind(row.scope), row.timestamp ? new Date(row.timestamp).toLocaleString() : '', row.manualApplyRequested ? '' : row.history.map(koStatus).join(' → ')].filter(Boolean).join(' · '); card.appendChild(meta);
+        if (row.reason) { const reason = document.createElement('div'); reason.className = 'scp-journal-entry-reason'; reason.textContent = koHistoryReason(row.reason); card.appendChild(reason); }
         const actions = document.createElement('div'); actions.className = 'scp-journal-entry-actions';
-        const diff = document.createElement('button'); diff.type = 'button'; diff.textContent = 'Diff';
+        const diff = document.createElement('button'); diff.type = 'button'; diff.textContent = "변경 비교";
         diff.addEventListener('click', async () => {
             const event = row.event;
             const data = event.undoData || event.diffData;
@@ -28140,10 +28247,10 @@ function openChangeJournal() {
                     before = row.source === 'lorebook' ? data.beforeEntry : data.beforeSettings ?? data.before;
                     after = row.source === 'lorebook' ? data.afterEntry : data.afterSettings ?? data.after;
                 } else if (row.status === 'pending') { before = ''; after = row.preview; }
-                else throw new Error('Historical Before/After snapshots were not captured for this legacy entry.');
+                else throw new Error("예전 기록이라 수정 전후 내용이 남아 있지 않아요.");
                 if(event.historical){before=event.historical.before;after=event.historical.after;}
                 if (getCurrentSession() !== session || getSessionActivationToken() !== activationToken) return;
-                openTextDiffModal('Historical change: ' + row.target, journalText(before) ?? '', journalText(after) ?? '');
+                openTextDiffModal("지난 변경: " + row.target, journalText(before) ?? '', journalText(after) ?? '');
             } catch (error) { diff.title = error.message; toastr.warning(error.message, EXT_DISPLAY); }
             finally { diff.disabled = false; }
         });
@@ -28152,7 +28259,7 @@ function openChangeJournal() {
         if (row.kind === 'change' && canRetryChange(row.event, session)) {
             const again = document.createElement('button');
             again.type = 'button'; again.textContent = '재시도';
-            again.title = 'Reopen this failed edit for review';
+            again.title = "실패한 수정을 다시 열기";
             again.onclick = () => { if (currentJournal()) reviewFailedChanges(session, new Set([row.id])); };
             actions.appendChild(again);
         }
@@ -28182,13 +28289,13 @@ function openChangeJournal() {
             reject.addEventListener('click', async () => {
                 if (row.kind === 'change' && isChangeProposalOperationLive(getChangeJournal(session).find(event => event.id === row.id))) {
                     reject.disabled = true;
-                    reject.title = 'An operation for this proposal is being saved. Wait for its result.';
+                    reject.title = "저장하는 중이에요. 결과를 기다려 주세요.";
                     return;
                 }
                 reject.disabled = true;
                 const saved = row.kind === 'prompt' ? await rejectPromptProposalFromJournal(session, row.id) : await transitionChangeProposalEvent(session, row.id, 'rejected');
                 if (getCurrentSession() !== session || generation !== _journalGeneration) return;
-                if (!saved) { reject.disabled = false; reject.title = 'The session file did not confirm this rejection.'; return; }
+                if (!saved) { reject.disabled = false; reject.title = "거절한 내용이 저장됐는지 확인하지 못했어요."; return; }
                 renderSession(session); openChangeJournal();
             });
             actions.appendChild(reject);
@@ -28196,7 +28303,7 @@ function openChangeJournal() {
         if (row.canUndo) {
             const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = '실행 취소';
             undo.addEventListener('click', async () => {
-                const approved = await showCustomDialog({ type: 'confirm', title: 'Undo proposed change', message: `Restore the captured prior value for ${row.target}? The value is restored only if the current target still matches the proposal.` });
+                const approved = await showCustomDialog({ type: 'confirm', title: "수정 되돌리기", message: `${row.target}을(를) 수정 전 내용으로 되돌릴까요? 그사이 내용이 바뀌었다면 되돌리지 않아요.` });
                 if (!approved || getCurrentSession() !== session || getSessionActivationToken() !== activationToken || generation !== _journalGeneration) return;
                 const current = captureChangeTargetGuard();
                 undo.disabled = true;
@@ -28208,16 +28315,16 @@ function openChangeJournal() {
                 else {
                     const operationOwner = {};
                     try {
-                        if (!await beginChangeProposalUndo(session, row.id, operationOwner)) result = { status: 'failed', reason: 'The undo intent could not be confirmed in the session file.' };
+                        if (!await beginChangeProposalUndo(session, row.id, operationOwner)) result = { status: 'failed', reason: "되돌리기를 기록하지 못해 멈췄어요." };
                         else {
                             const journalEvent = getChangeJournal(session).find(event => event.id === row.id);
                             const adapter = row.source === 'native-prompt' ? data => undoNativePrompt(data, current) : row.source === 'lorebook' ? undoLorebookProposal : row.source === 'character' ? undoCharacterProposal : row.source === 'chat-edit' ? undoChatProposal : null;
-                            result = !current() ? { status: 'conflict', reason: 'The active session changed.' } : adapter ? await adapter(journalEvent?.undoData) : { status: 'non-revertible' };
+                            result = !current() ? { status: 'conflict', reason: "다른 대화로 바뀌었어요." } : adapter ? await adapter(journalEvent?.undoData) : { status: 'non-revertible' };
                             const outcome = result.status === 'undone' ? 'undone' : result.status === 'conflict' ? 'undo-conflict' : 'undo-failed';
                             const reason = result.status === 'conflict'
-                                ? 'Conflict: the target changed since this proposal was applied. It was left untouched.'
-                                : result.status === 'undone' ? '' : result.reason || (result.status === 'unconfirmed' ? 'The target restore may have completed, but its result could not be confirmed.' : 'The target restore failed.');
-                            if (!(row.source === 'native-prompt' && result.status === 'unconfirmed') && !await finishChangeProposalUndo(session, row.id, outcome, { reason })) result = { status: 'unconfirmed', reason: 'The target was checked, but the journal could not confirm the undo result.' };
+                                ? "적용한 뒤 내용이 또 바뀌어서 그대로 뒀어요."
+                                : result.status === 'undone' ? '' : result.reason || (result.status === 'unconfirmed' ? "되돌렸을 수도 있지만 결과를 확인하지 못했어요." : "되돌리지 못했어요.");
+                            if (!(row.source === 'native-prompt' && result.status === 'unconfirmed') && !await finishChangeProposalUndo(session, row.id, outcome, { reason })) result = { status: 'unconfirmed', reason: "원문은 확인했지만 되돌린 결과를 기록하지 못했어요." };
                         }
                     } finally {
                         releaseChangeProposalOperation(session, row.id, operationOwner);
@@ -28228,7 +28335,7 @@ function openChangeJournal() {
                     undo.disabled = false;
                     const reason = card.querySelector('.scp-journal-entry-reason') || document.createElement('div');
                     reason.className = 'scp-journal-entry-reason';
-                    reason.textContent = result.status === 'conflict' ? 'Conflict: the target changed since this proposal was applied. It was left untouched.' : result.reason || 'Undo could not be confirmed in the session file.';
+                    reason.textContent = result.status === 'conflict' ? "적용한 뒤 내용이 또 바뀌어서 그대로 뒀어요." : result.reason || "되돌린 결과를 기록하지 못했어요.";
                     if (!reason.parentNode) card.appendChild(reason);
                     if (row.kind === 'change' && ['conflict', 'failed'].includes(result.status)) { renderSession(session); openChangeJournal(); }
                     return;
@@ -28244,7 +28351,7 @@ function openChangeJournal() {
             if (!group) {
                 const element = document.createElement('details'); element.className = 'scp-journal-group'; element.open = true;
                 const summary = document.createElement('summary');
-                summary.textContent = `${row.target} · ${groupCounts.get(key)} changes`;
+                summary.textContent = `${row.target} · ${groupCounts.get(key)}건`;
                 element.appendChild(summary); list.appendChild(element);
                 group = { element, summary, title: row.target, cards: [] }; objectGroups.set(key, group);
             }
@@ -28267,15 +28374,15 @@ function openChangeJournal() {
         for (const group of objectGroups.values()) {
             const count = group.cards.filter(card => !card.hidden).length;
             group.element.hidden = !count;
-            group.summary.textContent = `${group.title} · ${count} of ${group.cards.length} changes`;
+            group.summary.textContent = `${group.title} · ${count}/${group.cards.length}건`;
             if (q && count) group.element.open = true;
         }
         if (retry) {
             const count = cards.filter(({row,card}) => !card.hidden && row.kind === 'change' && canRetryChange(row.event, session)).length;
             retry.hidden = !count;
-            retry.textContent = 'Retry failed (' + count + ')';
+            retry.textContent = "실패한 수정 다시 시도 (" + count + ')';
         }
-        if (feedback) feedback.textContent = `${session?.name || 'Current session'} · ${visible} of ${rows.length} changes`;
+        if (feedback) feedback.textContent = `${session?.name || "현재 대화"} · ${visible}/${rows.length}건`;
         if (!visible && rows.length && !noMatches.parentNode) list.appendChild(noMatches);
         else if (visible && noMatches.parentNode) noMatches.remove();
     };
@@ -28288,7 +28395,7 @@ function openChangeJournal() {
 function updateMsgCount(session) {
     const revision = ++_tokenCalcRevision;
     const el = document.getElementById('scp-msg-count');
-    if (el) el.textContent = session ? `${session.messages.length} msgs` : '';
+    if (el) el.textContent = session ? `메시지 ${session.messages.length}개` : '';
     if (!session) { const token = document.getElementById('scp-token-count'); if (token) token.textContent = ''; }
 
     const tel = document.getElementById('scp-token-count');
@@ -28320,7 +28427,7 @@ function updateMsgCount(session) {
                         const fullText = builtMsgs.map(m => Array.isArray(m.content) ? m.content.filter(p => p?.type === 'text').map(p => p.text || '').join('\n') : (m.content || '')).join('\n');
                         const tokens = await apiMod.estimateTokens(fullText, { localOnly: true });
                         const node = document.getElementById('scp-token-count');
-                        if (node && revision === _tokenCalcRevision && getCurrentSession()?.id === session.id) node.textContent = `~${tokens} tkns`;
+                        if (node && revision === _tokenCalcRevision && getCurrentSession()?.id === session.id) node.textContent = `~${tokens} 토큰`;
                         return;
                     } catch (e) {
                         console.warn('ST-Copilot: Exact token calculation failed, falling back', e);
@@ -28360,7 +28467,7 @@ function updateMsgCount(session) {
                 totalChars += currentInput.length;
                 const count = Math.ceil(totalChars / 3.5);
                 const node = document.getElementById('scp-token-count');
-                if (node && revision === _tokenCalcRevision && getCurrentSession()?.id === session.id) node.textContent = `~${count} tkns`;
+                if (node && revision === _tokenCalcRevision && getCurrentSession()?.id === session.id) node.textContent = `~${count} 토큰`;
             } finally {
                 _isTokenCalculating = false;
                 if (_pendingTokenCalc) { _pendingTokenCalc = false; updateMsgCount(getCurrentSession()); }
@@ -28705,7 +28812,7 @@ function renderPickerMessages() {
             event.stopPropagation();
             const pinned=toggleRoleplayPin(idx);
             syncPinButton(pin, !!pinned);
-            toastr.success(pinned ? 'Message pinned to Copilot context.' : 'Message unpinned.');
+            toastr.success(pinned ? "이 메시지를 고정했어요. 계속 AI에게 함께 보내요." : "고정을 풀었어요.");
         });
         row.appendChild(pin);
 
@@ -28768,7 +28875,7 @@ function _updatePickerCountEl(count) {
     const el = document.getElementById('scp-picker-count');
     if (!el) return;
     const n = count !== undefined ? count : document.querySelectorAll('#scp-picker-body .scp-picker-row.selected').length;
-    el.textContent = `${n} selected`;
+    el.textContent = `${n}개 선택`;
 }
 
 function setupChatPickerListeners() {
@@ -28840,7 +28947,7 @@ function formatGenerationErrorText(err) {
     let errorSummary = err?.message || String(err);
     const formatErrorPart = (e) => {
         if (e instanceof Error) {
-            const header = `${e.name || 'Error'}: ${e.message || String(e)}`;
+            const header = `${e.name || "오류"}: ${e.message || String(e)}`;
             const stack = typeof e.stack === 'string' ? e.stack.trim() : '';
             if (!stack) return header;
             const firstLine = stack.split('\n')[0];
@@ -28865,7 +28972,7 @@ function formatGenerationErrorText(err) {
             depth++;
         }
     } else if (typeof err === 'object' && err !== null) {
-        errorSummary = err.message || err.error?.message || 'API or Network Error';
+        errorSummary = err.message || err.error?.message || "API 또는 연결 오류";
         fullError = `${errorSummary}\n${formatErrorPart(err)}`;
     } else {
         fullError = String(err);
@@ -28890,7 +28997,7 @@ function showGenerationError(err) {
         htmlMessage: `
             <div class="scp-gen-err-summary">${escHtml(errorSummary)}</div>
             <div class="scp-gen-err-hint">
-                Copy the technical details below and download the Debug Log to report the issue:
+                아래 오류 내용을 복사하고 디버그 기록을 내려받아 문의할 때 보내 주세요:
             </div>
             <textarea class="scp-gen-err-text" readonly onclick="this.select()">${escHtml(fullError)}</textarea>
             <div class="scp-gen-err-actions">
@@ -29931,7 +30038,7 @@ async function _uploadBgToST(file) {
         if (!filename.startsWith('/')) filename = `/backgrounds/${filename}`;
         return filename;
     }
-    throw new Error('Background upload failed');
+    throw new Error("배경을 올리지 못했어요");
 }
 
 function _setupBgUpload(btnId, inputId, onUploadSuccess) {
@@ -29987,19 +30094,19 @@ var uiWindow = /*#__PURE__*/Object.freeze({
 });
 
 const FIELD_GROUPS = [
-    { title: 'Identity', fields: [
-        { key: 'name', label: 'Name' },
+    { title: "기본 정보", fields: [
+        { key: 'name', label: "이름" },
         { key: 'tags', label: '태그' },
         { key: 'description', label: '설명', multiline: true },
         { key: 'personality', label: '성격', multiline: true },
     ]},
-    { title: 'Scene', fields: [
+    { title: "장면", fields: [
         { key: 'scenario', label: '시나리오', multiline: true },
         { key: 'first_mes', label: '첫 메시지', multiline: true },
         { key: 'mes_example', label: '대화 예시', multiline: true },
     ]},
-    { title: 'Advanced', fields: [
-        { key: 'creator_notes', label: "Creator's Notes", multiline: true },
+    { title: "고급", fields: [
+        { key: 'creator_notes', label: "제작자 노트", multiline: true },
         { key: 'system_prompt', label: '메인 프롬프트 재정의', multiline: true },
         { key: 'post_history_instructions', label: '대화 기록 뒤 지침', multiline: true },
     ]},
@@ -30009,7 +30116,7 @@ const OV_FIELDS = [
     { key: 'tags', label: '태그' }, { key: 'description', label: '설명' },
     { key: 'personality', label: '성격' }, { key: 'scenario', label: '시나리오' },
     { key: 'first_mes', label: '첫 메시지' }, { key: 'mes_example', label: '대화 예시' },
-    { key: 'authors_note', label: "Author's Note" }, { key: 'creator_notes', label: "Creator's Notes" },
+    { key: 'authors_note', label: "작가의 노트" }, { key: 'creator_notes', label: "제작자 노트" },
     { key: 'system_prompt', label: '메인 프롬프트 재정의' },
     { key: 'post_history_instructions', label: '대화 기록 뒤 지침' },
     { key: 'alternate_greetings', label: '대체 첫 메시지' },
@@ -30032,11 +30139,11 @@ function _showUnsavedDialog(onSave, onDiscard) {
     overlay.innerHTML = `
         <div class="scp-dialog-box">
             <div class="scp-dialog-title">저장하지 않은 변경 사항</div>
-            <div class="scp-dialog-msg">You have unsaved changes to character fields. What would you like to do?</div>
+            <div class="scp-dialog-msg">저장하지 않은 변경이 있어요. 어떻게 할까요?</div>
             <div class="scp-dialog-btns">
                 <button class="scp-dialog-btn scp-dialog-cancel" id="_uc_cancel">취소</button>
-                <button class="scp-dialog-btn scp-dialog-cancel" id="_uc_discard" style="color:var(--scp-danger,#ff5c5c)">Discard</button>
-                <button class="scp-dialog-btn scp-dialog-ok" id="_uc_save">Save &amp; Exit</button>
+                <button class="scp-dialog-btn scp-dialog-cancel" id="_uc_discard" style="color:var(--scp-danger,#ff5c5c)">버리기</button>
+                <button class="scp-dialog-btn scp-dialog-ok" id="_uc_save">저장하고 닫기</button>
             </div>
         </div>`;
     document.body.appendChild(overlay);
@@ -30103,12 +30210,12 @@ function _buildCharListRow(entity, s) {
         const lock = document.createElement('span');
         lock.className = 'scp-char-row-lock';
         lock.innerHTML = I.lock;
-        lock.title = 'Adding Persona to context is managed in global settings.';
+        lock.title = "페르소나를 보낼지는 기본 설정에서 정해요.";
         row.appendChild(lock);
     } else {
         const cb = document.createElement('div');
         cb.className = `scp-char-row-cb${isCharacterExcluded(s, entity.id) ? '' : ' checked'}`;
-        cb.title = 'Include this character in AI context';
+        cb.title = "이 캐릭터를 AI에게 보내기";
         cb.addEventListener('click', e => {
             e.stopPropagation();
             const wasIncluded = cb.classList.contains('checked');
@@ -30162,7 +30269,7 @@ function _renderCharList() {
     if (!charEntities.length) {
         const empty = document.createElement('div');
         empty.className = 'scp-char-list-empty';
-        empty.textContent = 'No characters found in this chat.';
+        empty.textContent = "이 채팅에는 캐릭터가 없어요.";
         listEl.appendChild(empty);
     }
 
@@ -30191,14 +30298,14 @@ function _buildBanner(entity) {
     nameEl.textContent = entity.name;
     const tokenEl = document.createElement('div');
     tokenEl.className = 'scp-char-banner-tokens';
-    tokenEl.textContent = '~… tkns total';
+    tokenEl.textContent = "전체 ~… 토큰";
     info.appendChild(nameEl);
     info.appendChild(tokenEl);
 
     banner.appendChild(avatar);
     banner.appendChild(info);
 
-    _calcTotalTokens(entity).then(n => { if (tokenEl.isConnected) tokenEl.textContent = `~${n} tkns total`; });
+    _calcTotalTokens(entity).then(n => { if (tokenEl.isConnected) tokenEl.textContent = `전체 ~${n} 토큰`; });
 
     return banner;
 }
@@ -30227,16 +30334,16 @@ function _buildFieldRow(fieldDef, getValueFn, onDirtyFn) {
     else { input.type = 'text'; input.className = 'scp-char-field-input'; }
     input.value = initialVal;
     row.appendChild(input);
-    const pin=document.createElement('button');pin.type='button';pin.className='scp-action-btn';pin.textContent='Pin field to context';
+    const pin=document.createElement('button');pin.type='button';pin.className='scp-action-btn';pin.textContent="이 항목 고정";
     pin.addEventListener('click',()=>{const entity=getActiveCharacterEntities().find(item=>item.id===_selectedEntityId);if(!entity){toastr.info('페르소나 항목에는 텍스트 고정을 사용하세요.');return;}addContextPin('character',{avatar:entity.avatar,field:fieldDef.key},String(getValueFn()||''),entity.name+' · '+fieldDef.label);toastr.success('캐릭터 항목을 고정했어요.');});labelRow.append(pin);
 
     const triggerExactCalc = async (text) => {
         try {
             const apiMod = await Promise.resolve().then(function () { return api; });
             const n = await apiMod.estimateTokens(text);
-            if (tokenSpan.isConnected) tokenSpan.textContent = `[~${n} tkns]`;
+            if (tokenSpan.isConnected) tokenSpan.textContent = `[~${n} 토큰]`;
         } catch (e) {
-            if (tokenSpan.isConnected) tokenSpan.textContent = `[Error]`;
+            if (tokenSpan.isConnected) tokenSpan.textContent = `[오류]`;
         }
     };
 
@@ -30267,7 +30374,7 @@ function _buildCurrentInfoTab(entity, saveBtn, revertBtn) {
     pane.className = 'scp-char-pane scp-char-pane-info';
 
     const groups = entity.isPersona
-        ? [{ title: 'Identity', fields: [{ key: 'user_persona', label: 'Persona Description', multiline: true }] }]
+        ? [{ title: "기본 정보", fields: [{ key: 'user_persona', label: "페르소나 설명", multiline: true }] }]
         : FIELD_GROUPS;
     const charRef = entity.isPersona ? null : entity.char;
     const dirty = {};
@@ -30308,17 +30415,17 @@ function _buildCurrentInfoTab(entity, saveBtn, revertBtn) {
         if (!Object.keys(dirty).length) return true;
         const origLabel = saveBtn.innerHTML;
         saveBtn.disabled = true;
-        saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Saving…</span>`;
+        saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>저장 중…</span>`;
         try {
             for (const [key, val] of Object.entries(dirty)) {
                 const before=structuredClone(getCharFieldValue(charRef,key,{personaId:entity.isPersona?entity.avatar:undefined}));
-                if(String(before??'')!==String(initialValues[key]??''))throw new Error('This field changed outside Copilot. Reopen the character to review it.');
+                if(String(before??'')!==String(initialValues[key]??''))throw new Error("다른 곳에서 내용이 바뀌었어요. 캐릭터를 다시 열어 확인해 주세요.");
                 const receipt=await beginManualJournalChange('character',entity.name+' / '+key,{avatar:entity.avatar,field:key,before,after:val});
                 receipt.entry.reversible=!entity.isPersona&&['description','personality','scenario','first_mes','mes_example','creator_notes','system_prompt','post_history_instructions'].includes(key);
                 try{
                     await saveCharacterField(charRef, key, val, { personaId: entity.isPersona ? entity.avatar : undefined,expectedValue:before,isCurrent:receipt.current });
                     receipt.entry.undoData.after=structuredClone(getCharFieldValue(charRef,key,{personaId:entity.isPersona?entity.avatar:undefined}));
-                    finishManualJournalChange(receipt,true,receipt.entry.reversible?'':'This field has historical snapshots; automatic restore is unavailable for its native target.');
+                    finishManualJournalChange(receipt,true,receipt.entry.reversible?'':"기록은 남지만 이 항목은 자동으로 되돌릴 수 없어요.");
                 }catch(error){finishManualJournalChange(receipt,false,error.message);throw error;}
                 if (entity.isPersona && key === 'user_persona') _syncPersonaDescriptionIfUnchanged(entity.avatar, initialValues[key], val);
                 delete dirty[key];
@@ -30328,7 +30435,7 @@ function _buildCurrentInfoTab(entity, saveBtn, revertBtn) {
             _renderCharDetail(entity);
             return true;
         } catch (e) {
-            toastr.error(`Failed: ${e.message}`, EXT_DISPLAY);
+            toastr.error(`실패했어요: ${e.message}`, EXT_DISPLAY);
             saveBtn.innerHTML = origLabel;
             updateBtns();
             return false;
@@ -30419,7 +30526,7 @@ function _buildOverridesTab(entity) {
 
     const hint = document.createElement('div');
     hint.className = 'scp-char-ov-hint';
-    hint.textContent = `Override which fields of ${entity.name} are sent to AI context. Unchecked falls back to global settings.`;
+    hint.textContent = `${entity.name}의 어떤 항목을 AI에게 보낼지 정해요. 체크하지 않으면 기본 설정을 따라요.`;
     pane.appendChild(hint);
 
     OV_FIELDS.forEach(f => pane.appendChild(_buildOverrideRow(entity, f)));
@@ -30452,7 +30559,7 @@ function _renderCharDetail(entity) {
 
     const revertBtn = document.createElement('button');
     revertBtn.className = 'scp-action-btn';
-    revertBtn.innerHTML = `${I.x}<span>Revert</span>`;
+    revertBtn.innerHTML = `${I.x}<span>원래대로</span>`;
     revertBtn.disabled = true;
     revertBtn.style.opacity = '0.4';
 
@@ -30464,10 +30571,10 @@ function _renderCharDetail(entity) {
     tabs.className = 'scp-char-tabs';
     const tabInfo = document.createElement('button');
     tabInfo.className = 'scp-char-tab active';
-    tabInfo.textContent = 'Current Info';
+    tabInfo.textContent = "현재 정보";
     const tabOv = document.createElement('button');
     tabOv.className = 'scp-char-tab';
-    tabOv.textContent = 'Overrides';
+    tabOv.textContent = "보낼 항목";
     tabOv.disabled = entity.isPersona;
     tabs.appendChild(tabInfo);
     tabs.appendChild(tabOv);
@@ -30527,7 +30634,7 @@ function openCharacterManagerAt(avatar,field) {
         _selectEntity(_getPersonaEntity());
     } else {
         const ctx=SillyTavern.getContext(),char=(ctx.characters||[]).find(item=>item.avatar===avatar);
-        if(!char)throw new Error('This character is no longer available.');
+        if(!char)throw new Error("이 캐릭터는 더 이상 없어요.");
         _selectEntity({id:char.avatar,name:char.name,avatar:char.avatar,char,isPersona:false});
     }
     if(field)requestAnimationFrame(()=>{const row=[...document.querySelectorAll('.scp-char-field-row')].find(node=>node.dataset.characterField===field);row?.scrollIntoView({block:'center'});row?.querySelector('input,textarea')?.focus();});
@@ -30614,7 +30721,7 @@ const BLOCK_REASONS = [
 function errorText(err) {
     if (!err) return null;
     if (typeof err === 'string') return err;
-    if (err === true) return 'Unknown provider error';
+    if (err === true) return "알 수 없는 API 오류";
     return err.message || err.error?.message || err.status || JSON.stringify(err).slice(0, 300);
 }
 
@@ -30725,26 +30832,26 @@ function isBlockReason(reason) {
 
 function explainEmptyReply(diag) {
     if (!diag) return null;
-    if (diag.error) return `The provider returned an error: ${diag.error}`;
+    if (diag.error) return `API에서 오류를 보냈어요: ${diag.error}`;
     if (diag.blockReason) {
-        return `The provider blocked the prompt (${diag.blockReason}). Try rephrasing or switching models for this request.`;
+        return `API가 요청을 차단했어요 (${diag.blockReason}). 표현을 바꾸거나 다른 모델을 써 보세요.`;
     }
-    if (diag.refusal) return `The model refused: ${diag.refusal}`;
+    if (diag.refusal) return `모델이 답변을 거절했어요: ${diag.refusal}`;
     if (isBlockReason(diag.finishReason)) {
         const extra = diag.finishMessage ? ` ${diag.finishMessage}` : '';
-        return `The provider stopped the reply with no text (finish reason ${diag.finishReason}), which indicates a content filter or block.${extra}`;
+        return `API가 답변 없이 끝냈어요 (사유: ${diag.finishReason}). 검열이나 차단일 수 있어요.${extra}`;
     }
     if (diag.functionCall) {
-        return 'The model returned a native function call instead of text, which ST-Copilot does not execute directly. Try regenerating or switching models.';
+        return "모델이 글 대신 지원하지 않는 기능 호출을 보냈어요. 다시 생성하거나 다른 모델을 써 보세요.";
     }
     if (diag.providerTextChars > 0) {
-        return `The provider sent ${diag.providerTextChars} characters of text, but SillyTavern passed none of it on. Preview: "${(diag.providerTextHead || '').slice(0, 120)}"`;
+        return `API가 ${diag.providerTextChars}자를 보냈지만 실리태번이 전달하지 않았어요. 일부: “${(diag.providerTextHead || '').slice(0, 120)}”`;
     }
     if (diag.providerThoughtChars > 0 && !isMaxTokensReason(diag.finishReason)) {
-        return `The model only produced reasoning/thinking (${diag.providerThoughtChars} characters) and no final answer text. Try again or lower thinking effort.`;
+        return `모델이 생각만 하고(${diag.providerThoughtChars}자) 답변은 쓰지 않았어요. 다시 시도하거나 고민하는 정도를 낮춰 보세요.`;
     }
     if (isMaxTokensReason(diag.finishReason)) return null;
-    if (diag.finishReason) return `The provider ended the reply with no text (finish reason ${diag.finishReason}).`;
+    if (diag.finishReason) return `API가 글 없이 답변을 끝냈어요 (사유: ${diag.finishReason}).`;
     return null;
 }
 
@@ -30771,18 +30878,18 @@ function _getSummaryceptionSummary() {
 }
 
 const COPILOT_PROMPT_DEFINITIONS = Object.freeze([
-    { id: 'copilot.system', key: 'systemPrompt', label: 'Copilot system prompt', defaultText: DEFAULT_SYSTEM_PROMPT,
-        purpose: 'Defines how Copilot responds to you.', dependency: 'Always included. Restore the default to undo a custom prompt.' },
-    { id: 'copilot.memory', key: 'memoryManagePrompt', label: 'Memory instructions', defaultText: DEFAULT_MEMORY_PROMPT,
-        purpose: 'Describes how Copilot should add or edit memories.', dependency: 'Controlled by AI Memory.', settingsId: 'scp-sp-memory-enabled', tab: 'memory', globalOnly: true },
-    { id: 'copilot.lorebook', key: 'lorebookManagePrompt', label: 'Lorebook instructions', defaultText: DEFAULT_LB_MANAGE_PROMPT,
-        purpose: 'Describes how Copilot proposes lorebook edits.', dependency: 'Controlled by AI Lorebook Manager.', settingsId: 'scp-sp-lb-ai-enabled' },
-    { id: 'copilot.character-edit', key: 'charEditPrompt', label: 'Character editing instructions', defaultText: DEFAULT_CHAR_EDIT_DIRECTIVE.trim(),
-        purpose: 'Describes how Copilot proposes character card edits.', dependency: 'Controlled by AI Character Editor.', settingsId: 'scp-sp-char-edit-enabled' },
-    { id: 'copilot.chat-edit', key: 'chatEditPrompt', label: 'Chat editing instructions', defaultText: DEFAULT_CHAT_EDIT_DIRECTIVE.trim(),
-        purpose: 'Describes how Copilot proposes edits to roleplay chat messages.', dependency: 'Controlled by AI Chat History Editor.', settingsId: 'scp-sp-chat-edit-enabled' },
-    { id: 'copilot.tools', key: 'toolsSystemPrompt', label: 'Tool instructions', defaultText: DEFAULT_TOOLS_PROMPT,
-        purpose: 'Gives Copilot the enabled tool definitions and request format.', dependency: 'Included when at least one tool is enabled.', settingsId: 'scp-sp-tools-enabled', tab: 'tools', globalOnly: true },
+    { id: 'copilot.system', key: 'systemPrompt', label: "Copilot 기본 지시", defaultText: DEFAULT_SYSTEM_PROMPT,
+        purpose: "Copilot이 나에게 어떻게 답할지 정해요.", dependency: "항상 보내요. 바꾼 내용은 기본값으로 되돌릴 수 있어요." },
+    { id: 'copilot.memory', key: 'memoryManagePrompt', label: "기억 저장 규칙", defaultText: DEFAULT_MEMORY_PROMPT,
+        purpose: "기억을 추가하고 고치는 방법을 알려 줘요.", dependency: "기억 설정에 따라 보내요.", settingsId: 'scp-sp-memory-enabled', tab: 'memory', globalOnly: true },
+    { id: 'copilot.lorebook', key: 'lorebookManagePrompt', label: "로어북 편집 규칙", defaultText: DEFAULT_LB_MANAGE_PROMPT,
+        purpose: "로어북 수정안을 만드는 방법을 알려 줘요.", dependency: "로어북 편집을 허용하면 보내요.", settingsId: 'scp-sp-lb-ai-enabled' },
+    { id: 'copilot.character-edit', key: 'charEditPrompt', label: "캐릭터 편집 규칙", defaultText: DEFAULT_CHAR_EDIT_DIRECTIVE.trim(),
+        purpose: "캐릭터 카드 수정안을 만드는 방법을 알려 줘요.", dependency: "캐릭터 편집을 허용하면 보내요.", settingsId: 'scp-sp-char-edit-enabled' },
+    { id: 'copilot.chat-edit', key: 'chatEditPrompt', label: "채팅 편집 규칙", defaultText: DEFAULT_CHAT_EDIT_DIRECTIVE.trim(),
+        purpose: "채팅 메시지 수정안을 만드는 방법을 알려 줘요.", dependency: "채팅 편집을 허용하면 보내요.", settingsId: 'scp-sp-chat-edit-enabled' },
+    { id: 'copilot.tools', key: 'toolsSystemPrompt', label: "도구 사용 규칙", defaultText: DEFAULT_TOOLS_PROMPT,
+        purpose: "허용한 도구와 사용 방법을 알려 줘요.", dependency: "도구를 하나 이상 켜면 보내요.", settingsId: 'scp-sp-tools-enabled', tab: 'tools', globalOnly: true },
 ].map(Object.freeze));
 
 function getEditableCopilotPrompt(definition, settings) {
@@ -31370,15 +31477,15 @@ function containsOutlet(content) {
 
 function draftPreviewNote({ deferredMacros, deferredCaption, deferredRegex }) {
     return [
-        deferredMacros ? 'Some draft macros expand on send.' : '',
-        deferredCaption ? 'Image captions are generated on send.' : '',
-        deferredRegex ? 'SillyTavern Regex may transform roleplay context on send.' : '',
+        deferredMacros ? "일부 매크로는 보낼 때 바뀌어요." : '',
+        deferredCaption ? "이미지 설명은 보낼 때 만들어요." : '',
+        deferredRegex ? "실리태번 정규식이 보낼 때 채팅 내용을 바꿀 수 있어요." : '',
     ].filter(Boolean).join(' ');
 }
 
 async function getPromptManagerPreview(session, settings, input, attachments) {
     const usesActiveSession = isStoredSession(session) || session === getActiveSession(false);
-    if (usesActiveSession && (!isActiveSessionReady() || session !== getActiveSession(false))) throw new DOMException('The active session is unavailable.', 'AbortError');
+    if (usesActiveSession && (!isActiveSessionReady() || session !== getActiveSession(false))) throw new DOMException("열린 대화가 없어요.", 'AbortError');
     const checkCurrent = captureAssemblyCheck(usesActiveSession ? isActiveSessionReady : undefined);
     checkCurrent();
     const draft = await prepareDraft(settings, input, [...(attachments ?? [])], { preview: true });
@@ -31410,7 +31517,7 @@ function captureAssemblyCheck(isCurrent) {
     const session = getActiveSession(false);
     return () => {
         if (!matchesDraftChat(identity, session, session !== null) || (isCurrent && !isCurrent())) {
-            throw new DOMException('The active chat changed while assembling the request.', 'AbortError');
+            throw new DOMException("요청을 준비하는 사이 채팅이 바뀌었어요.", 'AbortError');
         }
     };
 }
@@ -31536,7 +31643,7 @@ function startStreamIdleWatch() {
             const el = label();
             if (el) {
                 if (!idleShown) { savedLabel = el.textContent; idleShown = true; }
-                el.textContent = `Model still working · no output for ${Math.floor(idleMs / 1000)}s`;
+                el.textContent = `아직 작성하는 중이에요 · ${Math.floor(idleMs / 1000)}초째 새 글이 없어요`;
             }
             if (now - lastIdleLog >= 30000) { lastIdleLog = now; _dbgAdd('STREAM_IDLE', { idleSec: Math.floor(idleMs / 1000), chunks, textLen, reasoningLen }); }
         }
@@ -31761,7 +31868,7 @@ async function callGenerate(session, settings, pendingText, onChunk, { onReadmeC
     } catch (error) {
         if (partial && error?.message !== 'userStopped' && (!options.isCurrent || options.isCurrent())) {
             _dbgAdd('GEN_INTERRUPTED', { chars: partial.text.length, message: error?.message });
-            toastr.warning('Connection interrupted. Kept the partial response. You can continue it.', EXT_DISPLAY);
+            toastr.warning("연결이 끊겼지만 받은 답변은 남겨 뒀어요. 이어서 쓸 수 있어요.", EXT_DISPLAY);
             return { ...partial, interrupted: true, ...(readmeContext ? { readmeContext: true } : {}) };
         }
         if (error?.name === 'AbortError') return null;
@@ -31783,8 +31890,8 @@ function reachedOutputLimit(value) {
 
 /** Request a compact proposal without mutating chat history or running tools. */
 async function generatePromptPatch(session, settings, promptText, instructions, isCurrent) {
-    if (state.generating || state.abortController) throw new Error('Another generation is in progress.');
-    if (typeof isCurrent === 'function' && !isCurrent()) throw new Error('The active session changed.');
+    if (state.generating || state.abortController) throw new Error("다른 답변을 만드는 중이에요.");
+    if (typeof isCurrent === 'function' && !isCurrent()) throw new Error("다른 대화로 바뀌었어요.");
     state.generating = true;
     let owner = null;
     try {
@@ -31801,8 +31908,8 @@ async function generatePromptPatch(session, settings, promptText, instructions, 
                 }, { once: true });
             },
         });
-        if (typeof isCurrent === 'function' && !isCurrent()) throw new Error('The active session changed.');
-        if (!result?.text || result.isMaxTokens) throw new Error('The proposal was empty or incomplete. Try a smaller request.');
+        if (typeof isCurrent === 'function' && !isCurrent()) throw new Error("다른 대화로 바뀌었어요.");
+        if (!result?.text || result.isMaxTokens) throw new Error("수정안이 비었거나 중간에 끊겼어요. 더 작은 범위로 요청해 주세요.");
         return result.text;
     } finally {
         if (!owner || (!owner.signal.aborted && (!state.abortController || state.abortController === owner))) state.generating = false;
@@ -31980,7 +32087,7 @@ async function _callGenerateCore(session, settings, pendingText, onChunk, { prep
 
             if (!res.ok) {
                 const errText = await res.text().catch(() => res.statusText);
-                throw new Error(`Custom API Error ${res.status}: ${errText}`);
+                throw new Error(`직접 입력한 API 오류 ${res.status}: ${errText}`);
             }
 
             const contentType = String(res.headers?.get?.('content-type') || '').toLowerCase();
@@ -32093,15 +32200,15 @@ async function _callGenerateCore(session, settings, pendingText, onChunk, { prep
                 const apiMap = found.api ? ctx.CONNECT_API_MAP?.[found.api] : null;
                 const isTextCompletion = (found.mode && found.mode !== 'cc') || (apiMap?.selected && apiMap.selected !== 'openai');
                 if (!isTextCompletion && Array.isArray(found.exclude) && found.exclude.includes('model')) {
-                    throw new Error(`Connection profile "${found.name || settings.connectionProfileId}" excludes "Model". Enable "Model" in SillyTavern Connection Manager profile settings and save it.`);
+                    throw new Error(`연결 프로필 ‘${found.name || settings.connectionProfileId}’에 모델이 저장돼 있지 않아요. 실리태번 연결 프로필 설정에서 모델을 포함해 저장해 주세요.`);
                 }
                 profileId = found.id;
                 useConnectionManager = true;
             } else {
-                throw new Error(`Connection profile "${settings.connectionProfileId}" not found. Available: ${profiles.map(p => p.name).join(', ') || 'None'}`);
+                throw new Error(`연결 프로필 ‘${settings.connectionProfileId}’을(를) 찾지 못했어요. 사용할 수 있는 프로필: ${profiles.map(p => p.name).join(', ') || "없음"}`);
             }
         } else {
-            throw new Error('No profile selected in ST-Copilot settings.');
+            throw new Error("Copilot 설정에서 연결 프로필을 골라 주세요.");
         }
     } else if (settings.connectionSource !== 'custom' && service) {
         const domSelect = document.getElementById('connection_profiles');
@@ -32260,7 +32367,7 @@ async function _callGenerateCore(session, settings, pendingText, onChunk, { prep
                     stream: useStream
                 }, { presetName: textGenSettings.preset_settings_textgenerationwebui }, false, abort.signal);
             } else {
-                throw new Error('No active API connection found. Please select a profile in Connection Manager or configure the main API.');
+                throw new Error("연결된 API가 없어요. 실리태번에서 API를 연결하거나 프로필을 골라 주세요.");
             }
         }
     } catch (e) {
@@ -32619,7 +32726,7 @@ async function runToolRounds({ session, settings, result, msgEl, contentEl, excl
         });
 
         const thinkingText = document.getElementById('scp-thinking-text');
-        if (thinkingText) thinkingText.textContent = `Round ${round + 2}/${maxRounds + 1}…`;
+        if (thinkingText) thinkingText.textContent = `${round + 2}/${maxRounds + 1}번째 자료 확인 중…`;
         const bar = document.getElementById('scp-thinking-bar');
         if (bar) bar.style.display = 'flex';
 
@@ -32681,7 +32788,7 @@ async function runToolRounds({ session, settings, result, msgEl, contentEl, excl
             if (nextResult.isMaxTokens) {
                 toastr.warning('최대 응답 토큰에 도달해 도구 후속 요청을 멈췄어요.', EXT_DISPLAY, { timeOut: 12000 });
             } else if (why) {
-                toastr.warning(`Tool follow-up returned no text. ${why}`, EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning(`도구를 쓴 뒤 답변이 오지 않았어요. ${why}`, EXT_DISPLAY, { timeOut: 15000 });
             }
         }
 
@@ -32884,21 +32991,21 @@ async function runGenerate(session, userText, addUserMsg = true, processedAtts =
 
         let emptyWarned = false;
         if (result?.isMaxTokens) {
-            toastr.warning('Generation stopped: reached Max Response Tokens limit. Increase Max Response Tokens or lower Thinking Effort.', EXT_DISPLAY, { timeOut: 12000 });
+            toastr.warning("답변 최대 길이에 도달해 멈췄어요. 최대 길이를 늘리거나 고민하는 정도를 낮춰 주세요.", EXT_DISPLAY, { timeOut: 12000 });
         }
         if (result && !result.text.trim() && !result.reasoning?.trim()) {
             const why = explainEmptyReply(result.diag);
             toastr.warning(
-                why ? `The AI returned no text. ${why}` : 'Generation failed: AI returned an empty response.',
+                why ? `AI가 빈 답변을 보냈어요. ${why}` : "AI가 빈 답변을 보냈어요.",
                 EXT_DISPLAY,
                 { timeOut: why ? 20000 : 10000 }
             );
             emptyWarned = true;
         } else if (result && !result.text.trim() && result.reasoning?.trim()) {
             const why = result.isMaxTokens
-                ? 'Thinking used up the entire Max Response Tokens budget before producing an answer.'
-                : (explainEmptyReply(result.diag) || 'The model produced only thinking/reasoning and no final answer.');
-            toastr.warning(`Generation returned no answer text. ${why}`, EXT_DISPLAY, { timeOut: 15000 });
+                ? "고민하는 데 답변 길이를 모두 써서 답을 쓰지 못했어요."
+                : (explainEmptyReply(result.diag) || "모델이 생각만 하고 답변은 쓰지 않았어요.");
+            toastr.warning(`답변 내용이 없어요. ${why}`, EXT_DISPLAY, { timeOut: 15000 });
             emptyWarned = true;
         }
 
@@ -32931,7 +33038,7 @@ async function runGenerate(session, userText, addUserMsg = true, processedAtts =
             if (!emptyWarned) {
                 const why = explainEmptyReply(result.diag);
                 toastr.warning(
-                    why ? `Generation did not return a response to save. ${why}` : 'Generation did not return a response to save.',
+                    why ? `저장할 답변이 오지 않았어요. ${why}` : "저장할 답변이 오지 않았어요.",
                     EXT_DISPLAY,
                     { timeOut: why ? 20000 : 10000 }
                 );
@@ -33249,17 +33356,17 @@ function contextTokenBreakdown(messages) {
             typeof message.content === 'string'
                 ? message.content
                 : (message.content || []).map((p) => (p.type === 'text' ? p.text : '[Image]')).join('\n');
-        const base = message.role === 'system' ? 'Copilot instructions' : 'Copilot history';
+        const base = message.role === 'system' ? "Copilot 지시" : "Copilot 대화";
         let remaining = text.length;
         const tags = {
-            st_roleplay_prompt: 'SillyTavern prompts',
-            lorebook_context: 'Lorebooks',
-            persistent_memory: 'Memory',
-            installed_extensions: 'Extension inventory',
-            roleplay_context: 'Roleplay history',
-            context_pins: 'Context Pins',
-            character_information: 'Characters & persona',
-            user_persona: 'Characters & persona',
+            st_roleplay_prompt: "실리태번 프롬프트",
+            lorebook_context: "로어북",
+            persistent_memory: "기억",
+            installed_extensions: "설치된 확장",
+            roleplay_context: "롤플레이 채팅",
+            context_pins: "고정한 내용",
+            character_information: "캐릭터와 페르소나",
+            user_persona: "캐릭터와 페르소나",
         };
         const spans = [];
         for (const [tag, name] of Object.entries(tags)) {
@@ -33357,12 +33464,12 @@ function enhanceContextInspector(root, messages, sectionsFor, sectionsById = new
         if (!rootButton) return;
         const baseLabel =
             message.role === 'system'
-                ? 'System'
+                ? "기본 지시"
                 : /^\s*<context_pins>/.test(raw)
-                  ? 'Context Pins'
+                  ? "고정한 내용"
                   : /^\s*<roleplay_context\b/.test(raw)
-                    ? 'Roleplay History'
-                    : 'Copilot History';
+                    ? "롤플레이 채팅"
+                    : "Copilot 대화";
         if (message.role === 'system') rootButton.remove();
         else groupFor(baseLabel).append(rootButton);
         let promptGroup = null;
@@ -33375,34 +33482,34 @@ function enhanceContextInspector(root, messages, sectionsFor, sectionsById = new
                 continue;
             }
             const label = /^<(?:memory_system|character_management|chat_messages_editing|lorebook_management|prompt_management|prompt_editing_instructions)\b/.test(content)
-                ? 'Editing Instructions'
+                ? "편집 규칙"
                 : /^<persistent_memory\b/.test(content)
-                ? 'Memory'
+                ? "기억"
                 : /^<(?:lorebook_context|character_information|user_persona|chat_group_members)\b/.test(
                         content,
                     )
-                  ? 'World Information'
+                  ? "캐릭터와 세계관"
                   : /^<roleplay_context\b/.test(content)
-                    ? 'Roleplay History'
+                    ? "롤플레이 채팅"
                     : /^<(?:context_pins|copilot_context_policy)\b/.test(content)
-                      ? 'Context Pins'
+                      ? "고정한 내용"
                       : message.role === 'system'
-                        ? 'System'
+                        ? "기본 지시"
                         : baseLabel;
             const group = groupFor(label);
             if (/^<st_roleplay_prompt\b/.test(content)) {
                 promptGroup = el('details', null, 'scp-ctx-tree-subgroup');
-                promptGroup.dataset.treeKey = 'SillyTavern prompts';
-                promptGroup.open = expanded['SillyTavern prompts'] !== false;
+                promptGroup.dataset.treeKey = "실리태번 프롬프트";
+                promptGroup.open = expanded["실리태번 프롬프트"] !== false;
                 const subSummary = el('summary');
-                subSummary.append(icon('layers'), el('span', 'SillyTavern prompts'));
+                subSummary.append(icon('layers'), el('span', "실리태번 프롬프트"));
                 promptGroup.append(subSummary, button);
                 group.append(promptGroup);
                 const subgroup = promptGroup;
                 subgroup.addEventListener('toggle', (event) => {
                     if (event.target !== subgroup || nav.querySelector('input[type=search]')?.value.trim())
                         return;
-                    expanded['SillyTavern prompts'] = subgroup.open;
+                    expanded["실리태번 프롬프트"] = subgroup.open;
                     try {
                         localStorage.setItem(settingsKey, JSON.stringify(expanded));
                     } catch (_) {}
@@ -33414,12 +33521,12 @@ function enhanceContextInspector(root, messages, sectionsFor, sectionsById = new
         }
     });
     controls.append(
-        action('Expand all', () => nav.querySelectorAll('details').forEach((n) => (n.open = true))),
-        action('Collapse all', () => nav.querySelectorAll('details').forEach((n) => (n.open = false))),
+        action("모두 펼치기", () => nav.querySelectorAll('details').forEach((n) => (n.open = true))),
+        action("모두 접기", () => nav.querySelectorAll('details').forEach((n) => (n.open = false))),
     );
     const navCloseBtn = el('button', null, 'scp-ctx-nav-close');
     navCloseBtn.type = 'button';
-    navCloseBtn.setAttribute('aria-label', 'Close sections menu');
+    navCloseBtn.setAttribute('aria-label', "구역 목록 닫기");
     navCloseBtn.append(icon('close'));
     nav.querySelector('.scp-ctx-nav-summary')?.append(navCloseBtn);
     nav.prepend(controls);
@@ -33500,18 +33607,18 @@ function enhanceContextInspector(root, messages, sectionsFor, sectionsById = new
 
     const sectionToolbar = el('div', null, 'scp-ctx-section-tools'),
         navToggleBtn = el('button', null, 'scp-ctx-nav-toggle'),
-        currentTitle = el('span', 'Context');
+        currentTitle = el('span', "AI에게 보낼 내용");
     navToggleBtn.type = 'button';
-    navToggleBtn.setAttribute('aria-label', 'Toggle sections navigation');
+    navToggleBtn.setAttribute('aria-label', "구역 목록 열기/닫기");
     navToggleBtn.setAttribute('aria-expanded', 'false');
-    navToggleBtn.append(icon('menu'), el('span', 'Sections'));
+    navToggleBtn.append(icon('menu'), el('span', "구역"));
     navToggleBtn.addEventListener('click', () => setNavOpen(!inspector.classList.contains('scp-ctx-nav-open')));
 
     let activeButton = null;
-    const copy = action('Copy section', async () => {
+    const copy = action("이 구역 복사", async () => {
         await copyText(rawById.get(activeButton?.dataset.t) || '');
     });
-    const edit = action('Open source', async () => {
+    const edit = action("원래 화면 열기", async () => {
         const source = resolveSource(activeButton?.dataset.t);
         if (!source) return;
         document.getElementById('scp-modal-close')?.click();
@@ -33694,7 +33801,7 @@ function enhanceContextInspector(root, messages, sectionsFor, sectionsById = new
     });
     const divider = el('div', null, 'scp-ctx-resizer');
     divider.setAttribute('role', 'separator');
-    divider.setAttribute('aria-label', 'Navigation width');
+    divider.setAttribute('aria-label', "목록 너비");
     divider.tabIndex = 0;
     nav.after(divider);
     let resizing = false;
@@ -33730,7 +33837,7 @@ function enhanceContextInspector(root, messages, sectionsFor, sectionsById = new
     head.type = 'button';
     head.setAttribute('aria-expanded', 'false');
     head.append(
-        el('strong', 'Total context ≈ ' + data.total.toLocaleString() + ' tokens · text estimates'),
+        el('strong', "전체 ≈ " + data.total.toLocaleString() + " 토큰 · 어림값"),
         icon('chevron'),
     );
     head.addEventListener('click', () => {
@@ -33762,7 +33869,7 @@ function enhanceContextInspector(root, messages, sectionsFor, sectionsById = new
                           const index = Number(/^scp-ctx-b(\d+)$/.exec(id)?.[1]);
                           return (
                               Number.isInteger(index) &&
-                              (row.label === 'Copilot instructions'
+                              (row.label === "Copilot 지시"
                                   ? messages[index]?.role === 'system'
                                   : messages[index]?.role === 'assistant')
                           );
@@ -33946,7 +34053,7 @@ let _activePresetOutHandler = null;
 let _activePresetOutTimer = null;
 
 function openPresetDropdown(triggerEl, groups, onSelect, opts = {}) {
-    const { placeholder = 'Search…', width = 320, emptyText = 'Nothing here' } = opts;
+    const { placeholder = "검색…", width = 320, emptyText = "항목이 없어요" } = opts;
 
     if (_activePresetPanel) {
         closePresetPanel();
@@ -34319,11 +34426,11 @@ function buildQPSetManager(containerEl, onSetLoaded) {
 
 const _SOUND_PRESETS = {
     none:    { label: '없음' },
-    chime:   { label: 'Chime' },
-    bell:    { label: 'Bell' },
-    soft:    { label: 'Soft Ping' },
-    digital: { label: 'Digital Blip' },
-    pop:     { label: 'Pop' },
+    chime:   { label: "차임벨" },
+    bell:    { label: "종소리" },
+    soft:    { label: "부드러운 알림음" },
+    digital: { label: "짧은 전자음" },
+    pop:     { label: "톡" },
 };
 
 function _synthSound(type, volume = 80) {
@@ -34441,11 +34548,11 @@ function buildChangelogHTML() {
     const celebration = current.version === '3.1.0' ? `<section class="scp-release-hero">
         <span class="scp-release-eyebrow">변경 검토</span>
         <h2>Copilot <span>3.1.0</span></h2>
-        <p>See what changes and choose what to apply.</p>
-        <div class="scp-release-highlights"><span><i class="fa-solid fa-brain"></i> 추론 강도</span><span><i class="fa-solid fa-layer-group"></i> Diff review</span><span><i class="fa-solid fa-diagram-project"></i> Group lorebooks</span></div>
+        <p>바뀌는 내용을 보고 적용할 것만 고르세요.</p>
+        <div class="scp-release-highlights"><span><i class="fa-solid fa-brain"></i> 추론 강도</span><span><i class="fa-solid fa-layer-group"></i> 변경 비교</span><span><i class="fa-solid fa-diagram-project"></i> 그룹 채팅 로어북</span></div>
     </section>` : '';
     return `${celebration}<div class="scp-cl-current">
-        <div class="scp-cl-version-badge">✦ Version ${escHtml(current.version)} ${current.date ? '· ' + escHtml(current.date) : ''}</div>
+        <div class="scp-cl-version-badge">✦ 버전 ${escHtml(current.version)} ${current.date ? '· ' + escHtml(current.date) : ''}</div>
         <div class="scp-cl-notes"><ul>${notesHTML}</ul></div>
     </div>${historyHTML}`;
 }
@@ -34524,7 +34631,7 @@ function renderFavoritesPanel() {
                 </div>
                 <div class="scp-fav-item-text">${escHtml(preview)}</div>
             </div>
-            <button class="scp-fav-item-remove" title="Remove from starred">✕</button>`;
+            <button class="scp-fav-item-remove" title="별표 해제">✕</button>`;
 
         item.addEventListener('click', e => {
             if (e.target.classList.contains('scp-fav-item-remove')) return;
@@ -34548,7 +34655,7 @@ function renderFavoritesPanel() {
             if (msgEl) {
                 msgEl.classList.remove('scp-msg-starred');
                 const btn = msgEl.querySelector('.scp-msg-btn-star');
-                if (btn) { btn.classList.remove('starred'); btn.title = 'Star message'; }
+                if (btn) { btn.classList.remove('starred'); btn.title = "별표"; }
             }
             renderFavoritesPanel();
         });
@@ -34677,14 +34784,14 @@ function _highlightContextText(raw, anchors = new Map()) {
 
 function contextNavigationSections(raw, prefix = 'scp-ctx') {
     const labels = {
-        system_prompt: 'Copilot system prompt', st_roleplay_prompt: 'SillyTavern preset prompts',
-        persistent_memory: 'Persistent memory', lorebook_context: 'Lorebook context', installed_extensions: 'Installed extensions',
-        character_information: 'Character information', characters: 'Characters', user_persona: 'User persona',
-        memory_system: 'Memory instructions', lorebook_management: 'Lorebook editing instructions',
-        character_management: 'Character editing instructions', chat_messages_editing: 'Chat editing instructions',
-        prompt_management: 'Prompt editing instructions', tool_calls_system: 'Tools',
-        roleplay_context: 'Roleplay chat', summary_context: 'Summary',
-        context_pins: 'Context Pins', chat_group_members: 'Group members', copilot_context_policy: 'Context and review policy', branch_context: 'Conversation branch',
+        system_prompt: "Copilot 기본 지시", st_roleplay_prompt: "실리태번 프리셋",
+        persistent_memory: "기억", lorebook_context: "로어북", installed_extensions: "설치된 확장",
+        character_information: "캐릭터 정보", characters: "캐릭터", user_persona: "내 페르소나",
+        memory_system: "기억 저장 규칙", lorebook_management: "로어북 편집 규칙",
+        character_management: "캐릭터 편집 규칙", chat_messages_editing: "채팅 편집 규칙",
+        prompt_management: "프리셋 편집 규칙", tool_calls_system: "AI 도구",
+        roleplay_context: "롤플레이 채팅", summary_context: "요약",
+        context_pins: "고정한 내용", chat_group_members: "그룹 참가자", copilot_context_policy: "자료 사용 규칙", branch_context: "갈라 만든 대화 정보",
     };
     const sections = [], stack = [];
     // A section belongs to the exact span in the payload. Repeated tags get distinct anchors.
@@ -34695,7 +34802,7 @@ function contextNavigationSections(raw, prefix = 'scp-ctx') {
         if (open) {
             const parent = stack.at(-1);
             const isPrompt = open === 'prompt' && parent?.tag === 'st_roleplay_prompt';
-            const label = labels[open] || (isPrompt ? readXmlAttribute(attributes,'name') || 'Preset prompt' : null);
+            const label = labels[open] || (isPrompt ? readXmlAttribute(attributes,'name') || "프리셋 프롬프트" : null);
             const section = label && (!parent || parent.tag === 'modules' || isPrompt || open === 'user_persona')
                 ? { start: token.index, end: token.index + token[0].length, label, id: prefix + '-s' + sections.length, nested: isPrompt } : null;
             if (section) sections.push(section);
@@ -34731,11 +34838,11 @@ function inspectorBlock(raw, blockId) {
 
 function _buildContextInspectorHTML(messages, sectionsById = new Map()) {
     let navHtml = '', bodyHtml = '', total = 0;
-    const tokenBadge = count => `<span class="scp-ctx-token-count">~${count.toLocaleString('en-US')} tkns</span>`;
+    const tokenBadge = count => `<span class="scp-ctx-token-count">~${count.toLocaleString('en-US')} 토큰</span>`;
     messages.forEach((msg, idx) => {
         const raw = Array.isArray(msg.content) ? msg.content.map(p => p.type === 'text' ? p.text : '[Image]').join('\n') : msg.content || '';
         const role = ['system','user','assistant'].includes(msg.role) ? msg.role : 'system';
-        const label = ({ system: 'System', user: 'User', assistant: 'Assistant' })[role] + (idx ? ` #${idx}` : '');
+        const label = ({ system: "시스템", user: 'User', assistant: "AI" })[role] + (idx ? ` #${idx}` : '');
         const blockId = `scp-ctx-b${idx}`, count = Math.ceil(raw.length / 3.5);
         total += count;
         navHtml += `<button class="scp-ctx-nav-btn scp-ctx-nav-${role}" data-t="${blockId}"><span>${escHtml(label)}</span>${tokenBadge(count)}</button>`;
@@ -34744,7 +34851,7 @@ function _buildContextInspectorHTML(messages, sectionsById = new Map()) {
         for (const section of sections) navHtml += `<button class="scp-ctx-nav-btn scp-ctx-nav-sub${section.nested ? ' scp-ctx-nav-prompt' : ''}" data-t="${section.id}"><span>${escHtml(section.label)}</span>${tokenBadge(section.tokens)}</button>`;
         bodyHtml += `<div class="scp-ctx-block" id="${blockId}"><div class="scp-ctx-block-header scp-ctx-role-${role}">${escHtml(label)} ${tokenBadge(count)}</div><div class="scp-ctx-block-sep"></div><div class="scp-ctx-block-body"><pre class="scp-ctx-pre">${highlighted}</pre></div></div>`;
     });
-    return `<div class="scp-ctx-inspector"><nav class="scp-ctx-nav"><div class="scp-ctx-nav-summary"><strong>요청 컨텍스트</strong>${tokenBadge(total)}<small>Text estimates; nested sections overlap</small></div><input type="search" class="scp-sp-input scp-ctx-nav-search" aria-label="Find context section" placeholder="Find a section...">${navHtml}</nav><div class="scp-ctx-body" id="scp-ctx-body">${bodyHtml}</div></div>`;
+    return `<div class="scp-ctx-inspector"><nav class="scp-ctx-nav"><div class="scp-ctx-nav-summary"><strong>요청 컨텍스트</strong>${tokenBadge(total)}<small>글자 수로 계산한 어림값이에요. 겹치는 구역이 있어요</small></div><input type="search" class="scp-sp-input scp-ctx-nav-search" aria-label="구역 찾기" placeholder="구역 찾기…">${navHtml}</nav><div class="scp-ctx-body" id="scp-ctx-body">${bodyHtml}</div></div>`;
 }
 
 let _lastInspectorMessages = [];
@@ -34943,7 +35050,7 @@ function buildSoundSettingsUI(container) {
 
     if (s.completionSoundData && !s.customSounds['custom_legacy']) {
         s.customSounds['custom_legacy'] = {
-            name: s.completionSoundFileName || 'Legacy Custom Sound',
+            name: s.completionSoundFileName || "예전에 추가한 소리",
             data: s.completionSoundData
         };
         if (s.completionSound === 'custom') {
@@ -34977,7 +35084,7 @@ function buildSoundSettingsUI(container) {
         typeSel.innerHTML = '';
 
         const groupPreset = document.createElement('optgroup');
-        groupPreset.label = 'Presets';
+        groupPreset.label = "기본 소리";
         for (const [key, preset] of Object.entries(_SOUND_PRESETS)) {
             const opt = document.createElement('option');
             opt.value = key; opt.textContent = preset.label;
@@ -34987,7 +35094,7 @@ function buildSoundSettingsUI(container) {
 
         if (Object.keys(s.customSounds).length > 0) {
             const groupCustom = document.createElement('optgroup');
-            groupCustom.label = 'Custom Sounds';
+            groupCustom.label = "내가 추가한 소리";
             for (const [key, snd] of Object.entries(s.customSounds)) {
                 const opt = document.createElement('option');
                 opt.value = key; opt.textContent = snd.name;
@@ -35056,7 +35163,7 @@ function buildSoundSettingsUI(container) {
     deleteBtn.addEventListener('click', async () => {
         const val = typeSel.value;
         if (val.startsWith('custom_')) {
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Sound', message: 'Delete this custom sound?' });
+            const ok = await showCustomDialog({ type: 'confirm', title: "소리 삭제", message: "이 소리를 삭제할까요?" });
             if (!ok) return;
             const s2 = getSettings();
             delete s2.customSounds[val];
@@ -35217,13 +35324,13 @@ function refreshSessionDropdown() {
     const listEl = document.getElementById('scp-sess-list');
     if (!nameEl || !listEl) return;
     const activeSess = bucket.sessions.find(s => s.id === bucket.activeSessionId);
-    nameEl.textContent = activeSess?.name || '세션 없음';
+    nameEl.textContent = activeSess?.name || '대화 없음';
     listEl.innerHTML = '';
 
     if (!bucket.sessions.length) {
         listEl.innerHTML = !isActiveSessionReady()
-            ? `<div class="scp-sess-empty-label">Session storage needs attention — open Session files</div>`
-            : `<div class="scp-sess-empty-label">No sessions — create one below</div>`;
+            ? `<div class="scp-sess-empty-label">저장 상태를 확인해 주세요. 세션 파일을 열어 보세요</div>`
+            : `<div class="scp-sess-empty-label">대화 없음 · 아래에서 만들어 보세요</div>`;
     } else {
         for (const sess of sortSessions(bucket.sessions)) {
             const item = document.createElement('div');
@@ -35239,14 +35346,14 @@ function refreshSessionDropdown() {
             item.appendChild(sessionTagBadges(sess));
             if (sess.isTemporary) {
                 const badge = document.createElement('span'); badge.className = 'scp-sess-tmp-badge';
-                badge.title = '임시 세션 · 다른 세션으로 전환하면 삭제됩니다'; badge.textContent = 'tmp';
+                badge.title = '임시 대화 · 다른 대화로 전환하면 삭제됩니다'; badge.textContent = 'tmp';
                 item.appendChild(badge);
             }
 
             if (sess.id === bucket.activeSessionId) {
                 const tmpBtn = document.createElement('button');
                 tmpBtn.className = `scp-sess-tmp-btn${sess.isTemporary ? ' active' : ''}`;
-                tmpBtn.title = sess.isTemporary ? '일반 세션으로 변경' : '임시 세션으로 변경';
+                tmpBtn.title = sess.isTemporary ? '일반 대화로 변경' : '임시 대화로 변경';
                 tmpBtn.append(icon('history'));
                 tmpBtn.addEventListener('click', e => {
                     e.stopPropagation();
@@ -35262,8 +35369,8 @@ function refreshSessionDropdown() {
                 if (actSess && actSess.isTemporary && actSess.id !== sess.id) {
                     const ok = await showCustomDialog({
                         type: 'confirm',
-                        title: '임시 세션을 삭제할까요?',
-                        message: '다른 세션으로 전환하면 현재 임시 세션이 영구 삭제됩니다. 계속할까요?'
+                        title: '임시 대화를 삭제할까요?',
+                        message: '다른 대화로 전환하면 현재 임시 대화가 영구 삭제됩니다. 계속할까요?'
                     });
                     if (!ok) return;
                 }
@@ -35393,7 +35500,7 @@ function attachWindowListeners() {
             const ctx = SillyTavern.getContext();
             const activeChatId = (typeof ctx.getCurrentChatId === 'function' ? ctx.getCurrentChatId() : null) || ctx.chatId;
             if (activeChatId && activeChatId !== 'default') {
-                toastr.warning('새 세션을 만들기 전에 저장 상태를 확인하세요. 세션 파일을 엽니다…', EXT_DISPLAY);
+                toastr.warning('새 대화를 만들기 전에 저장 상태를 확인하세요. 세션 파일을 엽니다…', EXT_DISPLAY);
                 Promise.resolve().then(function () { return uiPromptManager; }).then(m => m.openSessionStorageModal?.());
                 return;
             }
@@ -35403,13 +35510,13 @@ function attachWindowListeners() {
         if (activeSess && activeSess.isTemporary) {
             const ok = await showCustomDialog({
                 type: 'confirm',
-                title: '임시 세션을 삭제할까요?',
-                message: '새 세션을 만들면 현재 임시 세션이 영구 삭제됩니다. 계속할까요?'
+                title: '임시 대화를 삭제할까요?',
+                message: '새 대화를 만들면 현재 임시 대화가 영구 삭제됩니다. 계속할까요?'
             });
             if (!ok) return;
         }
 
-        const defaultName = `Session ${bucket.sessions.length + 1}`;
+        const defaultName = `대화 ${bucket.sessions.length + 1}`;
         const result = await showSessionDialog({ defaultName });
         if (result === null) return;
 
@@ -35426,7 +35533,7 @@ function attachWindowListeners() {
         const sess = getCurrentSession();
         if (!sess) return;
         const oldName = sess.name;
-        const newName = await showCustomDialog({ type: 'prompt', title: '세션 이름 변경', message: '새 세션 이름', defaultValue: sess.name });
+        const newName = await showCustomDialog({ type: 'prompt', title: '대화 이름 변경', message: '새 대화 이름', defaultValue: sess.name });
         if (!newName?.trim() || newName.trim() === oldName) return;
         sess.name = newName.trim();
         Promise.resolve().then(function () { return session; }).then(m => m.saveSessionsToMetadata());
@@ -35435,7 +35542,7 @@ function attachWindowListeners() {
     });
 
     document.getElementById('scp-del-sess-btn')?.addEventListener('click', async () => {
-        const result = await confirmDeleteCurrentSession(() => showCustomDialog({ type: 'confirm', title: '세션 삭제', message: '이 세션과 모든 메시지를 삭제할까요? 되돌릴 수 없어요.' }));
+        const result = await confirmDeleteCurrentSession(() => showCustomDialog({ type: 'confirm', title: '대화 삭제', message: '이 대화와 모든 메시지를 삭제할까요? 되돌릴 수 없어요.' }));
         if (result.status !== 'deleted') return;
         refreshSessionDropdown(); renderSession(result.session);
     });
@@ -35749,7 +35856,7 @@ async function init() {
                 try {
                     if (f.contentWindow === e.source) {
                         const errEl = f.closest('.scp-html-block')?.querySelector('.scp-html-block-error');
-                        if (errEl) { errEl.textContent = `Error: ${e.data.msg}`; errEl.style.display = ''; }
+                        if (errEl) { errEl.textContent = `오류: ${e.data.msg}`; errEl.style.display = ''; }
                     }
                 } catch(_) {}
             });
@@ -35802,13 +35909,13 @@ function activationKind(row) {
     return 'direct';
 }
 const ACTIVATION_TYPES = Object.freeze({
-    direct: { label: 'Direct', icon: 'check' },
-    recursive: { label: 'Recursive', icon: 'graph' },
-    constant: { label: 'Constant', icon: 'pin' },
-    manual: { label: 'Copilot override', icon: 'user' },
-    special: { label: 'Timed / external', icon: 'activity' },
-    restricted: { label: 'Restricted', icon: 'lock' },
-    inactive: { label: 'Inactive', icon: 'file' },
+    direct: { label: "키워드로 켜짐", icon: 'check' },
+    recursive: { label: "다른 항목 때문에 켜짐", icon: 'graph' },
+    constant: { label: "항상 켜짐", icon: 'pin' },
+    manual: { label: "Copilot에서 포함", icon: 'user' },
+    special: { label: "지속 효과·외부", icon: 'activity' },
+    restricted: { label: "조건에 막힘", icon: 'lock' },
+    inactive: { label: "꺼짐", icon: 'file' },
 });
 function activationAncestors(model, selectedId) {
     const found = new Set(selectedId ? [selectedId] : []);
@@ -35844,7 +35951,7 @@ function activationViewModel(result) {
                 ...row,
                 id,
                 kind,
-                _searchText: `${row.name || ''} ${row.world || ''} ${row.reason || ''} ${keywords} ${kind}`.toLocaleLowerCase(),
+                _searchText: `${row.name || ''} ${row.world || ''} ${row.reason || ''} ${koReason(row.reason) || ''} ${keywords} ${kind}`.toLocaleLowerCase(),
             };
         }),
         byId = new Map(rows.map((row) => [row.id, row])),
@@ -37966,7 +38073,7 @@ async function openActivationInspector({ test = false } = {}) {
         diagramRaf = 0,
         diagramRedraw = null,
         removeListeners = [];
-    const view = modal('scp-activation-modal', 'Lorebook Activation Inspector', {
+    const view = modal('scp-activation-modal', "로어북 작동 확인", {
         wide: true,
         isCurrent: () => identity === getChatStorageIdentity() && activation === getSessionActivationToken(),
         onClose: () => {
@@ -37992,38 +38099,38 @@ async function openActivationInspector({ test = false } = {}) {
     }
     const intro = el(
         'p',
-        'Follow the evidence from a source and keyword to each activated entry. Local tests never call AI or change your roleplay.',
+        "어떤 글과 키워드 때문에 항목이 켜졌는지 보여 줘요. 여기서 시험해도 AI에게 보내거나 채팅을 바꾸지 않아요.",
         'scp-x-intro',
     );
     const search = input('', 'search');
-    search.placeholder = 'Find an entry, key or decision…';
-    search.setAttribute('aria-label', 'Search activation results');
-    const filter = multiSelectDropdown('Entry states', [
-            ['active', 'Activated'],
-            ['inactive', 'Not activated'],
-            ['recursive', 'Recursive'],
-            ['restricted', 'Restricted'],
-        ], { allLabel: 'All states' }),
-        bookFilter = multiSelectDropdown('Lorebooks', [], { allLabel: 'All lorebooks' });
+    search.placeholder = "항목, 키워드, 이유 검색…";
+    search.setAttribute('aria-label', "작동 결과 검색");
+    const filter = multiSelectDropdown("항목 상태", [
+            ['active', "켜짐"],
+            ['inactive', "꺼짐"],
+            ['recursive', "다른 항목 때문에 켜짐"],
+            ['restricted', "조건에 막힘"],
+        ], { allLabel: "모든 상태" }),
+        bookFilter = multiSelectDropdown("로어북", [], { allLabel: "모든 로어북" });
     const controls = el('div', null, 'scp-x-toolbar'),
         overview = el('div', null, 'scp-activation-overview'),
         modeLabel = el('div', null, 'scp-activation-mode');
     const testPanel = el('details', null, 'scp-activation-test'),
         testSummary = el('summary');
-    testSummary.append(icon('activity'), el('span', 'Test activation locally (sandbox)'));
+    testSummary.append(icon('activity'), el('span', "문장으로 시험해 보기"));
     testPanel.append(testSummary);
     testPanel.open = test;
     const testExplain = el(
         'p',
-        'Type sample chat text below to simulate which lorebook entries would trigger. This runs in an isolated sandbox — it never calls AI, never modifies your chat, and never changes timed effects.',
+        "채팅에 나올 만한 문장을 적으면 어떤 항목이 켜지는지 보여 줘요. 시험만 하는 거라 AI를 부르지 않고 채팅과 지속·대기 효과도 바뀌지 않아요.",
         'scp-x-muted scp-activation-test-help',
     );
     const testText = el('textarea', null, 'scp-sp-textarea');
     testText.rows = 3;
-    testText.placeholder = 'Paste or type a sample message to see which entries activate…';
+    testText.placeholder = "시험할 문장을 적거나 붙여 넣으세요…";
     const seed = input(1, 'number'),
-        trigger = select(['normal', 'continue', 'impersonate', 'swipe', 'regenerate', 'quiet'], 'normal'),
-        rerollSeed = action('Reroll', () => {
+        trigger = select(['normal', 'continue', 'impersonate', 'swipe', 'regenerate', 'quiet'].map(value => [value, koTerm(value)]), 'normal'),
+        rerollSeed = action("다시 뽑기", () => {
             seed.value = String(Math.floor(Math.random() * 99999) + 1);
             if (displayMode === 'test') run(true);
         }),
@@ -38032,44 +38139,44 @@ async function openActivationInspector({ test = false } = {}) {
     seed.min = '1';
     seed.step = '1';
     seedRow.append(seed, rerollSeed);
-    const seedField = field('Probability roll (Seed)', seedRow);
+    const seedField = field("확률 시험 번호", seedRow);
     seedField.append(
         el(
             'small',
-            'Only affects entries with Probability < 100% or weighted inclusion groups. Keeping the same number repeats the exact same random roll; click Reroll to try another roll.',
+            "확률이 100%보다 낮거나 그룹 가중치가 있는 항목에만 영향을 줘요. 같은 번호면 결과도 같아요. ‘다시 뽑기’를 누르면 다른 결과를 볼 수 있어요.",
             'scp-x-muted',
         ),
     );
-    const triggerField = field('Generation trigger', trigger);
+    const triggerField = field("생성 방식", trigger);
     triggerField.append(
         el(
             'small',
-            'Simulates which SillyTavern action triggered the scan (used by entries restricted to specific triggers like swipe or quiet).',
+            "실리태번의 어떤 동작에서 확인할지 골라요. 스와이프처럼 특정 동작에서만 켜지는 항목에 영향을 줘요.",
             'scp-x-muted',
         ),
     );
     testFields.append(triggerField, seedField);
-    testPanel.append(testExplain, field('Sample message to test', testText), testFields);
+    testPanel.append(testExplain, field("시험할 문장", testText), testFields);
     const testActions = el('div', null, 'scp-x-toolbar');
     const testButton = decorateAction(
-        action('Run local test', () => run(true)),
+        action("시험하기", () => run(true)),
         'activity',
     );
     testButton.classList.add('scp-activation-run-btn');
-    const exitTestInline = action('Exit test & return to live chat', () => run(false));
+    const exitTestInline = action("시험 끝내고 현재 채팅 보기", () => run(false));
     exitTestInline.hidden = true;
     testActions.append(testButton, exitTestInline);
     testPanel.append(testActions);
-    const refresh = action('Refresh live context', () => run(false));
+    const refresh = action("현재 채팅으로 새로고침", () => run(false));
     controls.append(search, filter.element, bookFilter.element, refresh);
     const workspace = el('div', null, 'scp-activation-workspace'),
         diagram = el('section', null, 'scp-activation-diagram'),
         inspector = el('aside', null, 'scp-activation-detail'),
         list = el('div', null, 'scp-activation-cards');
-    diagram.setAttribute('aria-label', 'Activation evidence diagram');
+    diagram.setAttribute('aria-label', "작동 경로 그림");
     workspace.append(diagram, inspector);
     const resultsTitle = el('div', null, 'scp-activation-results-title');
-    resultsTitle.append(icon('layers'), el('strong', 'Entry decisions'));
+    resultsTitle.append(icon('layers'), el('strong', "항목별 결과"));
     view.body.append(intro, modeLabel, overview, testPanel, controls, workspace, resultsTitle, list);
     const typeBadge = (row) => {
         const badge = el('span', null, 'scp-activation-badge scp-activation-' + row.kind);
@@ -38082,7 +38189,7 @@ async function openActivationInspector({ test = false } = {}) {
         const data = await fetchWorldInfoBook(row.world);
         if (!isCurrent()) return;
         const entry = wiEntriesToArray(data).find((entry) => String(entry.uid) === String(row.uid));
-        if (!entry) throw new Error('Entry was deleted.');
+        if (!entry) throw new Error("삭제된 항목이에요.");
         view.close();
         await ui.openLorebookManager();
         await ui.viewLorebookEntries(row.world);
@@ -38096,7 +38203,7 @@ async function openActivationInspector({ test = false } = {}) {
                     const node = document.querySelector('#chat .mes[mesid="' + index + '"]');
                     if (node) {
                         node.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                        view.status.textContent = 'Located ' + source + ' in the roleplay.';
+                        view.status.textContent = "찾은 위치: " + source + " (롤플레이 채팅)";
                     } else {
                         (await Promise.resolve().then(function () { return uiChat; })).openChatPicker();
                     }
@@ -38111,21 +38218,21 @@ async function openActivationInspector({ test = false } = {}) {
                     (await Promise.resolve().then(function () { return featureCharacterManagerUi; })).openCharacterManager();
                     return;
                 }
-                view.status.textContent = 'Scan source: ' + source;
+                view.status.textContent = "확인한 글: " + source;
             }),
             'chat',
         );
     const sourceButton = (source) =>
         decorateAction(
-            action(source, () => {
-                const preview = modal('scp-activation-source', 'Activation source', { isCurrent });
+            action(koLabel(source), () => {
+                const preview = modal('scp-activation-source', "작동 원인", { isCurrent });
                 preview.body.append(
-                    el('strong', source),
-                    el('small', 'Snapshot of the text used by this diagnostic scan.', 'scp-x-muted'),
+                    el('strong', koLabel(source)),
+                    el('small', "확인할 때 사용한 글이에요.", 'scp-x-muted'),
                     el(
                         'pre',
                         result.sourceSnapshots?.[source] ??
-                            'The exact source text was not captured for this older scan. Refresh the context to capture it.',
+                            "이전 확인에서는 원문을 남기지 않았어요. 새로고침하면 볼 수 있어요.",
                         'scp-activation-source-text',
                     ),
                 );
@@ -38135,7 +38242,7 @@ async function openActivationInspector({ test = false } = {}) {
                     /persona|character|scenario|creator/i.test(source)
                 ) {
                     const locate = locateSourceButton(source);
-                    locate.replaceChildren(icon('link'), el('span', 'Locate original source'));
+                    locate.replaceChildren(icon('link'), el('span', "원래 위치로 가기"));
                     locate.addEventListener('click', () => {
                         preview.close();
                         if (/^Roleplay message #\d+$/.test(source)) view.close();
@@ -38149,14 +38256,14 @@ async function openActivationInspector({ test = false } = {}) {
     const restrictions = (row) => {
         const wrap = el('div', null, 'scp-activation-restrictions');
         for (const [flag, label] of [
-            ['excludeRecursion', 'Non-recursable: does not match during recursive scans'],
+            ['excludeRecursion', "다른 항목의 내용으로는 켜지지 않아요"],
             [
                 'preventRecursion',
-                'Recursion stops here: this content is not added to the next recursive buffer',
+                "이 항목의 내용은 다른 항목을 켜지 않아요",
             ],
             [
                 'delayUntilRecursion',
-                'Delay until recursion: eligible from level ' + Number(row.delayUntilRecursion || 0),
+                "연쇄 작동에서만 켜져요. 시작 단계: " + Number(row.delayUntilRecursion || 0),
             ],
         ])
             if (row[flag]) {
@@ -38179,10 +38286,10 @@ async function openActivationInspector({ test = false } = {}) {
         if (!row) {
             inspector.append(
                 icon('activity'),
-                el('strong', 'Explore an activation path'),
+                el('strong', "작동 경로 살펴보기"),
                 el(
                     'p',
-                    'Choose a node or entry to inspect matched keys, source messages and native decisions.',
+                    "점이나 항목을 고르면 일치한 키워드, 원인이 된 메시지, 판정 이유를 볼 수 있어요.",
                     'scp-x-muted',
                 ),
             );
@@ -38193,26 +38300,26 @@ async function openActivationInspector({ test = false } = {}) {
             el('h3', row.name),
             el(
                 'small',
-                row.world + ' · Scan pass ' + (row.loop || '—') + ' · ≈ ' + row.tokens + ' tokens',
+                row.world + " · 확인 단계 " + (row.loop || '—') + ' · ≈ ' + row.tokens + " 토큰",
                 'scp-x-muted',
             ),
-            el('p', row.reason),
+            el('p', koReason(row.reason)),
             restrictions(row),
         );
         const incoming = model.incomingByTo?.get(row.id) || model.links.filter((link) => link.to === row.id),
             outgoing = model.outgoingByFrom?.get(row.id) || model.links.filter((link) => link.from === row.id);
         if (incoming.length) {
-            inspector.append(el('strong', 'Matched evidence'));
+            inspector.append(el('strong', "켜진 근거"));
             for (const link of incoming) {
                 const item = el('div', null, 'scp-activation-evidence');
                 item.append(
                     el('code', link.keyword),
-                    el('small', 'Pass ' + link.loop + (link.candidate ? ' · candidate, not admitted' : '')),
+                    el('small', "단계 " + link.loop + (link.candidate ? " · 후보였지만 켜지지 않음" : '')),
                 );
                 if (link.source) item.append(sourceButton(link.source));
                 else
                     item.append(
-                        action(model.byId.get(link.from)?.name || 'Parent entry', () => choose(link.from)),
+                        action(model.byId.get(link.from)?.name || "이 항목을 켠 항목", () => choose(link.from)),
                     );
                 inspector.append(item);
             }
@@ -38221,27 +38328,27 @@ async function openActivationInspector({ test = false } = {}) {
                 el(
                     'p',
                     row.kind === 'constant'
-                        ? 'Always eligible under native constant rules; other native checks still apply.'
+                        ? "항상 켜지는 항목이에요. 다른 조건은 그대로 확인해요."
                         : row.kind === 'manual'
-                          ? 'Included by a Copilot override, not by a native activation chain.'
-                          : 'No exact keyword source was recorded for this decision.',
+                          ? "Copilot에서 직접 포함했어요. 키워드로 켜진 항목은 아니에요."
+                          : "어떤 키워드 때문인지 기록이 없어요.",
                     'scp-x-muted',
                 ),
             );
         if (outgoing.length) {
-            inspector.append(el('strong', 'Matched in later passes'));
+            inspector.append(el('strong', "이 항목 때문에 켜진 항목"));
             for (const link of outgoing)
                 inspector.append(
                     action(model.byId.get(link.to).name + ' · ' + link.keyword, () => choose(link.to)),
                 );
         }
         const details = el('details'),
-            summary = el('summary', 'Native decision trace');
+            summary = el('summary', "자세한 판정 기록 (실리태번 원문)");
         details.append(summary, el('pre', JSON.stringify(row.events, null, 2)));
         inspector.append(
             details,
             decorateAction(
-                action('Open lorebook entry', () => openEntry(row)),
+                action("로어북 항목 열기", () => openEntry(row)),
                 'book',
             ),
         );
@@ -38276,21 +38383,21 @@ async function openActivationInspector({ test = false } = {}) {
         const heading = el('div', null, 'scp-activation-diagram-heading');
         heading.append(
             icon('graph'),
-            el('strong', 'Activation paths'),
-            el('small', 'Recorded matches · arrows show evidence, not inferred relationships', 'scp-x-muted'),
+            el('strong', "작동 경로"),
+            el('small', "실제로 일치한 기록이에요 · 화살표는 추측한 관계가 아니에요", 'scp-x-muted'),
         );
-        const full = decorateAction(action(view.dialog.classList.contains('scp-activation-dialog-fullscreen') ? 'Exit fullscreen' : 'Fullscreen map', () => {
+        const full = decorateAction(action(view.dialog.classList.contains('scp-activation-dialog-fullscreen') ? "전체 화면 끝내기" : "전체 화면으로 보기", () => {
             view.dialog.classList.toggle('scp-activation-dialog-fullscreen');
             renderDiagram();
         }), 'expand');
         full.setAttribute('aria-pressed', String(view.dialog.classList.contains('scp-activation-dialog-fullscreen')));
         const count = input(diagramLimit, 'number'); count.min = '1'; count.max = '5000'; count.step = '1';
-        count.setAttribute('aria-label', 'Path entries shown');
+        count.setAttribute('aria-label', "표시할 항목 수");
         count.addEventListener('change', () => {
             diagramLimit = Math.max(1, Math.min(5000, Math.trunc(Number(count.value) || 50)));
             getSettings().activationPathLimit = diagramLimit; saveSettings(); renderDiagram();
         });
-        heading.append(field('Path entries shown', count), full);
+        heading.append(field("표시할 항목 수", count), full);
         diagram.append(heading);
         const related = activationAncestors(model, selectedId);
         const rows = visibleRows(),
@@ -38300,7 +38407,7 @@ async function openActivationInspector({ test = false } = {}) {
             : admitted.slice(0, diagramLimit);
         if (!shown.length) {
             diagram.append(
-                el('p', 'No activation paths match this view. Browse entry decisions below.', 'scp-x-empty'),
+                el('p', "조건에 맞는 작동 경로가 없어요. 아래에서 항목별 결과를 확인하세요.", 'scp-x-empty'),
             );
             return;
         }
@@ -38326,7 +38433,7 @@ async function openActivationInspector({ test = false } = {}) {
         const colFrag = document.createDocumentFragment();
         if (sources.length) {
             const column = el('div', null, 'scp-activation-column');
-            column.append(el('div', 'Initial sources', 'scp-activation-pass'));
+            column.append(el('div', "처음 원인", 'scp-activation-pass'));
             for (const source of sources) {
                 const node = action(
                     '',
@@ -38336,7 +38443,7 @@ async function openActivationInspector({ test = false } = {}) {
                             el('h3', source),
                             el(
                                 'p',
-                                'This source matched the following recorded keywords. Select a target to follow its activation.',
+                                "이 글과 일치한 키워드예요. 항목을 고르면 이어진 경로를 볼 수 있어요.",
                             ),
                             sourceButton(source),
                         );
@@ -38349,12 +38456,12 @@ async function openActivationInspector({ test = false } = {}) {
                                 ),
                             );
                         if (srcLinks.length > 120)
-                            frag.append(el('small', `+ ${srcLinks.length - 120} more matches`, 'scp-x-muted'));
+                            frag.append(el('small', `+ ${srcLinks.length - 120}개 더 있음`, 'scp-x-muted'));
                         inspector.append(frag);
                     },
                     'scp-activation-node scp-activation-constant',
                 );
-                node.append(icon('chat'), el('strong', source), el('small', 'Recorded scan source'));
+                node.append(icon('chat'), el('strong', koLabel(source)), el('small', "기록된 원인 글"));
                 column.append(node);
                 elements.set('source:' + source, node);
             }
@@ -38362,18 +38469,18 @@ async function openActivationInspector({ test = false } = {}) {
         }
         if (boundaryParents.length) {
             const column = el('div', null, 'scp-activation-column');
-            column.append(el('div', 'Earlier path entries', 'scp-activation-pass'));
+            column.append(el('div', "앞 단계의 항목", 'scp-activation-pass'));
             for (const id of boundaryParents) {
                 const row = model.byId.get(id); if (!row) continue;
                 const node = action('', () => choose(id), 'scp-activation-node scp-activation-' + row.kind);
-                node.append(typeBadge(row), el('strong', row.name), el('small', 'Outside the current filter or display limit'));
+                node.append(typeBadge(row), el('strong', row.name), el('small', "현재 필터나 표시 개수 밖의 항목"));
                 column.append(node); elements.set(id, node);
             }
             colFrag.append(column);
         }
         for (const [pass, entries] of [...passes].sort((a, b) => a[0] - b[0])) {
             const column = el('div', null, 'scp-activation-column');
-            column.append(el('div', pass ? 'Scan pass ' + pass : 'Not admitted', 'scp-activation-pass'));
+            column.append(el('div', pass ? "확인 단계 " + pass : "켜지지 않음", 'scp-activation-pass'));
             for (const row of entries) {
                 const node = action(
                     '',
@@ -38392,21 +38499,21 @@ async function openActivationInspector({ test = false } = {}) {
                     ...new Set(incoming.filter((link) => link.source).map((link) => link.source)),
                 ];
                 for (const source of rowSources.slice(0, 2))
-                    node.append(el('span', source, 'scp-activation-source'));
+                    node.append(el('span', koLabel(source), 'scp-activation-source'));
                 if (!incoming.length)
                     node.append(
                         el(
                             'small',
                             row.kind === 'constant'
-                                ? 'Constant activation'
+                                ? "항상 켜짐"
                                 : row.kind === 'manual'
-                                  ? 'Manual context inclusion'
-                                  : 'See native decision',
+                                  ? "직접 포함"
+                                  : "판정 기록 참고",
                         ),
                     );
                 if (row.preventRecursion) {
                     const stop = el('span', null, 'scp-activation-stop');
-                    stop.append(icon('stop'), el('span', 'Recursion stops'));
+                    stop.append(icon('stop'), el('span', "연쇄 끝"));
                     node.append(stop);
                 }
                 column.append(node);
@@ -38568,7 +38675,7 @@ async function openActivationInspector({ test = false } = {}) {
                 if (selectedId && (edge.from === selectedId || edge.toKey === selectedId))
                     path.classList.add('active');
                 const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-                title.textContent = 'Matched ' + edge.keywords.map((k) => '“' + k + '”').join(', ') + ' in pass ' + edge.loop;
+                title.textContent = "일치: " + edge.keywords.map((k) => '“' + k + '”').join(', ') + " 단계: " + edge.loop;
                 path.append(title);
                 frag.append(path);
             }
@@ -38587,7 +38694,7 @@ async function openActivationInspector({ test = false } = {}) {
         });
         if (selectedId)
             diagram.append(
-                action('Show all paths', () => {
+                action("모든 경로 보기", () => {
                     selectedId = null;
                     renderDiagram();
                     renderDetail();
@@ -38597,15 +38704,15 @@ async function openActivationInspector({ test = false } = {}) {
             el(
                 'small',
                 selectedId
-                    ? 'Showing the selected entry and its recorded direct connections. Choose another node to follow its branch.'
+                    ? "선택한 항목과 바로 이어진 항목이에요. 다른 점을 고르면 그 경로를 볼 수 있어요."
                     : shown.length +
-                          ' of ' +
+                          " / " +
                           admitted.length +
-                          ' path entries (' +
+                          "개 항목 (연결" +
                           visualEdges.length +
-                          ' connections' +
-                          (useCanvas ? ' · accelerated canvas mode' : '') +
-                          '). Search or select a node to focus a large chain.',
+                          "개" +
+                          (useCanvas ? " · 많은 항목용 화면" : '') +
+                          "). 검색하거나 점을 고르면 필요한 부분만 볼 수 있어요.",
                 'scp-x-muted',
             ),
         );
@@ -38617,8 +38724,8 @@ async function openActivationInspector({ test = false } = {}) {
         overview.replaceChildren();
         overview.hidden = model.total === 0;
         const activity = el('div', null, 'scp-activation-distribution');
-        activity.setAttribute('aria-label', `${model.active} active, ${model.total - model.active} inactive, ${model.total} total entries`);
-        for (const [count, name, label] of [[model.active, 'direct', 'Active'], [model.total - model.active, 'inactive', 'Inactive']]) if (count) {
+        activity.setAttribute('aria-label', `켜짐 ${model.active}개, 꺼짐 ${model.total - model.active}개, 전체 ${model.total}개`);
+        for (const [count, name, label] of [[model.active, 'direct', "켜짐"], [model.total - model.active, 'inactive', "꺼짐"]]) if (count) {
             const segment = el('span', `${label} ${count}`, 'scp-activation-' + name);
             segment.style.width = count / Math.max(1, model.total) * 100 + '%'; segment.title = `${label}: ${count}`;
             activity.append(segment);
@@ -38646,14 +38753,14 @@ async function openActivationInspector({ test = false } = {}) {
                 'small',
                 '≈ ' +
                     model.tokens.toLocaleString() +
-                    ' active entry tokens · state categories in the bar are disjoint.',
+                    " 토큰을 켜진 항목에 써요 · 막대의 색은 상태별 개수예요.",
                 'scp-x-muted',
             ),
         );
         list.replaceChildren();
         const filteredRows = visibleRows();
         if (!filteredRows.length) {
-            list.append(el('p', model.total ? 'No entries match these filters.' : 'No active lorebooks are available. Link a lorebook in SillyTavern, then refresh.', 'scp-x-empty'));
+            list.append(el('p', model.total ? "조건에 맞는 항목이 없어요." : "활성화된 로어북이 없어요. 실리태번에서 로어북을 연결한 뒤 새로고침하세요.", 'scp-x-empty'));
         } else {
             let renderedCount = 0;
             let sentinel = null;
@@ -38665,20 +38772,20 @@ async function openActivationInspector({ test = false } = {}) {
                 summary.append(
                     typeBadge(row),
                     el('strong', row.name),
-                    el('small', row.world + ' · ≈ ' + row.tokens + ' tokens'),
+                    el('small', row.world + ' · ≈ ' + row.tokens + " 토큰"),
                 );
-                card.append(summary, el('p', row.reason), restrictions(row));
+                card.append(summary, el('p', koReason(row.reason)), restrictions(row));
                 const cardControls = el('div', null, 'scp-x-toolbar');
                 cardControls.append(
                     decorateAction(
-                        action('Follow activation path', () => {
+                        action("작동 경로 보기", () => {
                             choose(row.id);
                             diagram.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
                         }),
                         'graph',
                     ),
                     decorateAction(
-                        action('Open lorebook entry', () => openEntry(row)),
+                        action("로어북 항목 열기", () => openEntry(row)),
                         'book',
                     ),
                 );
@@ -38700,7 +38807,7 @@ async function openActivationInspector({ test = false } = {}) {
                 if (renderedCount < filteredRows.length) {
                     sentinel = el('div', null, 'scp-activation-load-more');
                     const remaining = filteredRows.length - renderedCount;
-                    const loadBtn = action(`Show more entries (${renderedCount} of ${filteredRows.length} shown, ${remaining} left)`, appendNextChunk);
+                    const loadBtn = action(`더 보기 (${filteredRows.length}개 중 ${renderedCount}개 표시, ${remaining}개 남음)`, appendNextChunk);
                     sentinel.append(loadBtn);
                     list.append(sentinel);
                     if (typeof IntersectionObserver !== 'undefined') {
@@ -38732,20 +38839,20 @@ async function openActivationInspector({ test = false } = {}) {
             const snippet = (testText.value || '').trim().replace(/\s+/g, ' ').slice(0, 72);
             const infoWrap = el('div', null, 'scp-activation-mode-info');
             infoWrap.append(
-                el('strong', `Local Test Mode Active — ${model.active} of ${model.total} entries activated`),
+                el('strong', `시험 결과 · ${model.total}개 중 ${model.active}개 항목이 켜졌어요`),
                 el(
                     'small',
-                    `${result.loops.length} scan pass${result.loops.length === 1 ? '' : 'es'} · trigger: ${trigger.value} · seed: ${result.conditions.seed}${snippet ? ` · text: “${snippet}${snippet.length >= 72 ? '…' : ''}”` : ' · (empty test text)'}. Live chat auto-updates are paused until you exit.`,
+                    `${result.loops.length}단계 확인 · 생성 방식: ${koTerm(trigger.value)} · 시험 번호: ${result.conditions.seed}${snippet ? ` · 문장: “${snippet}${snippet.length >= 72 ? '…' : ''}”` : " · (시험 문장 없음)"}. 시험을 끝낼 때까지 현재 채팅은 자동으로 반영되지 않아요.`,
                 ),
             );
             const modeActions = el('div', null, 'scp-activation-mode-actions');
             modeActions.append(
-                action('Edit test', () => {
+                action("시험 문장 수정", () => {
                     testPanel.open = true;
                     testText.focus();
                 }),
                 decorateAction(
-                    action('Exit test & return to live chat', () => run(false)),
+                    action("시험 끝내고 현재 채팅 보기", () => run(false)),
                     'close',
                 ),
             );
@@ -38757,11 +38864,11 @@ async function openActivationInspector({ test = false } = {}) {
         }
         view.status.textContent =
             (displayMode === 'test'
-                ? `Local test complete: ${model.active} of ${model.total} entries activated (seed ${result.conditions.seed}). Click "Exit test & return to live chat" to resume live context.`
-                : (label.startsWith('Captured scan') ? 'Captured live scan' : 'Live context simulation') +
-                  ` · ${model.active} of ${model.total} entries activated · host metadata unchanged`) +
+                ? `시험 완료: ${model.total}개 중 ${model.active}개가 켜졌어요 (시험 번호 ${result.conditions.seed}). 현재 채팅으로 돌아가려면 ‘시험 끝내고 현재 채팅 보기’를 누르세요.`
+                : (label.startsWith('Captured scan') ? "실제 전송 때의 결과" : "현재 채팅으로 확인한 결과") +
+                  ` · ${model.total}개 중 ${model.active}개 켜짐 · 채팅은 바꾸지 않았어요`) +
             (result.conditions.deferredMacros.length
-                ? ' · Deferred macros: ' + result.conditions.deferredMacros.join(', ')
+                ? " · 나중에 처리되는 매크로: " + result.conditions.deferredMacros.join(', ')
                 : '');
         render();
         for (const card of list.querySelectorAll('details')) if (openCards.has(card.dataset.activationId)) card.open = true;
@@ -38775,8 +38882,8 @@ async function openActivationInspector({ test = false } = {}) {
         const mine = ++generation;
         refresh.disabled = testButton.disabled = true;
         view.status.textContent = isTest
-            ? 'Running isolated local activation test…'
-            : 'Evaluating live chat activation rules…';
+            ? "시험하는 중…"
+            : "현재 채팅을 확인하는 중…";
         try {
             const books = await loadActivationBooks();
             if (!isCurrent() || mine !== generation) return;
@@ -38786,13 +38893,13 @@ async function openActivationInspector({ test = false } = {}) {
                 ...(isTest ? { testText: testText.value, seed: Number(seed.value) || 1 } : {}),
             });
             if (!isCurrent() || mine !== generation) return;
-            showResult(next, isTest ? 'Local test' : 'Live chat context');
+            showResult(next, isTest ? "시험" : "현재 채팅");
             if (isTest) {
                 testPanel.open = false;
                 modeLabel.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
             }
         } catch (error) {
-            if (isCurrent()) view.status.textContent = 'Activation could not be evaluated: ' + error.message;
+            if (isCurrent()) view.status.textContent = "작동 여부를 확인하지 못했어요: " + error.message;
         } finally {
             if (mine === generation) {
                 refresh.disabled = testButton.disabled = false;
@@ -38816,13 +38923,13 @@ async function openActivationInspector({ test = false } = {}) {
     if (actual && !test)
         showResult(
             actual,
-            'Captured scan · ' + new Date(actual.conditions.capturedAt).toLocaleTimeString(),
+            "저장된 확인 결과 · " + new Date(actual.conditions.capturedAt).toLocaleTimeString(),
         );
     else await run(false);
     if (!isCurrent()) return view;
     const scheduleRefresh = () => {
         if (!isCurrent()) {
-            view.status.textContent = 'The active chat or session changed. Reopen the inspector for its current context.';
+            view.status.textContent = "채팅이나 대화가 바뀌었어요. 창을 다시 열어 주세요.";
             return;
         }
         if (displayMode === 'test') return;
@@ -38838,7 +38945,7 @@ async function openActivationInspector({ test = false } = {}) {
     const receiveScan = () => {
         if (displayMode !== 'test' && isCurrent() && lastActivationResult?.conditions.identity === identity) {
             generation++;
-            showResult(lastActivationResult, 'Captured scan · ' + new Date(lastActivationResult.conditions.capturedAt).toLocaleTimeString());
+            showResult(lastActivationResult, "저장된 확인 결과 · " + new Date(lastActivationResult.conditions.capturedAt).toLocaleTimeString());
             refresh.disabled = testButton.disabled = false;
         }
     };
@@ -38958,7 +39065,7 @@ function enhancePromptEditor(area, textarea, profile, row) {
         status = el('div', '', 'scp-sp-hint'),
         macros = el('div', '', 'scp-sp-hint');
     const preview = el('pre', null, 'scp-editor-highlight');
-    preview.setAttribute('aria-label', 'Syntax preview');
+    preview.setAttribute('aria-label', "문법 미리 보기");
     const wrap = textarea.closest('label') || textarea.parentElement;
     const surface=el('div',null,'scp-prompt-editor-surface');textarea.before(surface);surface.append(textarea);
     let fullscreen = false, expandedView = null,
@@ -38968,40 +39075,40 @@ function enhancePromptEditor(area, textarea, profile, row) {
         const tokens = Math.ceil([...textarea.value].length / 3.5),
             baseline = Math.ceil([...row.content].length / 3.5),
             delta = tokens - baseline;
-        status.textContent = `≈ ${tokens.toLocaleString()} tokens (${delta >= 0 ? '+' : ''}${delta.toLocaleString()} from opened version)`;
+        status.textContent = `≈ ${tokens.toLocaleString()}토큰 (처음보다 ${delta >= 0 ? '+' : ''}${delta.toLocaleString()})`;
         clearTimeout(timer);
         timer = setTimeout(() => {
             preview.innerHTML = highlightPrompt(textarea.value);
             const list = inspectMacros(textarea.value, known);
             macros.textContent = list.length
-                ? 'Macros: ' +
+                ? "매크로: " +
                   list
-                      .map((item) => item.token + (item.known ? '' : ' — unverified/custom; may resolve at generation'))
+                      .map((item) => item.token + (item.known ? '' : " — 확인되지 않은 매크로예요. 전송할 때 처리될 수 있어요"))
                       .join(' · ')
-                : 'No macros';
+                : "매크로 없음";
         }, 120);
     };
     controls.append(
-        action('Expand editor', () => {
+        action("크게 열기", () => {
             if (expandedView) { expandedView.close();return; }
             const placeholder=document.createComment('prompt editor position');surface.before(placeholder);
             fullscreen=true;
-            expandedView=modal('scp-expanded-prompt-editor','Prompt editor',{wide:true,animate:true,onClose:()=>{
+            expandedView=modal('scp-expanded-prompt-editor',"프롬프트 편집",{wide:true,animate:true,onClose:()=>{
                 placeholder.replaceWith(surface);fullscreen=false;expandedView=null;
-                controls.firstChild.textContent='Expand editor';textarea.focus({preventScroll:true});
+                controls.firstChild.textContent="크게 열기";textarea.focus({preventScroll:true});
             }});
             expandedView.overlay.classList.add('scp-prompt-editor-overlay');
-            controls.firstChild.textContent='Done editing';
-            expandedView.body.append(el('p','Edits remain in your draft. Return to the prompt form to save to the preset.','scp-x-intro'),surface);
+            controls.firstChild.textContent="편집 완료";
+            expandedView.body.append(el('p',"아직 저장되지 않았어요. 이전 화면으로 돌아가서 프리셋에 저장하세요.",'scp-x-intro'),surface);
             requestAnimationFrame(()=>textarea.focus({preventScroll:true}));
         }),
-        action('Restore original', async () => {
+        action("처음 내용으로 되돌리기", async () => {
             if (
                 !(await showCustomDialog({
                     type: 'confirm',
-                    title: 'Restore original prompt?',
+                    title: "처음 내용으로 되돌릴까요?",
                     message:
-                        'Replace this draft with the version saved before its first edit in Copilot? Save the preset to apply the restoration.',
+                        "Copilot에서 고치기 전 내용으로 바꿔요. 프리셋을 저장해야 적용돼요.",
                 }))
             )
                 return;
@@ -39017,13 +39124,13 @@ function enhancePromptEditor(area, textarea, profile, row) {
             const original = chatCompletionDefaultPrompts?.prompts?.find((prompt) => prompt.identifier === row.id);
             if (typeof original?.content !== 'string' || !original.content.trim() || !wrap.isConnected) return;
             controls.append(
-                action('Restore SillyTavern default', async () => {
+                action("실리태번 기본값으로 되돌리기", async () => {
                     if (
                         !(await showCustomDialog({
                             type: 'confirm',
-                            title: 'Restore SillyTavern default?',
+                            title: "실리태번 기본값으로 되돌릴까요?",
                             message:
-                                'Replace this draft with the built-in SillyTavern prompt? Save the preset to apply it.',
+                                "실리태번의 기본 프롬프트로 바꿔요. 프리셋을 저장해야 적용돼요.",
                         }))
                     )
                         return;
@@ -39135,16 +39242,16 @@ function buildStorageRecoveryRow() {
     const row = element('div', undefined, 'scp-pm-row scp-storage-card scp-storage-card-warn');
     const loadFailure = recovery.status.startsWith('load-');
     const note = element('div', recovery.deletedConfirmed
-        ? 'The old session file was deleted. Its RAM-only draft can be exported before starting fresh; it may be lost on reload or tab close.'
+        ? "이전 세션 파일은 삭제됐고 저장 안 된 초안만 남아 있어요. 새로 시작하기 전에 내보낼 수 있어요. 새로고침하거나 탭을 닫으면 사라질 수 있어요."
         : recovery.status === 'load-capacity'
-            ? 'Recovery storage is full. This chat is blocked before creating a new session. Export or explicitly abandon an archived recovery draft, then retry.'
+            ? "복구용 공간이 가득 차서 새 대화를 만들 수 없어요. 보관된 초안을 내보내거나 버린 뒤 다시 시도해 주세요."
         : loadFailure
-        ? 'The session file could not be loaded safely. Its original link is preserved; retry when storage is available. Any unsaved RAM-only draft may be lost on reload or tab close.'
+        ? "세션 파일을 불러오지 못했어요. 원래 연결은 그대로이니 잠시 후 다시 시도해 주세요. 저장 안 된 초안은 새로고침하거나 탭을 닫으면 사라질 수 있어요."
         : recovery.status === 'reset-unconfirmed'
-        ? 'Session deletion could not be confirmed. Saving is paused; export the RAM-only draft before reload or tab close, when it may be lost, and retry Clear All.'
+        ? "삭제됐는지 확인하지 못해 저장을 멈췄어요. 초안을 내보낸 뒤 ‘모든 세션 삭제’를 다시 시도해 주세요."
         : recovery.status === 'conflict'
-            ? 'The saved session differs from the local RAM-only draft. Export it before opening the server version, reload or tab close, when it may be lost.'
-            : 'Session changes are not confirmed on the server. Retry or export the RAM-only draft before reload or tab close, when it may be lost.', 'scp-storage-card-note');
+            ? "저장된 대화와 지금 화면의 초안이 달라요. 저장된 내용을 열기 전에 초안을 내보내세요."
+            : "변경 내용이 서버에 저장됐는지 확인하지 못했어요. 새로고침하기 전에 다시 시도하거나 초안을 내보내세요.", 'scp-storage-card-note');
     const identity = getChatStorageIdentity(), activation = getSessionActivationToken();
     const sameActivation = () => getSessionActivationToken() === activation;
     const sameChatOwner = () => JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0, 3)) === JSON.stringify(JSON.parse(identity).slice(0, 3));
@@ -39161,15 +39268,15 @@ function buildStorageRecoveryRow() {
         const valid = () => sameChatOwner() && getCurrentSessionFileId() === expectedFileId && getSessionActivationToken() === expected;
         if (valid()) await refreshView(valid);
     };
-    if (recovery.status === 'link-unconfirmed') note.textContent = 'The file was saved. Retry reuses it and checks the on-disk chat header; the link stays unconfirmed until that exact header pointer is observed. A later ordinary SillyTavern save may persist the in-memory pointer. An unacknowledged RAM-only draft may be lost on reload or tab close.';
+    if (recovery.status === 'link-unconfirmed') note.textContent = "파일은 저장했지만 채팅과의 연결은 아직 확인하지 못했어요. 다시 시도하면 같은 파일로 확인해요. 저장 안 된 초안은 새로고침하면 사라질 수 있어요.";
     if (recovery.status === 'link-unconfirmed') row.append(button('채팅 연결 재시도', async () => {
         if (!current()) return;
         const result = await retryPendingChatLink();
         if (result.status === 'link-unconfirmed' || result.status === 'confirmed') await refreshCommittedBinding(result);
-        else if (result.status !== 'stale' && current()) note.textContent = 'The saved file could not be safely linked. Its original file remains unchanged.';
+        else if (result.status !== 'stale' && current()) note.textContent = "저장한 파일을 연결하지 못했어요. 원래 파일은 그대로예요.";
     }));
     if (recovery.status === 'load-ownerless') note.textContent = '다른 버전에서 저장해 소유자를 확인할 수 없어요. 이 채팅으로 복사하거나 내보내세요. 원본은 유지돼요.';
-    if (recovery.status === 'load-copy') note.textContent = '원본 세션은 읽기 전용이에요. 아래에서 기존 분기 파일을 찾거나 분기 사본을 만드세요.';
+    if (recovery.status === 'load-copy') note.textContent = '원본 대화는 읽기 전용이에요. 아래에서 기존 분기 파일을 찾거나 분기 사본을 만드세요.';
     row.append(note);
     if (recovery.status === 'load-ownerless') row.append(button('이 채팅으로 복사', async () => {
         if (!current()) return;
@@ -39181,14 +39288,14 @@ function buildStorageRecoveryRow() {
     if (recovery.status === 'load-copy') row.append(button(recovery.knownCopy ? '기존 분기 복사 재시도' : '분기 사본 만들기', async () => {
         if (!current()) return;
         const ok = await showCustomDialog({ type: 'confirm', title: '새 분기 사본을 만들까요?',
-            message: '기존 분기 세션부터 검색하세요. 목록에 없는 사본이 있을 수 있어요. 원본 세션을 복사할까요?' });
+            message: '기존 분기 대화부터 검색하세요. 목록에 없는 사본이 있을 수 있어요. 원본 대화를 복사할까요?' });
         if (!ok || !current()) return;
         const result = await copyRecoverySession(fileId);
         if (result.bodyInstalled === true && result.fileId === getCurrentSessionFileId() && sameChatOwner() &&
             getSessionActivationToken() === result.activationToken) await refreshCommittedBinding(result);
         else if (current()) note.textContent = '복사를 확인하지 못했어요. 같은 파일로 다시 시도하세요.';
     }));
-    if (!['reset-unconfirmed', 'link-unconfirmed', 'load-copy'].includes(recovery.status)) row.append(button(loadFailure ? '세션 다시 불러오기' : '세션 저장 다시 확인', async () => {
+    if (!['reset-unconfirmed', 'link-unconfirmed', 'load-copy'].includes(recovery.status)) row.append(button(loadFailure ? '대화 다시 불러오기' : '대화 저장 다시 확인', async () => {
         if (!current()) return;
         const result = await retryUncertainSessionSave(fileId);
         if (result.bodyInstalled === true && sameChatOwner() && !!result.fileId && result.fileId === getCurrentSessionFileId())
@@ -39197,35 +39304,35 @@ function buildStorageRecoveryRow() {
     }));
     if (loadFailure && recovery.status !== 'load-capacity') row.append(button(recovery.deletedConfirmed ? '삭제 확인 후 새로 시작' : '연결 해제 후 새로 시작', async () => {
         if (!current()) return;
-        const ok = await showCustomDialog({ type: 'confirm', title: recovery.deletedConfirmed ? 'Start a fresh session?' : 'Detach link and start fresh?',
+        const ok = await showCustomDialog({ type: 'confirm', title: recovery.deletedConfirmed ? "새 대화로 시작할까요?" : "연결을 끊고 새로 시작할까요?",
             message: recovery.deletedConfirmed
-                ? 'The old file was deleted. Export the RAM-only draft first if needed, then start a fresh session?'
-                : 'Unlink the old session file from this chat and start a fresh empty session? Any existing file on disk is kept and will NOT be deleted.' });
+                ? "이전 파일은 삭제됐어요. 필요하면 초안을 먼저 내보내세요. 새로 시작할까요?"
+                : "이 채팅과 이전 세션 파일의 연결을 끊고 빈 대화로 시작할까요? 서버에 있는 파일은 삭제하지 않아요." });
         if (!ok || !current()) return;
         const result = await forgetMissingSessionLink(fileId, { forceDetach: true });
         if ((result.status === 'cleared' || result.status === 'cleared-unconfirmed') && sameChatOwner()) {
             const expected = getSessionActivationToken();
             await refreshView(() => sameChatOwner() && getSessionActivationToken() === expected && getCurrentSessionFileId() === result.fileId);
         }
-        else if (result.status === 'archive-full' && sameChatOwner() && current()) note.textContent = 'The recovery archive is full. Export or explicitly abandon an older archived draft, then retry Start fresh. This chat remains linked and write-blocked.';
-        else if (sameChatOwner() && current()) note.textContent = 'Could not detach the link because the chat state changed. Please retry.';
+        else if (result.status === 'archive-full' && sameChatOwner() && current()) note.textContent = "보관함이 가득 찼어요. 오래된 초안을 내보내거나 버린 뒤 다시 시도해 주세요. 이 채팅의 연결은 그대로예요.";
+        else if (sameChatOwner() && current()) note.textContent = "채팅 상태가 바뀌어 연결을 끊지 못했어요. 다시 시도해 주세요.";
     }));
-    row.append(button('세션 복구 초안 내보내기', async () => {
+    row.append(button('대화 복구 초안 내보내기', async () => {
         if (!current()) return;
         const local = getUncertainSessionDraft(fileId) || await readPendingLinkSource(fileId);
         if (!current()) return;
-        if (!local) { note.textContent = 'The source file could not be read safely. Retry when storage is available.'; return; }
+        if (!local) { note.textContent = "원본 파일을 읽지 못했어요. 잠시 후 다시 시도해 주세요."; return; }
         const url = URL.createObjectURL(new Blob([JSON.stringify(local, null, 2)], { type: 'application/json' }));
         const link = document.createElement('a'); link.href = url; link.download = fileId; link.click();
         setTimeout(() => URL.revokeObjectURL(url), 0);
     }));
-    if (recovery.status === 'conflict') row.append(button('서버에 저장된 세션 열기', async () => {
+    if (recovery.status === 'conflict') row.append(button('서버에 저장된 대화 열기', async () => {
         if (!current()) return;
         if (await openUncertainServerSession(fileId)) {
             const expected = getSessionActivationToken();
             await refreshView(() => sameChatOwner() && getSessionActivationToken() === expected && getCurrentSessionFileId() === fileId);
         }
-        else note.textContent = 'Could not open the server version. Retry the save check.';
+        else note.textContent = "저장된 내용을 열지 못했어요. 저장 확인을 다시 시도해 주세요.";
     }));
     return row;
 }
@@ -39237,13 +39344,13 @@ function buildFileSearchRow() {
     if (!parts[2]) return null;
     const current = () => getSessionActivationToken() === activation && getChatStorageIdentity() === identity;
     const row = element('div', undefined, 'scp-pm-row scp-storage-search');
-    const status = element('div', 'Reconnect an older session file to this chat. Scanning may omit some files; choose a candidate below or paste its exact file ID to verify ownership.', 'scp-storage-search-status');
+    const status = element('div', "예전 세션 파일을 이 채팅에 다시 연결해요. 검색에서 빠지는 파일이 있을 수 있어요. 아래에서 고르거나 파일 ID를 직접 붙여 넣으세요.", 'scp-storage-search-status');
     const input = element('input', undefined, 'scp-sp-input scp-storage-search-input'); input.placeholder = 'copilot_sess_…json (정확한 파일 ID)';
     const list = element('div', undefined, 'scp-storage-candidates');
     const choose = async fileId => {
         if (!current()) return;
         const result = await attachExistingSessionFile(fileId);
-        if (result.status !== 'link-unconfirmed') { if (current()) status.textContent = 'File not attached: it was unavailable, belongs to another chat, or the current session is not empty.'; return; }
+        if (result.status !== 'link-unconfirmed') { if (current()) status.textContent = "연결하지 못했어요. 파일이 없거나, 다른 채팅의 파일이거나, 지금 대화가 비어 있지 않아요."; return; }
         const after = getSessionActivationToken();
         const [chat, app] = await Promise.all([Promise.resolve().then(function () { return uiChat; }), Promise.resolve().then(function () { return index; })]);
         if (after !== getSessionActivationToken() || getCurrentSessionFileId() !== result.fileId) return;
@@ -39257,8 +39364,8 @@ function buildFileSearchRow() {
             const candidates = await discoverSessionFileCandidates();
             if (!current()) return;
             list.replaceChildren(...candidates.map(id => button(id, () => choose(id))));
-            status.textContent = candidates.length ? `Found ${candidates.length} candidate file${candidates.length === 1 ? '' : 's'}. Click one to verify its owner and chat (the scan may omit files).` : 'No candidates found in this scan; files may have been omitted.';
-        } catch (_) { if (current()) status.textContent = 'Scan unavailable; files may have been omitted. You can enter an exact file ID.'; }
+            status.textContent = candidates.length ? `파일 ${candidates.length}개를 찾았어요. 누르면 어느 채팅의 파일인지 확인해요. 검색에서 빠진 파일이 있을 수 있어요.` : "찾은 파일이 없어요. 검색에서 빠졌을 수도 있어요.";
+        } catch (_) { if (current()) status.textContent = "파일을 검색하지 못했어요. 파일 ID를 직접 입력할 수 있어요."; }
     }), list);
     return row;
 }
@@ -39266,20 +39373,20 @@ function buildFileSearchRow() {
 function buildRecoveryArchiveRows() {
     return getSessionRecoveryArchives().map(archive => {
         const row = element('div', undefined, 'scp-pm-row scp-storage-card scp-storage-card-archive');
-        const note = element('div', `RAM recovery draft for ${archive.fileId}. This draft lives in memory only and may be lost on reload or tab close.`, 'scp-storage-card-note');
+        const note = element('div', `${archive.fileId}의 저장 안 된 초안이에요. 새로고침하거나 탭을 닫으면 사라질 수 있어요.`, 'scp-storage-card-note');
         row.append(note, button('보관한 복구 초안 내보내기', () => {
             const draft = getSessionRecoveryArchiveDraft(archive.key, archive.revision);
-            if (!draft) { note.textContent = 'This recovery draft is no longer available for the current owner and chat.'; return; }
+            if (!draft) { note.textContent = "지금 채팅에서는 이 초안을 사용할 수 없어요."; return; }
             const url = URL.createObjectURL(new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' }));
             const link = document.createElement('a'); link.href = url; link.download = archive.fileId; link.click();
             setTimeout(() => URL.revokeObjectURL(url), 0);
         }));
         row.append(button('보관한 복구 초안 폐기', async () => {
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Abandon this recovery draft?',
-                message: `This removes the RAM-only recovery copy for ${archive.fileId}. Export it first if you may need it.` });
+            const ok = await showCustomDialog({ type: 'confirm', title: "이 초안을 버릴까요?",
+                message: `${archive.fileId}의 초안을 지워요. 필요할 수 있다면 먼저 내보내세요.` });
             if (!ok) return;
             if (abandonSessionRecoveryArchive(archive.key, archive.revision)) refreshSessionStorage();
-            else note.textContent = 'This archived draft changed or belongs to another chat; it was not abandoned.';
+            else note.textContent = "초안이 바뀌었거나 다른 채팅의 것이라 버리지 않았어요.";
         }));
         return row;
     });
@@ -39292,15 +39399,15 @@ function buildStorageOverviewSection(fileId, recovery, archiveCount) {
     const activeSess = sessions.find(s => s.id === bucket?.activeSessionId);
     const hasIssue = Boolean(recovery || archiveCount > 0);
     const stateTone = hasIssue ? 'warn' : fileId ? 'ok' : 'idle';
-    const stateLabel = hasIssue ? 'Attention needed' : fileId ? 'Synced & healthy' : 'Waiting for first message';
+    const stateLabel = hasIssue ? "확인 필요" : fileId ? "정상 저장됨" : "첫 메시지 대기 중";
 
     const wrap = element('div', undefined, 'scp-storage-overview');
 
     const intro = element('div', undefined, 'scp-storage-intro');
-    const introTitle = element('div', 'What are session files?', 'scp-storage-intro-title');
+    const introTitle = element('div', "세션 파일이 뭔가요?", 'scp-storage-intro-title');
     const introText = element(
         'p',
-        'Each SillyTavern chat stores its Copilot conversations, branches, and per-session overrides in a dedicated JSON file inside SillyTavern’s user/files folder. Normally this works automatically — use this window to inspect your linked file, recover unsaved drafts after a network hiccup, or reconnect a file after branching or restoring backups.',
+        "채팅마다 Copilot과 나눈 대화를 실리태번의 user/files 폴더에 파일 하나로 저장해요. 보통은 자동으로 관리되니 신경 쓰지 않아도 돼요. 저장이 끊겼거나 백업을 되돌린 뒤 파일을 다시 연결할 때 이 창을 사용하세요.",
         'scp-storage-intro-desc'
     );
     intro.append(introTitle, introText);
@@ -39308,18 +39415,18 @@ function buildStorageOverviewSection(fileId, recovery, archiveCount) {
     const statusCard = element('div', undefined, 'scp-storage-status-card');
     const statusHead = element('div', undefined, 'scp-storage-status-head');
     statusHead.append(
-        element('span', 'Current chat storage', 'scp-storage-status-title'),
+        element('span', "현재 채팅의 저장 상태", 'scp-storage-status-title'),
         element('span', stateLabel, `scp-storage-pill scp-storage-pill-${stateTone}`)
     );
 
     const fileRow = element('div', undefined, 'scp-storage-file-row');
-    const fileLabel = element('span', 'Linked file', 'scp-storage-meta-label');
-    const fileCode = element('code', fileId || 'Not created yet (saves automatically on first message)', 'scp-storage-file-id');
+    const fileLabel = element('span', "연결된 파일", 'scp-storage-meta-label');
+    const fileCode = element('code', fileId || "아직 없음 (첫 메시지를 보내면 만들어져요)", 'scp-storage-file-id');
     fileRow.append(fileLabel, fileCode);
     if (fileId) {
         const copyBtn = element('button', 'ID 복사', 'scp-action-btn scp-storage-copy-btn');
         copyBtn.type = 'button';
-        copyBtn.title = 'Copy exact session file ID';
+        copyBtn.title = "파일 ID 복사";
         copyBtn.addEventListener('click', async () => {
             try { await copyText?.(fileId); } catch (_) { navigator.clipboard?.writeText?.(fileId); }
             copyBtn.textContent = '복사됨';
@@ -39335,9 +39442,9 @@ function buildStorageOverviewSection(fileId, recovery, archiveCount) {
         return box;
     };
     stats.append(
-        statItem('Sessions', sessions.length),
-        statItem('Messages', totalMessages),
-        statItem('Active session', activeSess?.name || 'None')
+        statItem("대화", sessions.length),
+        statItem("메시지", totalMessages),
+        statItem("현재 대화", activeSess?.name || "없음")
     );
 
     statusCard.append(statusHead, fileRow, stats);
@@ -39367,20 +39474,20 @@ function refreshSessionStorage() {
     const issueRows = [recovery, ...archives].filter(Boolean);
     if (issueRows.length) {
         const section = element('div', undefined, 'scp-storage-section');
-        section.append(element('div', 'Recovery & unsaved drafts', 'scp-storage-section-title'), ...issueRows);
+        section.append(element('div', "복구와 저장 안 된 초안", 'scp-storage-section-title'), ...issueRows);
         nodes.push(section);
     } else {
         const healthy = element('div', undefined, 'scp-storage-ok-banner');
         healthy.append(
-            element('span', 'All synced', 'scp-storage-ok-badge'),
-            element('span', 'No recovery actions are needed for this chat.', 'scp-storage-ok-text')
+            element('span', "모두 저장됨", 'scp-storage-ok-badge'),
+            element('span', "이 채팅은 복구할 것이 없어요.", 'scp-storage-ok-text')
         );
         nodes.push(healthy);
     }
     if (search) {
         const advanced = element('details', undefined, 'scp-storage-details');
         if (recovery) advanced.open = true;
-        const summary = element('summary', 'Reconnect or find an existing session file', 'scp-storage-details-summary');
+        const summary = element('summary', "기존 세션 파일을 찾거나 다시 연결하기", 'scp-storage-details-summary');
         advanced.append(summary, search);
         nodes.push(advanced);
     }
@@ -39397,7 +39504,7 @@ async function canDiscard() {
     if (!draft) return true;
     if (draft.saving) return false;
     if (draft.changed() && !await showCustomDialog({
-        type: 'confirm', title: 'Discard this draft?', message: 'Your changes to this preset prompt have not been saved.',
+        type: 'confirm', title: "수정한 내용을 버릴까요?", message: "이 프롬프트의 변경 내용을 아직 저장하지 않았어요.",
     })) return false;
     return editor === draft;
 }
@@ -39431,15 +39538,15 @@ function beginEdit(profile, row) {
         }else wrap.append(input);
         form.append(wrap);
     };
-    add('name', 'Name');
-    add('role', 'Role', [['system','System'],['user','User'],['assistant','Assistant']]);
-    add('injection_position', 'Position', [['0','Relative'],['1','In-chat @ Depth']]);
-    add('injection_depth', 'Depth', null, 'number');
-    add('injection_order', 'Order', null, 'number');
-    add('injection_trigger', 'Triggers (comma separated; empty = all types)');
-    add('enabled', 'Enabled in SillyTavern', null, 'checkbox');
-    add('forbid_overrides', 'Forbid overrides', null, 'checkbox');
-    add('content', 'Prompt');
+    add('name', "이름");
+    add('role', "역할", [['system',"시스템"],['user',"사용자"],['assistant',"AI"]]);
+    add('injection_position', "위치", [['0',"순서대로"],['1',"채팅 중간 (깊이 지정)"]]);
+    add('injection_depth', "깊이", null, 'number');
+    add('injection_order', "순서", null, 'number');
+    add('injection_trigger', "생성 방식 (쉼표로 구분, 비우면 전체)");
+    add('enabled', "실리태번에서 사용", null, 'checkbox');
+    add('forbid_overrides', "캐릭터 카드의 재정의 막기", null, 'checkbox');
+    add('content', "프롬프트");
     const value = () => Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key,
         input.type === 'checkbox' ? input.checked : ['injection_depth','injection_order','injection_position'].includes(key) ? Number(input.value) :
         key === 'injection_trigger' ? input.value.split(',').map(v => v.trim()).filter(Boolean) : input.value]));
@@ -39460,12 +39567,12 @@ function beginEdit(profile, row) {
             await writeNativePromptSettings(target, row.settings, next,
                 () => editor === draft && draft.activation === getSessionActivationToken());
             finishManualJournalChange(receipt,true);
-            if (editor === draft) { resetEditor(); refreshPromptManager(); byId('scp-pm-status').textContent = 'Saved to ' + profile.presetName + '.'; }
+            if (editor === draft) { resetEditor(); refreshPromptManager(); byId('scp-pm-status').textContent = "저장한 곳: " + profile.presetName + '.'; }
         } catch (error) { if(receipt)finishManualJournalChange(receipt,false,error.message);note.textContent = error.message; }
         finally { draft.saving = save.disabled = false; Object.values(inputs).forEach(input => { input.disabled = false; }); }
     });
     const actions = element('div', undefined, 'scp-pm-toolbar');
-    actions.append(button('Diff', () => openTextDiffModal('Prompt settings: current -> draft', JSON.stringify(row.settings, null, 2), JSON.stringify(value(), null, 2))),
+    actions.append(button("변경 비교", () => openTextDiffModal("프롬프트 설정: 현재 → 수정안", JSON.stringify(row.settings, null, 2), JSON.stringify(value(), null, 2))),
         save, button('취소', async () => { if (await canDiscard()) { resetEditor(); refreshPromptManager(); } }));
     area.replaceChildren(element('strong', '편집 ' + row.name), form, actions, note);
     enhancePromptEditor(area, inputs.content, profile, row);
@@ -39473,14 +39580,14 @@ function beginEdit(profile, row) {
 }
 
 async function savePromptOrder(profile,identifiers){
-    const beforeOrder=readNativePromptOrder();if(!beforeOrder)throw new Error('The native prompt order is unavailable.');
+    const beforeOrder=readNativePromptOrder();if(!beforeOrder)throw new Error("프롬프트 순서를 불러오지 못했어요.");
     const visibleIds = new Set(profile.rows.filter(row => row.attached).map(row => row.id));
     const visibleOrder = beforeOrder.filter(id => visibleIds.has(id));
     if (identifiers.length === visibleOrder.length && new Set(identifiers).size === visibleOrder.length && identifiers.every(id => visibleIds.has(id))) {
         let index = 0;
         identifiers = beforeOrder.map(id => visibleIds.has(id) ? identifiers[index++] : id);
     }
-    const receipt=await beginManualJournalChange('native-prompt',profile.presetName+' / Prompt order',{profileId:profile.profileId,presetName:profile.presetName,id:'__prompt_order__',kind:'order',before:JSON.stringify(beforeOrder),after:JSON.stringify(identifiers),beforeOrder,afterOrder:identifiers});
+    const receipt=await beginManualJournalChange('native-prompt',profile.presetName+" / 프롬프트 순서",{profileId:profile.profileId,presetName:profile.presetName,id:'__prompt_order__',kind:'order',before:JSON.stringify(beforeOrder),after:JSON.stringify(identifiers),beforeOrder,afterOrder:identifiers});
     try{await writeNativePromptOrder(profile,identifiers,receipt.current);finishManualJournalChange(receipt,true);}catch(error){finishManualJournalChange(receipt,false,error.message);throw error;}
 }
 
@@ -39510,12 +39617,12 @@ function refreshPromptManager() {
     if (editor && (editor.target.profileId !== profile.profileId || editor.target.presetName !== profile.presetName ||
         editor.activation !== getSessionActivationToken() || !rows.some(row => row.id === editor.target.id && row.editable))) resetEditor();
     const title = byId('scp-pm-profile');
-    if (title) title.textContent = profile.presetName || 'Active SillyTavern preset';
-    byId('scp-pm-scope-note').textContent = profile.presetName ? 'SillyTavern preset · ' + profile.presetName : '';
+    if (title) title.textContent = profile.presetName || "사용 중인 실리태번 프리셋";
+    byId('scp-pm-scope-note').textContent = profile.presetName ? "실리태번 프리셋 · " + profile.presetName : '';
     const status = byId('scp-pm-status'), list = byId('scp-pm-list');
     list.replaceChildren();
     if (!rows.length) {
-        list.append(element('p', profile.reason || 'This preset has no prompts.', 'scp-journal-empty'));
+        list.append(element('p', profile.reason || "이 프리셋에는 프롬프트가 없어요.", 'scp-journal-empty'));
         status.textContent = '';
         return;
     }
@@ -39524,11 +39631,11 @@ function refreshPromptManager() {
     const visible = rows.filter(row => (filter !== 'included' || row.enabled) && (filter !== 'excluded' || !row.enabled) &&
         (filter !== 'editable' || row.editable) && [row.name, row.id, row.content].some(value => value?.toLowerCase().includes(search)));
     const entry = visible.find(row => row.id === selectedId) || visible[0];
-    status.textContent = profile.reason || `${visible.length} of ${rows.length} prompts \u00b7 Copilot context ${contextEnabled ? 'enabled' : 'disabled in Settings'}. Preset edits affect every chat using it.`;
-    if (!entry) { list.append(element('p', 'No prompts match your filters.', 'scp-journal-empty')); return; }
+    status.textContent = profile.reason || `${rows.length}개 중 ${visible.length}개 · Copilot에 보내기 ${contextEnabled ? 'enabled' : "설정에서 꺼짐"}. 프리셋을 고치면 이 프리셋을 쓰는 모든 채팅에 영향을 줘요.`;
+    if (!entry) { list.append(element('p', "조건에 맞는 프롬프트가 없어요.", 'scp-journal-empty')); return; }
     const library = element('div', undefined, 'scp-pm-library');
     const nav = element('div', undefined, 'scp-pm-nav');
-    nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'Preset prompts');
+    nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', "프리셋 프롬프트");
     for (const item of visible) {
         const choice = button(item.name || item.id, async () => {
             if (!await canDiscard()) return;
@@ -39541,12 +39648,12 @@ function refreshPromptManager() {
         navRow.dataset.promptId = item.id;
         navRow.dataset.enabled = String(item.enabled);
         const key = JSON.stringify(['openai', profile.presetName, item.id]);
-        const switchControl = toggle('Copilot context', false, () => {});
+        const switchControl = toggle("Copilot에 보내기", false, () => {});
         const include = switchControl.querySelector('input');
         include.checked = typeof effective.stPromptControls?.[key]?.included === 'boolean' ? effective.stPromptControls[key].included : item.enabled;
         include.disabled = !contextEnabled;
-        include.title = contextEnabled ? 'Send this prompt to Copilot' : 'Enable preset prompt context in Copilot Settings';
-        include.setAttribute('aria-label', 'Include ' + item.name + ' in Copilot context');
+        include.title = contextEnabled ? "이 프롬프트를 Copilot에 보내기" : "기본 설정에서 프리셋 프롬프트 전송을 켜 주세요";
+        include.setAttribute('aria-label', "포함: " + item.name + " (Copilot에 보내기)");
         include.addEventListener('change', () => {
             const controls = structuredClone(getEffectiveSettings().stPromptControls || {});
             controls[key] = { ...controls[key], included: include.checked };
@@ -39554,10 +39661,10 @@ function refreshPromptManager() {
             else { getSettings().stPromptControls = controls; saveSettings(); }
             refreshPromptManager();
         });
-        const meta = element('small', `${item.enabled ? 'ST on' : 'ST off'} · ${item.role} · ~${Math.ceil(item.content.length / 3.5)} tkns`, 'scp-pm-nav-meta');
+        const meta = element('small', `${item.enabled ? "사용" : "꺼짐"} · ${koTerm(item.role)} · ~${Math.ceil(item.content.length / 3.5)} 토큰`, 'scp-pm-nav-meta');
         choice.append(meta);
         navRow.append(switchControl, choice);
-        const handle = button('', () => {});handle.append(icon('grip'));handle.className='scp-pm-drag';handle.title='Drag to reorder SillyTavern prompts. Arrow keys move this prompt.';handle.setAttribute('aria-label','Move '+item.name);
+        const handle = button('', () => {});handle.append(icon('grip'));handle.className='scp-pm-drag';handle.title="끌어서 순서를 바꿔요. 화살표 키로도 옮길 수 있어요.";handle.setAttribute('aria-label',"이동: "+item.name);
         handle.disabled=!!search||filter!=='all'||!item.attached||!!editor;
         handle.addEventListener('keydown',async event=>{
             if(!['ArrowUp','ArrowDown'].includes(event.key)||handle.disabled)return;event.preventDefault();
@@ -39570,11 +39677,11 @@ function refreshPromptManager() {
     detail.dataset.enabled = String(entry.enabled);
     detail.dataset.role = entry.role;
     detail.append(element('strong', entry.name || entry.id), element('div',
-        [entry.marker ? 'Dynamic marker' : entry.role, entry.enabled ? 'Enabled in ST' : 'Disabled in ST', entry.settings?.injection_position === 1 ? 'In-chat @ ' + entry.settings.injection_depth : 'Relative', 'Order ' + (entry.settings?.injection_order ?? 100), 'Triggers: ' + (entry.settings?.injection_trigger?.join(', ') || 'all types'), entry.settings?.forbid_overrides ? 'Overrides forbidden' : '', entry.id].filter(Boolean).join(' · '), 'scp-sp-hint'));
+        [entry.marker ? "자동으로 채워지는 자리" : koTerm(entry.role), entry.enabled ? "실리태번에서 켜짐" : "실리태번에서 꺼짐", entry.settings?.injection_position === 1 ? "채팅 중간 · 깊이 " + entry.settings.injection_depth : "순서대로", "순서 " + (entry.settings?.injection_order ?? 100), "생성 방식: " + (entry.settings?.injection_trigger?.join(', ') || "전체"), entry.settings?.forbid_overrides ? "재정의 막음" : '', entry.id].filter(Boolean).join(' · '), 'scp-sp-hint'));
     if (entry.reason && !entry.marker) detail.append(element('div', entry.reason, 'scp-sp-hint'));
-    detail.append(element('pre', entry.content || (entry.marker ? 'SillyTavern fills this marker when it builds the prompt.' : '(Empty prompt)'), 'scp-pm-text'));
+    detail.append(element('pre', entry.content || (entry.marker ? "실리태번이 전송할 때 내용을 채워 넣어요." : "(빈 프롬프트)"), 'scp-pm-text'));
     if ((entry.editable||entry.marker) && entry.settings && !editor) {
-        const nativeSwitch=toggle('Enabled in SillyTavern · changes this preset for all chats',entry.enabled,async enabled=>{
+        const nativeSwitch=toggle("실리태번에서 사용 · 이 프리셋을 쓰는 모든 채팅에 적용돼요",entry.enabled,async enabled=>{
             const target={profileId:profile.profileId,presetName:profile.presetName,id:entry.id},next={...entry.settings,enabled};
             const receipt=await beginManualJournalChange('native-prompt',profile.presetName+' / '+entry.name,{...target,before:entry.content,after:entry.content,beforeSettings:entry.settings,afterSettings:next});
             try{await writeNativePromptSettings(target,entry.settings,next,receipt.current);finishManualJournalChange(receipt,true);refreshPromptManager();}catch(error){finishManualJournalChange(receipt,false,error.message);throw error;}
@@ -42574,7 +42681,7 @@ async function buildLocalGraphEngine(books, preferences = {}, helpers) {
         }
         const multiAliasBonus = items.length >= 2 ? 0.02 : 0;
         const conf = clamp01(Math.min(0.96, maxConf + multiAliasBonus));
-        const reasons = items.map((item) => `Direct mention of “${item.display}” (${item.count})`);
+        const reasons = items.map((item) => `“${item.display}”을(를) 직접 언급 (${item.count}번)`);
         return { conf, reasons, hasExactTitle, totalCount, distinctAliases: items.length };
     };
 
@@ -42621,8 +42728,8 @@ async function buildLocalGraphEngine(books, preferences = {}, helpers) {
             const recipBonus = isUmbrellaRecip ? 0.05 : 0.10;
             const hubDamp = isUmbrellaRecip ? 0.06 : 0;
             weight = clamp01(Math.min(0.99, Math.max(wAB, wBA) + recipBonus - hubDamp));
-            reasons.push(...dAB.reasons, ...dBA.reasons, 'Reciprocal references');
-            if (theme) reasons.push('Shared distinctive terms: ' + theme.terms.join(', '));
+            reasons.push(...dAB.reasons, ...dBA.reasons, "서로 언급");
+            if (theme) reasons.push("함께 쓰인 특징적인 낱말: " + theme.terms.join(', '));
         } else if (hasAB) {
             source = pair.idA;
             target = pair.idB;
@@ -42630,7 +42737,7 @@ async function buildLocalGraphEngine(books, preferences = {}, helpers) {
             confidence = clamp01(dAB.conf);
             weight = computeDirectWeight(dAB, pair.idB, false, theme);
             reasons.push(...dAB.reasons);
-            if (theme) reasons.push('Shared distinctive terms: ' + theme.terms.join(', '));
+            if (theme) reasons.push("함께 쓰인 특징적인 낱말: " + theme.terms.join(', '));
         } else if (hasBA) {
             source = pair.idB;
             target = pair.idA;
@@ -42638,14 +42745,14 @@ async function buildLocalGraphEngine(books, preferences = {}, helpers) {
             confidence = clamp01(dBA.conf);
             weight = computeDirectWeight(dBA, pair.idA, false, theme);
             reasons.push(...dBA.reasons);
-            if (theme) reasons.push('Shared distinctive terms: ' + theme.terms.join(', '));
+            if (theme) reasons.push("함께 쓰인 특징적인 낱말: " + theme.terms.join(', '));
         } else {
             source = pair.idA;
             target = pair.idB;
             directed = false;
             confidence = clamp01(theme.confidence);
             weight = clamp01(theme.score);
-            reasons.push('Shared distinctive terms: ' + theme.terms.join(', '));
+            reasons.push("함께 쓰인 특징적인 낱말: " + theme.terms.join(', '));
         }
 
         if (weight < 0.15) continue;
@@ -42723,14 +42830,14 @@ function graphTerms(text) {
 function category(entry) {
     const text = (entry.comment + ' ' + entry.content.slice(0, 180)).toLocaleLowerCase();
     const tests = [
-        ['Locations', /\b(city|town|temple|forest|village|kingdom)\b|город|деревн|храм|королевств|локаци/u],
-        ['Organizations', /\b(order|guild|organization|faction|clan)\b|орден|гильди|организац|фракци/u],
-        ['Characters', /\b(character|lord|lady|born|he is|she is)\b|персонаж|родился|родилась/u],
-        ['Events', /\b(battle|war|event|festival)\b|событи|война|битва/u],
-        ['Items', /\b(artifact|weapon|sword|item)\b|артефакт|предмет|оружи/u],
-        ['Concepts', /\b(magic|religion|concept|belief)\b|магия|религ|концепц/u],
+        ["장소", /\b(city|town|temple|forest|village|kingdom)\b|город|деревн|храм|королевств|локаци/u],
+        ["조직", /\b(order|guild|organization|faction|clan)\b|орден|гильди|организац|фракци/u],
+        ["인물", /\b(character|lord|lady|born|he is|she is)\b|персонаж|родился|родилась/u],
+        ["사건", /\b(battle|war|event|festival)\b|событи|война|битва/u],
+        ["물건", /\b(artifact|weapon|sword|item)\b|артефакт|предмет|оружи/u],
+        ["개념", /\b(magic|religion|concept|belief)\b|магия|религ|концепц/u],
     ];
-    return tests.find(([, re]) => re.test(text))?.[0] || 'Other';
+    return tests.find(([, re]) => re.test(text))?.[0] || "기타";
 }
 async function buildLocalGraph(books, preferences = {}) {
     return buildLocalGraphEngine(books, preferences, {
@@ -42862,7 +42969,7 @@ async function openLorebookGraph({ focusId } = {}) {
         settingsTimer = setTimeout(flushSettings, 400);
     };
     const identity = getChatStorageIdentity();
-    const view = modal('scp-graph-modal', 'Lorebook Knowledge Graph', {
+    const view = modal('scp-graph-modal', "로어북 관계도", {
             wide: true,
             isCurrent: () => identity === getChatStorageIdentity(),
             onClose: () => {
@@ -42887,8 +42994,8 @@ async function openLorebookGraph({ focusId } = {}) {
     view.dialog.classList.add('scp-graph-dialog');
     const toolbar = el('div', null, 'scp-graph-toolbar'),
         search = input('', 'search');
-    search.placeholder = 'Find a world entry…';
-    search.setAttribute('aria-label', 'Search graph entries');
+    search.placeholder = "항목 찾기";
+    search.setAttribute('aria-label', "관계도 항목 검색");
     const makeMenu = (label, name) => {
         const details = el('details', null, 'scp-graph-menu'),
             summary = el('summary'),
@@ -42898,9 +43005,9 @@ async function openLorebookGraph({ focusId } = {}) {
         toolbar.append(details);
         return { details, summary, content };
     };
-    const bookMenu = makeMenu('Lorebooks', 'book'),
+    const bookMenu = makeMenu("로어북", 'book'),
         aiMenu = makeMenu('AI Analysis', 'ai'),
-        controlMenu = makeMenu('Graph Controls', 'settings');
+        controlMenu = makeMenu("화면 조절", 'settings');
     aiMenu.details.classList.add('scp-tone-ai');
     aiMenu.details.remove();
     const settingsPanel = controlMenu.content;
@@ -42909,7 +43016,7 @@ async function openLorebookGraph({ focusId } = {}) {
     canvas.tabIndex = 0;
     canvas.setAttribute(
         'aria-label',
-        'Interactive lorebook graph. Drag to pan, pinch or scroll to zoom. Search to choose an entry.',
+        "로어북 관계도. 끌어서 이동하고, 손가락을 벌리거나 스크롤해서 확대하세요. 검색으로 항목을 고를 수 있어요.",
     );
     const stage = el('div', null, 'scp-graph-stage'),
         panel = el('div', null, 'scp-graph-panel'),
@@ -42917,7 +43024,7 @@ async function openLorebookGraph({ focusId } = {}) {
     const minimap = el('canvas', null, 'scp-graph-minimap');
     minimap.width = 180;
     minimap.height = 110;
-    minimap.setAttribute('aria-label', 'Graph overview. Click to move the camera.');
+    minimap.setAttribute('aria-label', "전체 미리보기. 누르면 그 위치로 이동해요.");
     minimap.tabIndex = 0;
     const graphStats = el('div', null, 'scp-graph-stats');
     graphStats.setAttribute('role', 'status');
@@ -42926,20 +43033,20 @@ async function openLorebookGraph({ focusId } = {}) {
     toolbar.prepend(search);
     const viewTools = el('div', null, 'scp-graph-view-tools');
     const fitButton = decorateAction(
-            action('Fit to view', () => fit()),
+            action("화면에 맞추기", () => fit()),
             'fit',
         ),
         fullscreen = decorateAction(
-            action('Fullscreen', () => {
+            action("전체 화면", () => {
                 const expanded = view.dialog.classList.toggle('scp-graph-fullscreen');
                 fullscreen.setAttribute('aria-pressed', String(expanded));
-                fullscreen.title = expanded ? 'Exit fullscreen' : 'Use the full screen';
+                fullscreen.title = expanded ? "전체 화면 끝내기" : "전체 화면으로 보기";
                 wake();
             }),
             'expand',
         );
     const detailsButton = decorateAction(
-        action('Entry details', () => {
+        action("항목 정보", () => {
             const hidden = workspace.classList.toggle('scp-graph-hide-panel');
             detailsButton.setAttribute('aria-pressed', String(!hidden));
             wake();
@@ -42948,7 +43055,7 @@ async function openLorebookGraph({ focusId } = {}) {
     );
     detailsButton.setAttribute('aria-pressed', 'true');
     const returnButton = decorateAction(
-        action('Back to full graph', () => {
+        action("전체 관계도로 돌아가기", () => {
             focusOnly = false;
             localRoots.clear();
             filtered();
@@ -42960,17 +43067,17 @@ async function openLorebookGraph({ focusId } = {}) {
     returnButton.hidden = true;
     const legend = el('details', null, 'scp-graph-legend');
     const legendTitle = el('summary');
-    legendTitle.append(icon('info'), el('span', 'Legend'));
+    legendTitle.append(icon('info'), el('span', "색과 선의 의미"));
     legend.append(legendTitle);
     const localDepth = select(
         [
-            ['1', 'Depth 1'],
-            ['2', 'Depth 2'],
-            ['3', 'Depth 3'],
+            ['1', "1단계"],
+            ['2', "2단계"],
+            ['3', "3단계"],
         ],
         String(options.localDepth || 1),
     );
-    localDepth.setAttribute('aria-label', 'Local graph depth');
+    localDepth.setAttribute('aria-label', "주변 항목을 몇 단계까지 볼지");
     localDepth.hidden = true;
     viewTools.append(fitButton, fullscreen, detailsButton, returnButton, localDepth, legend);
     const progress = el('div', null, 'scp-graph-progress'),
@@ -43110,7 +43217,7 @@ async function openLorebookGraph({ focusId } = {}) {
                 menu.summary.focus();
             }
         });
-    view.status.textContent = 'Building graph locally…';
+    view.status.textContent = "관계도를 만드는 중…";
     const books = {};
     for (const name of getActiveLorebookNames()) {
         const data = await fetchWorldInfoBook(name);
@@ -43146,13 +43253,13 @@ async function openLorebookGraph({ focusId } = {}) {
         hiddenCategories = new Set(options.hiddenCategories || []),
         allCategories = [
             ...new Set([
-                'Characters',
-                'Locations',
-                'Organizations',
-                'Events',
-                'Items',
-                'Concepts',
-                'Other',
+                "인물",
+                "장소",
+                "조직",
+                "사건",
+                "물건",
+                "개념",
+                "기타",
                 ...graph.nodes.map((n) => n.category),
             ]),
         ];
@@ -43256,10 +43363,10 @@ async function openLorebookGraph({ focusId } = {}) {
         fitButton.disabled = nodes.length === 0;
         graphStats.textContent =
             nodes.length +
-            ' entries · ' +
+            " 개 항목 · " +
             edges.length +
-            ' links' +
-            (focusOnly ? ' · local depth ' + options.localDepth : '');
+            "개 연결" +
+            (focusOnly ? " · 주변 단계 " + options.localDepth : '');
         if (running) syncAI();
         wake();
     };
@@ -43272,22 +43379,22 @@ async function openLorebookGraph({ focusId } = {}) {
         settingsPanel.append(details);
         return details;
     };
-    const forces = section('Layout & forces', 'graph', true),
-        dragSection = section('Drag physics', 'grip'),
-        appearance = section('Appearance', 'layers'),
-        filters = section('Filters', 'filter');
+    const forces = section("배치와 움직임", 'graph', true),
+        dragSection = section("끌 때의 움직임", 'grip'),
+        appearance = section("모양", 'layers'),
+        filters = section("걸러 보기", 'filter');
     const dragModeSelect = select(
         [
-            ['all', 'Whole graph'],
-            ['connected', 'Connected cluster only'],
-            ['neighbors', 'Direct neighbors (1-hop)'],
-            ['neighbors2', 'Nearby neighborhood (2-hop)'],
-            ['single', 'Dragged node only (no physics)'],
+            ['all', "전체"],
+            ['connected', "이어진 묶음만"],
+            ['neighbors', "바로 이어진 항목 (1단계)"],
+            ['neighbors2', "주변 항목 (2단계)"],
+            ['single', "끄는 항목만 (따라 움직이지 않음)"],
         ],
         options.dragMode || 'all',
     );
     dragModeSelect.dataset.optionKey = 'dragMode';
-    dragModeSelect.setAttribute('aria-label', 'Drag physics scope');
+    dragModeSelect.setAttribute('aria-label', "함께 움직일 범위");
     dragModeSelect.addEventListener('change', () => {
         options.dragMode = dragModeSelect.value;
         dragActiveRootId = null;
@@ -43301,11 +43408,11 @@ async function openLorebookGraph({ focusId } = {}) {
         }
         scheduleSettings();
     });
-    const dragModeField = field('Drag scope', dragModeSelect);
-    dragModeField.append(el('small', 'Which nodes react when you drag an entry.', 'scp-x-muted'));
+    const dragModeField = field("함께 움직일 범위", dragModeSelect);
+    dragModeField.append(el('small', "항목을 끌 때 어떤 항목이 같이 움직일지 정해요.", 'scp-x-muted'));
     dragSection.append(dragModeField);
-    const preset = select([['Custom', 'Custom'], ...Object.keys(GRAPH_PRESETS)], 'Custom');
-    preset.setAttribute('aria-label', 'Layout preset');
+    const preset = select([["직접 설정", "직접 설정"], ...Object.keys(GRAPH_PRESETS).map(name => [name, koTerm(name)])], "직접 설정");
+    preset.setAttribute('aria-label', "배치 방식");
     const syncControls = () => {
         for (const control of settingsPanel.querySelectorAll('[data-option-key]')) {
             const value = options[control.dataset.optionKey];
@@ -43326,34 +43433,34 @@ async function openLorebookGraph({ focusId } = {}) {
     preset.addEventListener('change', () => {
         if (GRAPH_PRESETS[preset.value]) spread(GRAPH_PRESETS[preset.value]);
     });
-    forces.append(field('Layout preset', preset));
+    forces.append(field("배치 방식", preset));
     for (const [key, label, min, max, step, help, parent] of [
-        ['distance', 'Link distance', 35, 1800, 5, 'Preferred space between connected entries.', forces],
-        ['repulsion', 'Repulsion', 0.1, 1000, 0.1, 'Push nodes and groups apart.', forces],
+        ['distance', "연결 거리", 35, 1800, 5, "이어진 항목 사이의 거리예요.", forces],
+        ['repulsion', "밀어내는 힘", 0.1, 1000, 0.1, "항목과 묶음을 서로 떨어뜨려요.", forces],
         [
             'attraction',
-            'Attraction',
+            "당기는 힘",
             0.001,
             0.05,
             0.001,
-            'How firmly connections hold their preferred distance.',
+            "연결된 항목이 정한 거리를 유지하려는 힘이에요.",
             forces,
         ],
-        ['dragStrength', 'Pull & force strength', 0.1, 3, 0.05, 'How strongly linked and nearby nodes react while dragging.', dragSection],
-        ['dragDamping', 'Inertia / springiness', 0.45, 0.95, 0.01, 'Higher values glide longer and spring more freely; lower values feel heavier and settle faster.', dragSection],
-        ['dragSpeed', 'Movement speed limit', 0.2, 3, 0.05, 'Maximum speed nodes can travel per frame when pulled.', dragSection],
-        ['dragSettleThreshold', 'Stop threshold', 0.01, 0.5, 0.01, 'How tiny movement must get before physics naturally stops after release.', dragSection],
-        ['nodeSize', 'Node size', 2, 20, 1, 'Size of the entry dots.', appearance],
-        ['labelThreshold', 'Label visibility threshold', 0, 1, 0.01, 'Relative to Fit zoom: 0 always shows labels; 1 shows them when zoomed in to twice the Fit scale. Selected names remain visible.', appearance],
-        ['lineWidth', 'Link thickness', 0.3, 5, 0.1, 'Thickness stays readable while zooming.', appearance],
-        ['minWeight', 'Minimum link weight', 0, 1, 0.05, 'Hide weak local relationships.', filters],
+        ['dragStrength', "끌 때 따라오는 힘", 0.1, 3, 0.05, "항목을 끌 때 주변 항목이 얼마나 따라올지 정해요.", dragSection],
+        ['dragDamping', "미끄러짐과 탄력", 0.45, 0.95, 0.01, "높이면 더 오래 미끄러지고 출렁여요. 낮추면 묵직하게 빨리 멈춰요.", dragSection],
+        ['dragSpeed', "최고 속도", 0.2, 3, 0.05, "끌렸을 때 항목이 움직이는 최고 속도예요.", dragSection],
+        ['dragSettleThreshold', "멈추는 기준", 0.01, 0.5, 0.01, "손을 뗀 뒤 움직임이 얼마나 작아지면 멈출지 정해요.", dragSection],
+        ['nodeSize', "점 크기", 2, 20, 1, "항목을 나타내는 점의 크기예요.", appearance],
+        ['labelThreshold', "이름이 보이는 배율", 0, 1, 0.01, "0이면 항상 보여요. 1이면 화면 맞춤보다 두 배 확대했을 때부터 보여요. 선택한 항목의 이름은 항상 보여요.", appearance],
+        ['lineWidth', "선 굵기", 0.3, 5, 0.1, "확대해도 알아보기 쉬운 굵기를 유지해요.", appearance],
+        ['minWeight', "표시할 최소 연결 강도", 0, 1, 0.05, "약한 연결을 숨겨요.", filters],
         [
             'minConfidence',
-            'Minimum confidence',
+            "표시할 최소 확실도",
             0,
             1,
             0.05,
-            'Filter uncertain relationship evidence.',
+            "근거가 불확실한 연결을 숨겨요.",
             filters,
         ],
     ]) {
@@ -43391,12 +43498,12 @@ async function openLorebookGraph({ focusId } = {}) {
                 }
                 boundsDirty = true;
                 minimapDirty = true;
-                preset.value = 'Custom';
+                preset.value = "직접 설정";
                 update();
                 scheduleSettings();
                 wake();
             } else if (key === 'repulsion' || key === 'attraction') {
-                preset.value = 'Custom';
+                preset.value = "직접 설정";
                 update();
                 scheduleSettings();
                 scheduleRelayout();
@@ -43414,12 +43521,12 @@ async function openLorebookGraph({ focusId } = {}) {
         parent.append(group);
     }
     for (const [key, label, parent] of [
-        ['dragRepel', 'Repel nodes while dragging', dragSection],
-        ['dragContinueAfterDrop', 'Continue physics after release', dragSection],
-        ['arrows', 'Directional arrows', appearance],
-        ['labels', 'Entry labels', appearance],
-        ['minimap', 'Mini-map', appearance],
-        ['hideIsolated', 'Hide isolated entries', filters],
+        ['dragRepel', "끄는 동안 서로 밀어내기", dragSection],
+        ['dragContinueAfterDrop', "손을 뗀 뒤에도 움직이기", dragSection],
+        ['arrows', "방향 화살표", appearance],
+        ['labels', "항목 이름", appearance],
+        ['minimap', "작은 전체 지도", appearance],
+        ['hideIsolated', "연결 없는 항목 숨기기", filters],
     ]) {
         const control = toggle(label, options[key], (checked) => {
             options[key] = checked;
@@ -43438,16 +43545,16 @@ async function openLorebookGraph({ focusId } = {}) {
         parent.append(control);
     }
     const bookSearch = input('', 'search');
-    bookSearch.placeholder = 'Search lorebooks…';
-    bookSearch.setAttribute('aria-label', 'Search lorebooks');
+    bookSearch.placeholder = "로어북 검색…";
+    bookSearch.setAttribute('aria-label', "로어북 검색");
     const bookList = el('div', null, 'scp-graph-book-list'),
         bookCount = el('small', null, 'scp-x-muted');
     const syncBooks = () => {
         bookCount.textContent =
             Object.keys(books).filter((book) => !hiddenBooks.has(book)).length +
-            ' of ' +
+            " / " +
             Object.keys(books).length +
-            ' selected';
+            "개 선택";
         for (const control of bookList.querySelectorAll('input'))
             control.checked = !hiddenBooks.has(control.dataset.bookFilter);
     };
@@ -43462,8 +43569,8 @@ async function openLorebookGraph({ focusId } = {}) {
     bookMenu.content.append(
         bookSearch,
         bookCount,
-        action('Select all', () => setBooks(true)),
-        action('Deselect all', () => setBooks(false)),
+        action("모두 선택", () => setBooks(true)),
+        action("모두 해제", () => setBooks(false)),
         bookList,
     );
     for (const book of Object.keys(books)) {
@@ -43494,13 +43601,13 @@ async function openLorebookGraph({ focusId } = {}) {
         control.querySelector('input').dataset.categoryFilter = group;
         filters.append(control);
     }
-    const reset = action('Reset settings', async () => {
+    const reset = action("설정 초기화", async () => {
         if (
             !(await showCustomDialog({
                 type: 'confirm',
-                title: 'Reset graph settings?',
+                title: "관계도 설정을 초기화할까요?",
                 message:
-                    'Restore layout, filters and appearance? Your manual relations and reviewed AI results will be kept.',
+                    "배치, 필터, 모양을 처음 상태로 되돌려요. 직접 만든 관계와 검토한 AI 결과는 남아요.",
             }))
         )
             return;
@@ -43512,7 +43619,7 @@ async function openLorebookGraph({ focusId } = {}) {
         focusOnly = false;
         localRoots.clear();
         search.value = '';
-        preset.value = 'Balanced';
+        preset.value = "기본";
         localDepth.value = String(options.localDepth);
         bookSearch.value = '';
         for (const row of bookList.children) row.hidden = false;
@@ -43547,9 +43654,9 @@ async function openLorebookGraph({ focusId } = {}) {
         legendContent.append(item);
     }
     for (const [origin, color, description] of [
-        ['local', '#76a7ca', 'Local: inferred from text'],
-        ['manual', '#e3bc77', 'Manual: user-defined relation'],
-        ['ai', '#c0a1df', 'AI: reviewed suggestion'],
+        ['local', '#76a7ca', "자동: 글에서 찾은 관계"],
+        ['manual', '#e3bc77', "직접 만든 관계"],
+        ['ai', '#c0a1df', "AI: 검토한 제안"],
     ]) {
         const item = el('span'),
             line = el('i', null, 'scp-legend-line');
@@ -43560,7 +43667,7 @@ async function openLorebookGraph({ focusId } = {}) {
     legendContent.append(
         el(
             'small',
-            'Node size also reflects the number of links. Arrows indicate a directional relation. Suggestions are not proof of lorebook activation.',
+            "점이 클수록 연결이 많아요. 화살표는 방향이 있는 관계예요. 여기에 이어져 있어도 로어북이 실제로 작동한다는 뜻은 아니에요.",
             'scp-x-muted',
         ),
     );
@@ -44083,7 +44190,7 @@ async function openLorebookGraph({ focusId } = {}) {
                 hover = nextHover;
                 canvas.title = hover
                     ? hover.name + ' · ' + hover.book + '\n' + hover.content.slice(0, 250)
-                    : 'Drag background to pan. Scroll/pinch to zoom.';
+                    : "배경을 끌면 이동하고, 스크롤하거나 손가락을 벌리면 확대돼요.";
                 wake();
             }
         }
@@ -44216,7 +44323,7 @@ async function openLorebookGraph({ focusId } = {}) {
             )
             .slice(0, 80);
         for (const node of matches) panel.append(action(node.name + ' · ' + node.book, () => focus(node)));
-        if (!matches.length) panel.append(el('p', 'No matching entries.'));
+        if (!matches.length) panel.append(el('p', "맞는 항목이 없어요."));
     });
     function renderPanel(node) {
         panel.replaceChildren();
@@ -44224,7 +44331,7 @@ async function openLorebookGraph({ focusId } = {}) {
             panel.append(
                 el(
                     'p',
-                    'No active lorebook entries. Link a lorebook to this chat in SillyTavern, then reopen the graph.',
+                    "활성화된 로어북 항목이 없어요. 실리태번에서 이 채팅에 로어북을 연결한 뒤 다시 열어 주세요.",
                     'scp-x-empty',
                 ),
             );
@@ -44234,7 +44341,7 @@ async function openLorebookGraph({ focusId } = {}) {
             panel.append(
                 el(
                     'p',
-                    'Select a node, use search, or choose an entry below. Ctrl/Cmd-click selects several nodes.',
+                    "점을 누르거나 검색하거나 아래에서 항목을 고르세요. Ctrl/Cmd를 누른 채 클릭하면 여러 개를 고를 수 있어요.",
                     'scp-x-muted',
                 ),
             );
@@ -44245,31 +44352,31 @@ async function openLorebookGraph({ focusId } = {}) {
         panel.append(
             el('strong', node.name),
             el('small', node.book + ' · ' + node.category),
-            el('strong', 'Entry Content'),
-            el('pre', node.content || '(Empty entry)', 'scp-graph-entry-content'),
+            el('strong', "항목 내용"),
+            el('pre', node.content || "(빈 항목)", 'scp-graph-entry-content'),
         );
         const classification = input(node.category);
         panel.append(
-            field('Category (custom names allowed)', classification),
-            action('Save category', () => {
-                preferences.categories[node.id] = classification.value.trim() || 'Other';
+            field("분류 (직접 이름을 지어도 돼요)", classification),
+            action("분류 저장", () => {
+                preferences.categories[node.id] = classification.value.trim() || "기타";
                 node.category = preferences.categories[node.id];
                 indexGraph();
                 saveSettings({ quiet: true });
                 filtered();
                 renderPanel(node);
             }),
-            action('Open in Lorebook Manager', async () => {
-                if (running) throw new Error('Stop the current analysis before opening the entry. Completed proposals are saved for review.');
+            action("로어북 관리에서 열기", async () => {
+                if (running) throw new Error("항목을 열기 전에 진행 중인 분석을 멈춰 주세요. 끝난 제안은 저장돼 있어요.");
                 const ui = await Promise.resolve().then(function () { return featureLorebookUi; });
                 const current = wiEntriesToArray(await fetchWorldInfoBook(node.book)).find(entry => String(entry.uid) === String(node.uid));
-                if (!current) throw new Error('This entry is no longer available.');
+                if (!current) throw new Error("이 항목은 더 이상 없어요.");
                 view.close();
                 await ui.openLorebookManager();
                 await ui.viewLorebookEntries(node.book);
                 ui.showEntryDetail(current, node.book);
             }),
-            action(focusOnly ? 'Show whole graph' : 'Focus neighbourhood', () => {
+            action(focusOnly ? "전체 관계도 보기" : "주변만 보기", () => {
                 focusOnly = !focusOnly;
                 localRoots.clear();
                 if (focusOnly) {
@@ -44279,16 +44386,16 @@ async function openLorebookGraph({ focusId } = {}) {
                 fit();
                 renderPanel(node);
             }),
-            action('Create manual relation', () => editRelation(node)),
+            action("관계 직접 만들기", () => editRelation(node)),
         );
         for (const edge of graph.edges.filter((edge) => edge.source === node.id || edge.target === node.id)) {
             const other = nodeById.get(edge.source === node.id ? edge.target : edge.source),
                 row = el('div', null, 'scp-x-card');
             row.append(
-                action(other?.name || 'Unavailable', () => other && focus(other)),
+                action(other?.name || "없는 항목", () => other && focus(other)),
                 el(
                     'small',
-                    (edge.label || 'Related to') +
+                    (edge.label || "관련 있음") +
                         ' · ' +
                         edge.origin +
                         ' · ' +
@@ -44296,8 +44403,8 @@ async function openLorebookGraph({ focusId } = {}) {
                         '%',
                 ),
                 el('small', (edge.reasons || [edge.reason]).filter(Boolean).join(' · ')),
-                action('Edit relation', () => editRelation(node, edge)),
-                action('Remove relation', () => {
+                action("관계 수정", () => editRelation(node, edge)),
+                action("관계 삭제", () => {
                     preferences.manualEdges = preferences.manualEdges.filter(
                         (e) => graphEdgeId(e.source, e.target) !== edge.id,
                     );
@@ -44322,7 +44429,7 @@ async function openLorebookGraph({ focusId } = {}) {
         }
     }
     function editRelation(node, edge) {
-        const edit = modal('scp-graph-relation', edge ? 'Edit relation' : 'Create relation', { isCurrent: () => !closed && identity === getChatStorageIdentity() }),
+        const edit = modal('scp-graph-relation', edge ? "관계 수정" : "관계 만들기", { isCurrent: () => !closed && identity === getChatStorageIdentity() }),
             target = select(
                 graph.nodes.filter((n) => n.id !== node.id).map((n) => [n.id, n.name + ' · ' + n.book]),
                 edge
@@ -44331,24 +44438,24 @@ async function openLorebookGraph({ focusId } = {}) {
                         : edge.source
                     : graph.nodes.find((n) => n.id !== node.id)?.id,
             ),
-            label = input(edge?.label || 'Related to'),
+            label = input(edge?.label || "관련 있음"),
             description = input(edge?.reason || edge?.reasons?.join('; ') || ''),
             direction = select(
                 [
-                    ['both', 'Undirected'],
-                    ['out', 'Selected → target'],
-                    ['in', 'Target → selected'],
+                    ['both', "방향 없음"],
+                    ['out', "선택한 항목 → 대상"],
+                    ['in', "대상 → 선택한 항목"],
                 ],
                 edge?.directed ? (edge.source === node.id ? 'out' : 'in') : 'both',
             );
         edit.body.append(
-            field('Target', target),
-            field('Relation type / label', label),
-            field('Description / evidence', description),
-            field('Direction', direction),
-            action('Save relation', () => {
+            field("대상", target),
+            field("관계 이름", label),
+            field("설명이나 근거", description),
+            field("방향", direction),
+            action("관계 저장", () => {
                 if (!target.value || !label.value.trim())
-                    throw new Error('Choose a target and relation label.');
+                    throw new Error("대상과 관계 이름을 정해 주세요.");
                 const relation = {
                     id: graphEdgeId(node.id, target.value),
                     source: direction.value === 'in' ? target.value : node.id,
@@ -44453,7 +44560,7 @@ async function openLorebookGraph({ focusId } = {}) {
                     ' · ~' + inputEstimate.toLocaleString() + ' input tokens' +
                     ' · ' +
                     processedIds.size +
-                    ' entries · ' +
+                    " 개 항목 · " +
                     preferences.pending.length +
                     ' proposals';
                 progressBar.value = index;
@@ -44543,7 +44650,7 @@ async function openLorebookGraph({ focusId } = {}) {
         const button = action(label, handler); button._proposalAction = handler; return button;
     }
     function reviewProposals() {
-        const review = modal('scp-graph-review', 'Review graph proposals', { isCurrent: () => !closed && identity === getChatStorageIdentity() });
+        const review = modal('scp-graph-review', "관계도 제안 검토", { isCurrent: () => !closed && identity === getChatStorageIdentity() });
         if (!preferences.pending.length)
             review.body.append(
                 el('p', 'No pending graph proposals. Run AI Refine explicitly to create them.'),
@@ -44570,7 +44677,7 @@ async function openLorebookGraph({ focusId } = {}) {
                     'strong',
                     proposal.nodeId
                         ? 'Category: ' + proposal.category
-                        : (proposal.remove ? 'Remove: ' : 'Relation: ') + (proposal.label || 'Related to'),
+                        : (proposal.remove ? 'Remove: ' : 'Relation: ') + (proposal.label || "관련 있음"),
                 ),
                 el('small', proposal.reason || 'No evidence supplied'),
                 el(
@@ -44658,9 +44765,9 @@ async function openLorebookGraph({ focusId } = {}) {
     }
     view.status.textContent =
         graph.nodes.length +
-        ' entries · ' +
+        " 개 항목 · " +
         graph.edges.length +
-        ' inferred/manual relations · local analysis; no AI request made.';
+        "개 관계 · 이 기기에서 분석했고 AI에는 보내지 않았어요.";
     observer = new ResizeObserver(() => {
         stageSizeDirty = true;
         minimapDirty = true;
@@ -44687,9 +44794,9 @@ async function openLorebookGraph({ focusId } = {}) {
                 filtered();
                 renderPanel(graph.nodes.find((node) => selected.has(node.id)));
                 view.status.textContent =
-                    graph.nodes.length + ' entries · ' + graph.edges.length + ' relations · updated locally';
+                    graph.nodes.length + " 개 항목 · " + graph.edges.length + "개 관계 · 새로 고쳤어요";
             } catch (error) {
-                if (!closed) view.status.textContent = 'Could not refresh graph: ' + error.message;
+                if (!closed) view.status.textContent = "관계도를 새로 고치지 못했어요: " + error.message;
             }
         };
         ctx.eventSource.on(event, refresh);
@@ -44731,7 +44838,7 @@ function _collectSessionFileNames(node, out = new Set(), depth = 0) {
 async function _listSessionFilesOnDisk(ctx) {
     const headers = { ...ctx.getRequestHeaders(), 'Content-Type': 'application/json' };
     const res = await fetch('/api/data-maid/report', { method: 'POST', headers, body: JSON.stringify({}) });
-    if (!res.ok || res.redirected) throw new Error(`Data Maid report failed: HTTP ${res.status}`);
+    if (!res.ok || res.redirected) throw new Error(`파일 목록을 가져오지 못했어요: HTTP ${res.status}`);
     const data = await res.json();
     const names = _collectSessionFileNames(data.report ?? data);
     if (data.token) { try { await fetch('/api/data-maid/finalize', { method: 'POST', headers, body: JSON.stringify({ token: data.token }) }); } catch (_) {} }
@@ -44749,9 +44856,9 @@ async function _collectReferencedIds(ctx, linked = new Set()) {
         method: 'POST', headers: { ...ctx.getRequestHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ metadata: true }),
     });
-    if (!res.ok) throw new Error(`Chat list failed: HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`채팅 목록을 가져오지 못했어요: HTTP ${res.status}`);
     const chats = await res.json();
-    if (!Array.isArray(chats)) throw new Error('Chat list was invalid');
+    if (!Array.isArray(chats)) throw new Error("채팅 목록을 읽지 못했어요");
     for (const chat of chats) {
         addMeta(chat.chat_metadata);
         const chatId = String(chat.file_name ?? chat.chat_id ?? '').replace(/\.jsonl$/i, '');

@@ -1,3 +1,4 @@
+import { koLabel, koKind, koPinState } from '../ui/ui-ko-terms.js';
 import {
     getSettings,
     saveSettings,
@@ -327,15 +328,15 @@ export async function openContextPins() {
                         character: 'user',
                     }[pin.type] || 'pin',
                 ),
-                el('strong', pin.label),
+                el('strong', koLabel(pin.label)),
             );
             card.dataset.pinType = pin.type;
             card.dataset.enabled = String(pin.enabled);
             card.dataset.sourceState = info.status === 'Current' ? 'current' : 'changed';
             card.append(
                 heading,
-                el('small', pin.type + ' · ' + new Date(pin.createdAt).toLocaleString()),
-                el('div', info.status, 'scp-pin-state'),
+                el('small', koKind(pin.type) + ' · ' + new Date(pin.createdAt).toLocaleString()),
+                el('div', koPinState(info.status), 'scp-pin-state'),
                 el('pre', pin.text),
                 controls,
             );

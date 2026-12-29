@@ -1,3 +1,4 @@
+import { koTerm } from './ui-ko-terms.js';
 import { icon, actionAppearance, decorateAction } from './ui-icons.js';
 import { openTextDiffModal } from '../utils/util-diff.js';
 import { isImportedPromptSourceCurrent } from '../api.js';
@@ -470,7 +471,7 @@ export function refreshPromptManager() {
             else { getSettings().stPromptControls = controls; saveSettings(); }
             refreshPromptManager();
         });
-        const meta = element('small', `${item.enabled ? 'ST on' : 'ST off'} · ${item.role} · ~${Math.ceil(item.content.length / 3.5)} tkns`, 'scp-pm-nav-meta');
+        const meta = element('small', `${item.enabled ? 'ST on' : 'ST off'} · ${koTerm(item.role)} · ~${Math.ceil(item.content.length / 3.5)} tkns`, 'scp-pm-nav-meta');
         choice.append(meta);
         navRow.append(switchControl, choice);
         const handle = button('', () => {});handle.append(icon('grip'));handle.className='scp-pm-drag';handle.title='Drag to reorder SillyTavern prompts. Arrow keys move this prompt.';handle.setAttribute('aria-label','Move '+item.name);
@@ -486,7 +487,7 @@ export function refreshPromptManager() {
     detail.dataset.enabled = String(entry.enabled);
     detail.dataset.role = entry.role;
     detail.append(element('strong', entry.name || entry.id), element('div',
-        [entry.marker ? 'Dynamic marker' : entry.role, entry.enabled ? 'Enabled in ST' : 'Disabled in ST', entry.settings?.injection_position === 1 ? 'In-chat @ ' + entry.settings.injection_depth : 'Relative', 'Order ' + (entry.settings?.injection_order ?? 100), 'Triggers: ' + (entry.settings?.injection_trigger?.join(', ') || 'all types'), entry.settings?.forbid_overrides ? 'Overrides forbidden' : '', entry.id].filter(Boolean).join(' · '), 'scp-sp-hint'));
+        [entry.marker ? 'Dynamic marker' : koTerm(entry.role), entry.enabled ? 'Enabled in ST' : 'Disabled in ST', entry.settings?.injection_position === 1 ? 'In-chat @ ' + entry.settings.injection_depth : 'Relative', 'Order ' + (entry.settings?.injection_order ?? 100), 'Triggers: ' + (entry.settings?.injection_trigger?.join(', ') || 'all types'), entry.settings?.forbid_overrides ? 'Overrides forbidden' : '', entry.id].filter(Boolean).join(' · '), 'scp-sp-hint'));
     if (entry.reason && !entry.marker) detail.append(element('div', entry.reason, 'scp-sp-hint'));
     detail.append(element('pre', entry.content || (entry.marker ? 'SillyTavern fills this marker when it builds the prompt.' : '(Empty prompt)'), 'scp-pm-text'));
     if ((entry.editable||entry.marker) && entry.settings && !editor) {

@@ -90,7 +90,7 @@ body:not(:has(.scp-tutorial-speech)) #scp-settings-overlay:not(.scp-sp-searching
             </div>
             <div class="scp-sp-field">
               <label class="scp-sp-label">모델명</label>
-              <input type="text" class="scp-sp-input" id="scp-sp-custom-model" placeholder="e.g. llama3">
+              <input type="text" class="scp-sp-input" id="scp-sp-custom-model" placeholder="예: llama3">
             </div>
           </div>
           <div class="scp-sp-field">
@@ -203,7 +203,7 @@ body:not(:has(.scp-tutorial-speech)) #scp-settings-overlay:not(.scp-sp-searching
             </div>
           </div>
           <div class="scp-sp-field">
-            <label class="scp-sp-label">세션 기록 제한</label>
+            <label class="scp-sp-label">대화 기록 제한</label>
             <input type="number" class="scp-sp-input" id="scp-sp-history-limit" placeholder="50" min="1" max="500">
           </div>
           <div class="scp-sp-field">
@@ -344,7 +344,7 @@ body:not(:has(.scp-tutorial-speech)) #scp-settings-overlay:not(.scp-sp-searching
         <div class="scp-sp-group">
           <details class="scp-sp-group-title scp-ko-fold" style="display:block;width:100%;font-size:inherit;text-transform:none;letter-spacing:normal;margin:0"><summary style="cursor:pointer;padding:10px 0;font-weight:600;line-height:1.45">대화 기록과 파일 관리</summary></details><p style="font-size:.94em;line-height:1.55;margin:6px 0 10px;word-break:keep-all;overflow-wrap:anywhere">대화를 지우기 전에 저장소 관리에서 필요한 파일을 백업하세요. 오류를 확인할 때는 디버그 로그를 받으세요.</p>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="scp-action-btn scp-sp-danger-btn" id="scp-sp-clear-sessions" style="flex:1">${I.trash}<span>모든 세션 삭제</span></button>
+            <button class="scp-action-btn scp-sp-danger-btn" id="scp-sp-clear-sessions" style="flex:1">${I.trash}<span>모든 대화 삭제</span></button>
             <button class="scp-action-btn" id="scp-sp-cleanup-files" style="flex:1" title="세션 파일 확인 및 선택 백업·삭제"><i class="fa-solid fa-trash-can-arrow-up"></i><span>저장소 관리</span></button>
             <button class="scp-action-btn" id="scp-sp-download-debug" style="flex:1" title="전체 디버그 로그를 텍스트로 저장"><i class="fa-solid fa-bug"></i><span>디버그 로그 다운로드</span></button>
           </div>
@@ -486,10 +486,10 @@ body:not(:has(.scp-tutorial-speech)) #scp-settings-overlay:not(.scp-sp-searching
               <div class="scp-about-eyebrow">제작자의 글</div>
               <div class="scp-about-prose">
                 <p>
-                  거창한 시작 이야기는 생략할게요. <strong>Copilot</strong> started because I needed a simple ooc chat to tell me what the hell was going on in my own roleplays. I’m a simple creature, my brain drops the plot, the lore, and half the cast, yet keeps a photographic memory of every single spicy detail.
+                  거창한 시작 이야기는 생략할게요. <strong>Copilot</strong>은 제 롤플레이가 지금 어떻게 돌아가고 있는지 알려 줄 단순한 OOC 채팅이 필요해서 시작했어요. 저는 단순한 사람이라 줄거리도, 설정도, 등장인물 절반도 까먹으면서 야한 장면만은 하나하나 사진처럼 기억하거든요.
                 </p>
                 <p>
-                   One lazy fix later, things got a little out of hand, and now you’re looking at this. I built it to survive my own mess, and I hope it makes your late-night sessions a little smoother too. Pull up a chair, mess with the settings, and make it yours. Good to have you here
+                   귀찮아서 대충 고친 게 조금 커져서 지금 보시는 게 됐어요. 제 엉망진창을 버텨 보려고 만들었지만, 여러분의 늦은 밤도 조금 더 편해지면 좋겠어요. 편하게 앉아서 설정도 만져 보고 내 것으로 만들어 보세요. 와 줘서 반가워요
                 </p>
               </div>
             </article>
@@ -500,7 +500,7 @@ body:not(:has(.scp-tutorial-speech)) #scp-settings-overlay:not(.scp-sp-searching
               <div class="scp-about-support-copy">
                 <div class="scp-about-support-title">Boosty에서 ST-Copilot 후원</div>
                 <p class="scp-about-support-desc">
-                  ST-Copilot is crafted independently with care. If it saves you time or brings your worlds to life, a donation on Boosty directly fuels future updates and new features.
+                  ST-Copilot은 원본 제작자가 혼자 정성껏 만들고 있어요. 시간을 아껴 주거나 이야기에 도움이 됐다면, Boosty 후원이 다음 업데이트와 새 기능에 힘이 돼요.
                 </p>
                 <div class="scp-about-support-actions">
 

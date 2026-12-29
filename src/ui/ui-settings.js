@@ -1,3 +1,4 @@
+import { koTerm } from './ui-ko-terms.js';
 import { CHANGELOG, THEME_PRESETS, THEME_VAR_DEFS, THEME_CSS_MAP, EXT_DISPLAY, DEFAULT_SYSTEM_PROMPT, DEFAULT_CHAR_EDIT_DIRECTIVE, DEFAULT_LB_MANAGE_PROMPT, DEFAULT_CHAT_EDIT_DIRECTIVE, TOOL_DEFINITIONS, DEFAULT_TOOLS_PROMPT, DEFAULT_MEMORY_PROMPT, I, DEFAULT_QP_ICON, getQPIconLabel, renderQPIcon } from '../constants.js';
 import { mountSupporters } from '../features/feature-supporters.js';
 import { companionExpressionIcon } from './ui-companion-controls.js';
@@ -368,7 +369,7 @@ export function refreshProfilesDropdown() {
     }
     sel.innerHTML = ''; let hasActive = false;
     for (const name of Object.keys(s.profiles)) {
-        const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+        const opt = document.createElement('option'); opt.value = name; opt.textContent = koTerm(name);
         if (name === s.activeProfile) { opt.selected = true; hasActive = true; }
         sel.appendChild(opt);
     }
@@ -440,7 +441,7 @@ export function refreshSPProfilesDropdown() {
     }
     sel.innerHTML = '';
     for (const name of Object.keys(s.profiles)) {
-        const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+        const opt = document.createElement('option'); opt.value = name; opt.textContent = koTerm(name);
         if (name === s.activeProfile) opt.selected = true;
         sel.appendChild(opt);
     }
@@ -540,7 +541,7 @@ export function buildThemeEditor(containerOverride) {
     if (userKeys.length) {
         const optGrpCustom = document.createElement('optgroup'); optGrpCustom.label = '내가 저장한 테마';
         for (const name of userKeys) {
-            const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+            const opt = document.createElement('option'); opt.value = name; opt.textContent = koTerm(name);
             if (name === s.activeThemeProfile) opt.selected = true;
             optGrpCustom.appendChild(opt);
         }
@@ -891,7 +892,7 @@ export function syncSPFromSettings() {
 const _OVERRIDE_LABELS = {
     connectionSource: '연결 방식', connectionProfileId: '연결 프로필', customUrl: 'API 주소', customKey: 'API 키', customModel: '모델명',
     thinkingEffort: 'AI가 고민하는 정도', maxTokens: '답변 최대 길이', forceStreaming: '작성 중 보여 주기', contextDepth: '보낼 최근 채팅 수',
-    localHistoryLimit: '세션 기록 제한', reasoningTrimStrings: '추론 문구 제거', includeCharacterCard: '캐릭터 정보 보내기',
+    localHistoryLimit: '대화 기록 제한', reasoningTrimStrings: '추론 문구 제거', includeCharacterCard: '캐릭터 정보 보내기',
     includeUserPersonality: '페르소나 보내기', includeAlternateSwipes: '다른 답변 후보 포함', applyRegexToContext: '정규식 적용',
     contextAcknowledgementEnabled: '컨텍스트 확인 문구 전송', contextAcknowledgementText: '컨텍스트 확인 문구',
     systemPrompt: 'AI의 기본 말투와 역할', charEditAIEnabled: '캐릭터 편집 허용', charEditPrompt: '캐릭터 편집 규칙',
@@ -1636,7 +1637,7 @@ export function buildBackgroundSettingsUI(container) {
     const extraWrap = document.createElement('div'); extraWrap.style.marginTop = '12px';
     const fitRow = mkRow(); const fitLbl = mkLbl('Image/Video Fit');
     const fitSel = document.createElement('select'); fitSel.className = isSP ? 'scp-sp-select text_pole' : 'text_pole'; fitSel.id = isSP ? 'scp-sp-fit-sel' : 'scp-fit-sel';
-    ['cover','contain','fill','center'].forEach(f => { const o = document.createElement('option'); o.value = f; o.textContent = f; fitSel.appendChild(o); });
+    ['cover','contain','fill','center'].forEach(f => { const o = document.createElement('option'); o.value = f; o.textContent = koTerm(f); fitSel.appendChild(o); });
     fitSel.value = s.customBackgrounds[s.windowBg]?.fit || 'cover';
     fitSel.addEventListener('change', () => { if (s.windowBg !== 'none' && s.customBackgrounds[s.windowBg]) { s.customBackgrounds[s.windowBg].fit = fitSel.value; saveSettings(); import('./ui-window.js').then(m => m.applyWindowBackground()); } });
     fitRow.appendChild(fitLbl); fitRow.appendChild(fitSel); extraWrap.appendChild(fitRow);

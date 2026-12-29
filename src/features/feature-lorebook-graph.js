@@ -1,3 +1,4 @@
+import { koTerm } from '../ui/ui-ko-terms.js';
 import { icon, decorateAction } from '../ui/ui-icons.js';
 import {
     GRAPH_DEFAULTS,
@@ -652,7 +653,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     const dragModeField = field('Drag scope', dragModeSelect);
     dragModeField.append(el('small', 'Which nodes react when you drag an entry.', 'scp-x-muted'));
     dragSection.append(dragModeField);
-    const preset = select([['Custom', 'Custom'], ...Object.keys(GRAPH_PRESETS)], 'Custom');
+    const preset = select([['Custom', 'Custom'], ...Object.keys(GRAPH_PRESETS).map(name => [name, koTerm(name)])], 'Custom');
     preset.setAttribute('aria-label', 'Layout preset');
     const syncControls = () => {
         for (const control of settingsPanel.querySelectorAll('[data-option-key]')) {

@@ -1,3 +1,4 @@
+import { loadPersonaModule } from './utils/util-st.js';
 import {initEditMode} from './ui/ui-ko-review.js';
 import { icon } from './ui/ui-icons.js';
 import { setupOnboarding } from './features/feature-onboarding.js';
@@ -477,6 +478,7 @@ async function init() {
     _dbgSetupGlobalErrorHandlers();
 
     try { ST_WorldInfo = await import('/scripts/world-info.js'); } catch(e) { console.warn('ST-Copilot: Could not import world-info.js'); }
+    await loadPersonaModule();
     try { ST_Utils = await import('/scripts/utils.js'); } catch(e) { console.warn('ST-Copilot: Could not import utils.js'); }
     try { const hostPath = '/script.js'; ST_Host = await import(hostPath); } catch(_) {}
 

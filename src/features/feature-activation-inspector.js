@@ -1,3 +1,4 @@
+import { koReason, koLabel, koTerm } from '../ui/ui-ko-terms.js';
 import { icon, decorateAction } from '../ui/ui-icons.js';
 import { activationViewModel, activationId, activationAncestors, ACTIVATION_TYPES } from './feature-activation-view.js';
 import { createReadOnlyRegexTransform } from './feature-activation-regex.js';
@@ -440,7 +441,7 @@ export async function openActivationInspector({ test = false } = {}) {
     testText.rows = 3;
     testText.placeholder = 'Paste or type a sample message to see which entries activate…';
     const seed = input(1, 'number'),
-        trigger = select(['normal', 'continue', 'impersonate', 'swipe', 'regenerate', 'quiet'], 'normal'),
+        trigger = select(['normal', 'continue', 'impersonate', 'swipe', 'regenerate', 'quiet'].map(value => [value, koTerm(value)]), 'normal'),
         rerollSeed = action('Reroll', () => {
             seed.value = String(Math.floor(Math.random() * 99999) + 1);
             if (displayMode === 'test') run(true);
@@ -535,10 +536,10 @@ export async function openActivationInspector({ test = false } = {}) {
         );
     const sourceButton = (source) =>
         decorateAction(
-            action(source, () => {
+            action(koLabel(source), () => {
                 const preview = modal('scp-activation-source', 'Activation source', { isCurrent });
                 preview.body.append(
-                    el('strong', source),
+                    el('strong', koLabel(source)),
                     el('small', 'Snapshot of the text used by this diagnostic scan.', 'scp-x-muted'),
                     el(
                         'pre',
@@ -614,7 +615,7 @@ export async function openActivationInspector({ test = false } = {}) {
                 row.world + ' · Scan pass ' + (row.loop || '—') + ' · ≈ ' + row.tokens + ' tokens',
                 'scp-x-muted',
             ),
-            el('p', row.reason),
+            el('p', koReason(row.reason)),
             restrictions(row),
         );
         const incoming = model.incomingByTo?.get(row.id) || model.links.filter((link) => link.to === row.id),
@@ -772,7 +773,7 @@ export async function openActivationInspector({ test = false } = {}) {
                     },
                     'scp-activation-node scp-activation-constant',
                 );
-                node.append(icon('chat'), el('strong', source), el('small', 'Recorded scan source'));
+                node.append(icon('chat'), el('strong', koLabel(source)), el('small', 'Recorded scan source'));
                 column.append(node);
                 elements.set('source:' + source, node);
             }
@@ -810,7 +811,7 @@ export async function openActivationInspector({ test = false } = {}) {
                     ...new Set(incoming.filter((link) => link.source).map((link) => link.source)),
                 ];
                 for (const source of rowSources.slice(0, 2))
-                    node.append(el('span', source, 'scp-activation-source'));
+                    node.append(el('span', koLabel(source), 'scp-activation-source'));
                 if (!incoming.length)
                     node.append(
                         el(
@@ -1085,7 +1086,7 @@ export async function openActivationInspector({ test = false } = {}) {
                     el('strong', row.name),
                     el('small', row.world + ' · ≈ ' + row.tokens + ' tokens'),
                 );
-                card.append(summary, el('p', row.reason), restrictions(row));
+                card.append(summary, el('p', koReason(row.reason)), restrictions(row));
                 const cardControls = el('div', null, 'scp-x-toolbar');
                 cardControls.append(
                     decorateAction(
@@ -1153,7 +1154,7 @@ export async function openActivationInspector({ test = false } = {}) {
                 el('strong', `Local Test Mode Active — ${model.active} of ${model.total} entries activated`),
                 el(
                     'small',
-                    `${result.loops.length} scan pass${result.loops.length === 1 ? '' : 'es'} · trigger: ${trigger.value} · seed: ${result.conditions.seed}${snippet ? ` · text: “${snippet}${snippet.length >= 72 ? '…' : ''}”` : ' · (empty test text)'}. Live chat auto-updates are paused until you exit.`,
+                    `${result.loops.length} scan pass${result.loops.length === 1 ? '' : 'es'} · trigger: ${koTerm(trigger.value)} · seed: ${result.conditions.seed}${snippet ? ` · text: “${snippet}${snippet.length >= 72 ? '…' : ''}”` : ' · (empty test text)'}. Live chat auto-updates are paused until you exit.`,
                 ),
             );
             const modeActions = el('div', null, 'scp-activation-mode-actions');

@@ -1,3 +1,4 @@
+import { koPaletteType, koKind, koStatus, koTerm } from './ui-ko-terms.js';
 import {
     getSettings,
     saveSettings,
@@ -271,7 +272,7 @@ async function chooseBranch() {
     for (const message of session.messages) {
         if (!['user', 'assistant'].includes(message.role) || message._streamPending) continue;
         view.body.append(
-            action(message.role + ': ' + message.content.slice(0, 180), async () => {
+            action(koTerm(message.role) + ': ' + message.content.slice(0, 180), async () => {
                 view.close();
                 await (
                     await import('../features/feature-session-organizer.js')
@@ -354,7 +355,7 @@ export async function localSearchRecords(mode = '') {
             add(
                 'Memories',
                 memory.key,
-                memory.scope + ' · ' + memory.value,
+                koKind(memory.scope) + ' · ' + memory.value,
                 () => openMemoryManager({ focusId: memory.id }),
                 'memory:' + memory.id,
             );
@@ -396,7 +397,7 @@ export async function localSearchRecords(mode = '') {
         for (const message of session.messages)
             add(
                 'Copilot messages',
-                session.name + ' · ' + message.role,
+                session.name + ' · ' + koTerm(message.role),
                 message.content,
                 () => showSession(session, message.id),
                 'message:' + message.id,
@@ -427,7 +428,7 @@ export async function localSearchRecords(mode = '') {
         add(
             'Journal',
             entry.target,
-            entry.status + ' · ' + entry.preview,
+            koStatus(entry.status) + ' · ' + entry.preview,
             () => openJournalHistory({ objectId: entry.objectId, query: entry.target }),
             'journal:' + entry.id,
         );
@@ -463,7 +464,7 @@ export function openCommandPalette(initial = '') {
         ['!', 'Quick Prompts'],
     ]) {
         const modeButton = action(
-            label,
+            koPaletteType(label),
             () => {
                 box.value = prefix ? prefix + ' ' : '';
                 update();
@@ -538,7 +539,7 @@ export function openCommandPalette(initial = '') {
             if (row.type !== group) {
                 group = row.type;
                 const heading = el('div', null, 'scp-palette-group');
-                heading.append(icon(typeIcons[group]), el('span', group));
+                heading.append(icon(typeIcons[group]), el('span', koPaletteType(group)));
                 list.append(heading);
             }
             const button = action(

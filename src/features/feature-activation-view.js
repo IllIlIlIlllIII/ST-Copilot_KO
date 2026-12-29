@@ -1,3 +1,4 @@
+import { koReason } from '../ui/ui-ko-terms.js';
 export const activationId = (row) => JSON.stringify([row.world, row.uid]);
 export function activationKind(row) {
     if (!row.activated)
@@ -55,7 +56,7 @@ export function activationViewModel(result) {
                 ...row,
                 id,
                 kind,
-                _searchText: `${row.name || ''} ${row.world || ''} ${row.reason || ''} ${keywords} ${kind}`.toLocaleLowerCase(),
+                _searchText: `${row.name || ''} ${row.world || ''} ${row.reason || ''} ${koReason(row.reason) || ''} ${keywords} ${kind}`.toLocaleLowerCase(),
             };
         }),
         byId = new Map(rows.map((row) => [row.id, row])),

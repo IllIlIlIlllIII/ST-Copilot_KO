@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {translateUI, dictionary} from './ko-ui.mjs';
 const dict = JSON.parse(readFileSync(new URL('./ko.json',import.meta.url)));
 function tr(s) {
     const k=s.trim();
@@ -18,6 +19,11 @@ export default {
         code=code.replace(labels,(_,prefix,q,s)=>prefix+q+tr(s)+q);
         if (id.endsWith('ui-prompt-manager.js') || id.endsWith('ui-command-palette.js') || id.endsWith('/src/index.js')) code=code.replace(/'([^'\n]+)'/g,(m,s)=>/^(Make permanent|Make temporary|No Sessions|Copilot: |Session: |AI: |Retry |Create new branch|Detach link|Start fresh after)/.test(s)?"'"+tr(s)+"'":m);
         if (id.endsWith('/src/session.js')) code=code.replace(/'(Session storage [^'\n]+|This branch still [^'\n]+)'/g,(m,s)=>"'"+tr(s)+"'");
+        const file=id.replaceAll('\\','/').split('/src/').pop(), used=new Set();
+        code=translateUI(code,file,used);
+        // 원본이 문구를 바꾸면 사전에서 빠지므로 빌드 기록에 알립니다.
+        const missing=Object.keys(dictionary[file]||{}).filter(key=>!used.has(key));
+        if (missing.length && this?.warn) this.warn('번역할 문구를 찾지 못함 ('+file+'): '+missing.map(s=>s.slice(0,60)).join(' | '));
         return code;
     }
 };

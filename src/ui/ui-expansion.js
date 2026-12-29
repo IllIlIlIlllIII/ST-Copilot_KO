@@ -122,6 +122,16 @@ export function modal(id, title, { wide = false, onClose, isCurrent, animate = f
             'Create tag': 'tag',
             'Edit tag': 'tag',
             'Search & Command Palette': 'terminal',
+            '기억 관리': 'memory',
+            '고정한 내용': 'pin',
+            '로어북 관계도': 'graph',
+            '로어북 작동 확인': 'activity',
+            '변경 이력': 'history',
+            'Copilot 대화': 'chat',
+            '대화 태그': 'tag',
+            '태그 만들기': 'tag',
+            '태그 수정': 'tag',
+            '검색과 빠른 명령': 'terminal',
         }[title];
     if (titleIcon) heading.prepend(icon(titleIcon));
     header.append(heading, action('×', close, 'scp-hbtn scp-hbtn-close'));

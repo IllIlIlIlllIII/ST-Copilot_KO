@@ -1,3 +1,4 @@
+import { koStatus, koKind, koHistoryReason } from '../ui/ui-ko-terms.js';
 import {
     getChatBucket,
     getCurrentSession,
@@ -444,7 +445,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                         ' — ' +
                         records.length +
                         ' change' +
-                        (records.length === 1 ? '' : 's'),
+                        '',
                 ),
             );
             for (const record of records) {
@@ -458,7 +459,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                       ? 'Interrupted · verify'
                       : entry.reapplied && entry.status === 'applied'
                         ? 'Reapplied'
-                        : entry.status;
+                        : koStatus(entry.status);
                 const row = el('div', null, 'scp-journal-row'),
                     main = el('div', null, 'scp-journal-main'),
                     head = el('div', null, 'scp-journal-head');
@@ -504,14 +505,14 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                 head.append(
                     el(
                         'small',
-                        entry.source +
+                        koKind(entry.source) +
                             ' · ' +
                             (entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : 'Unknown date'),
                         'scp-journal-meta',
                     ),
                 );
                 main.append(head);
-                if (entry.reason) main.append(el('p', entry.reason, 'scp-journal-reason'));
+                if (entry.reason) main.append(el('p', koHistoryReason(entry.reason), 'scp-journal-reason'));
                 const actions = el('div', null, 'scp-journal-actions');
                 const diff = action('Diff', () =>
                     openTextDiffModal(
@@ -598,7 +599,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                 const eventsLog = el(
                     'pre',
                     entry.history
-                        ?.map((event) => new Date(event.timestamp || 0).toLocaleString() + ' · ' + event.status)
+                        ?.map((event) => new Date(event.timestamp || 0).toLocaleString() + ' · ' + koStatus(event.status))
                         .join('\n') || 'No event details',
                     'scp-journal-events-log',
                 );

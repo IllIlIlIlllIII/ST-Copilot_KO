@@ -1,3 +1,4 @@
+import { koStatus, koKind, koHistoryReason } from './ui-ko-terms.js';
 import { journalSettings } from './ui-journal-settings.js';
 import { icon } from './ui-icons.js';
 import { openTextDiffModal } from '../utils/util-diff.js';
@@ -2015,17 +2016,17 @@ export function openChangeJournal() {
         const status = document.createElement('div'); status.className = 'scp-journal-entry-status';
         status.textContent = row.nativeUncertain ? 'Interrupted preset operation' : row.manualApplyRequested ? 'Legacy apply request'
             : row.kind === 'prompt' && isPromptProposalWriteInProgress(session, row.id)
-            ? `${row.status} · decision in progress`
+            ? `${koStatus(row.status)} · decision in progress`
             : row.kind === 'change' && (row.claimed || row.rawApplyPending)
-            ? `${row.status} · apply in progress`
+            ? `${koStatus(row.status)} · apply in progress`
             : row.persistence === 'unconfirmed' || row.persistence === 'unknown'
-            ? `${row.status} · save unconfirmed`
-            : row.status === 'applied' && row.history.at(-1) === 'undo-pending' ? 'applied · undo unconfirmed' : row.status;
+            ? `${koStatus(row.status)} · save unconfirmed`
+            : row.status === 'applied' && row.history.at(-1) === 'undo-pending' ? 'applied · undo unconfirmed' : koStatus(row.status);
         head.append(title, status); card.appendChild(head);
         const preview = document.createElement('pre'); preview.className = 'scp-journal-entry-preview'; preview.textContent = row.preview || 'No preview captured.'; card.appendChild(preview);
         const meta = document.createElement('div'); meta.className = 'scp-sp-hint';
-        meta.textContent = [row.source || row.kind, row.scope, row.timestamp ? new Date(row.timestamp).toLocaleString() : '', row.manualApplyRequested ? '' : row.history.join(' → ')].filter(Boolean).join(' · '); card.appendChild(meta);
-        if (row.reason) { const reason = document.createElement('div'); reason.className = 'scp-journal-entry-reason'; reason.textContent = row.reason; card.appendChild(reason); }
+        meta.textContent = [koKind(row.source || row.kind), koKind(row.scope), row.timestamp ? new Date(row.timestamp).toLocaleString() : '', row.manualApplyRequested ? '' : row.history.map(koStatus).join(' → ')].filter(Boolean).join(' · '); card.appendChild(meta);
+        if (row.reason) { const reason = document.createElement('div'); reason.className = 'scp-journal-entry-reason'; reason.textContent = koHistoryReason(row.reason); card.appendChild(reason); }
         const actions = document.createElement('div'); actions.className = 'scp-journal-entry-actions';
         const diff = document.createElement('button'); diff.type = 'button'; diff.textContent = 'Diff';
         diff.addEventListener('click', async () => {
