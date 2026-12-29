@@ -17257,14 +17257,14 @@ async function applyRegexIfEnabled(text, isUser, depth, checkCurrent) {
 const SM = { msg:0, regen:1, sess:2, tokIn:3, tokOut:4, qp:5, lb:6, edit:7 };
 const _STAT_N = 8;
 const _STAT_META = [
-    { key:'msg',   label:'Messages',    color:'#7c6dfa', icon:'fa-message' },
-    { key:'regen', label:'Regens',      color:'#4caf7d', icon:'fa-rotate-right' },
-    { key:'sess',  label:'세션 목록',    color:'#ffb432', icon:'fa-list' },
-    { key:'tokIn', label:'Tokens In',   color:'#5bc0eb', icon:'fa-arrow-right-to-bracket' },
-    { key:'tokOut',label:'Tokens Out',  color:'#f06292', icon:'fa-arrow-right-from-bracket' },
-    { key:'qp',    label:'QPrompts',    color:'#ff8a65', icon:'fa-bolt' },
-    { key:'lb',    label:'LB Changes',  color:'#ab47bc', icon:'fa-book-open' },
-    { key:'edit',  label:'Edits',       color:'#78909c', icon:'fa-pen-to-square' },
+    { key:'msg',   label:'메시지',    color:'#7c6dfa', icon:'fa-message' },
+    { key:'regen', label:'다시 생성',      color:'#4caf7d', icon:'fa-rotate-right' },
+    { key:'sess',  label:'대화 수',    color:'#ffb432', icon:'fa-list' },
+    { key:'tokIn', label:'입력 토큰',   color:'#5bc0eb', icon:'fa-arrow-right-to-bracket' },
+    { key:'tokOut',label:'출력 토큰',  color:'#f06292', icon:'fa-arrow-right-from-bracket' },
+    { key:'qp',    label:'빠른 요청',    color:'#ff8a65', icon:'fa-bolt' },
+    { key:'lb',    label:'로어북 변경',  color:'#ab47bc', icon:'fa-book-open' },
+    { key:'edit',  label:'편집',       color:'#78909c', icon:'fa-pen-to-square' },
 ];
 
 function _ensureStats() {
@@ -17422,13 +17422,13 @@ function renderStatsPane(container) {
         return row;
     };
 
-    controls.appendChild(mkPillRow('Scope',
-        [['g','Global'],['c','Character'],['ch','Chat']],
+    controls.appendChild(mkPillRow('집계 범위',
+        [['g','전체'],['c','이 캐릭터'],['ch','이 채팅']],
         'scope',
         () => { refreshStatCards(container); refreshStatsChart(container); }
     ));
-    controls.appendChild(mkPillRow('Period',
-        [['day','30 Days'],['week','12 Weeks'],['month','12 Mo'],['year','All Years']],
+    controls.appendChild(mkPillRow('그래프 기간',
+        [['day','30일'],['week','12주'],['month','12개월'],['year','전체 기간']],
         'period',
         () => refreshStatsChart(container)
     ));
@@ -17449,9 +17449,9 @@ function renderStatsPane(container) {
     danger.innerHTML = `<div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> 주의가 필요한 작업</div>`;
     const resetBtn = document.createElement('button');
     resetBtn.className = 'scp-action-btn scp-sp-danger-btn';
-    resetBtn.innerHTML = '<i class="fa-solid fa-trash"></i><span>Reset Statistics</span>';
+    resetBtn.innerHTML = '<i class="fa-solid fa-trash"></i><span>사용 통계 초기화</span>';
     resetBtn.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type:'confirm', title:'Reset Statistics', message:'Delete ALL collected statistics permanently? This cannot be undone.', delayConfirm:3 });
+        const ok = await showCustomDialog({ type:'confirm', title:'사용 통계 초기화', message:'모든 사용 통계를 삭제할까요? 삭제한 통계는 복구할 수 없어요.', delayConfirm:3 });
         if (!ok) return;
         getSettings().stats = { g:{}, c:{}, ch:{} };
         saveSettings();
