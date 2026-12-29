@@ -69,6 +69,31 @@ export function getCharInfo() {
     };
 }
 
+let _personas = null;
+/** personas.js exports the live user_avatar binding; getContext() does not expose it. */
+export async function loadPersonaModule() {
+    const path = '/scripts/personas.js';
+    try { _personas = await import(path); } catch (_) {}
+}
+
+/** The avatar file name that identifies the active persona, or '' when it cannot be determined safely. */
+export function getActivePersonaId() {
+    const ctx = SillyTavern.getContext();
+    const settings = ctx.powerUserSettings || window.power_user || {};
+    let id = _personas?.user_avatar || window.user_avatar || ctx.user_avatar || ctx.userAvatar || ctx.personaId || ctx.activePersonaId || ctx.active_persona_id;
+    if (typeof id === 'object' && id !== null) id = id.avatarId || id.avatar_id || id.user_avatar || id.userAvatar || id.id;
+    if (!id && typeof document !== 'undefined') {
+        const selected = document.querySelector('#user_avatar_block .avatar-container.selected, #persona_container .avatar-container.selected, .persona_selected');
+        id = selected?.getAttribute?.('data-avatar-id') || selected?.dataset?.avatarId;
+    }
+    if (id) return String(id);
+    // The persona list is paginated, so the selected tile may be absent. Accept only one exact match.
+    const matches = Object.entries(settings.persona_descriptions || {}).filter(([key, value]) =>
+        (typeof value === 'string' ? value : value?.description || '') === (settings.persona_description || '') &&
+        (!settings.personas || settings.personas[key] === ctx.name1));
+    return matches.length === 1 ? matches[0][0] : '';
+}
+
 export function getUserPersona({ expand = true } = {}) {
     const ctx = SillyTavern.getContext();
 
@@ -84,15 +109,7 @@ export function getUserPersona({ expand = true } = {}) {
 
     try {
         const pu = window.power_user || ctx.powerUserSettings || {};
-        let personaId = window.user_avatar || ctx.user_avatar || ctx.userAvatar || ctx.personaId || ctx.activePersonaId || ctx.active_persona_id;
-        if (!personaId && typeof document !== 'undefined') {
-            const selected = document.querySelector('#user_avatar_block .avatar-container.selected, #persona_container .avatar-container.selected, .persona_selected');
-            if (selected) personaId = selected.getAttribute('data-avatar-id') || selected.dataset?.avatarId;
-        }
-        if (typeof personaId === 'object' && personaId !== null) {
-            personaId = personaId.avatarId || personaId.avatar_id || personaId.user_avatar || personaId.userAvatar || personaId.id;
-        }
-
+        const personaId = getActivePersonaId();
         if (personaId && pu.persona_descriptions) {
             const pd = pu.persona_descriptions[personaId];
             if (typeof pd === 'string') return pd;

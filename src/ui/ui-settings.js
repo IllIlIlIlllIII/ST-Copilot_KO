@@ -188,9 +188,9 @@ const _SETTINGS_DEF = [
     { key: 'contextDepth', stId: 'scp-depth-slider', spId: 'scp-sp-depth-slider', type: 'slider', toVal: Number,
       stValId: 'scp-depth-val', spValId: 'scp-sp-depth-val', updCtx: true, profileKey: true },
     { key: 'contextAcknowledgementEnabled', stId: null, spId: 'scp-sp-context-ack-enabled', type: 'checkbox', updCtx: true, profileKey: true,
-      onChange: () => _resetOvElToEffective('contextAcknowledgementEnabled') },
+    },
     { key: 'contextAcknowledgementText', stId: null, spId: 'scp-sp-context-ack-text', type: 'textarea', updCtx: true, profileKey: true,
-      onChange: () => _resetOvElToEffective('contextAcknowledgementText') },
+    },
     { key: 'localHistoryLimit',   stId: 'scp-history-limit',    spId: 'scp-sp-history-limit',    type: 'input',    toVal: Number, updCtx: true, profileKey: true },
     { key: 'includeCharacterCard', stId: 'scp-include-char-card', spId: 'scp-sp-include-char-card', type: 'checkbox',
       fromSetting: s => s.includeCharacterCard !== false, updCtx: true, profileKey: true,
@@ -263,17 +263,17 @@ const _SETTINGS_DEF = [
 
 // charEditFields
 const _CE_FIELDS_DEF = [
-    { fk: 'creator_notes', stId: 'scp-ce-creator-notes', spId: 'scp-sp-ce-creator-notes', ovId: 'scp-sp-ov-ce-creator-notes' },
-    { fk: 'tags',                      stId: 'scp-ce-tags',           spId: 'scp-sp-ce-tags',           ovId: 'scp-sp-ov-ce-tags' },
-    { fk: 'description',               stId: 'scp-ce-description',    spId: 'scp-sp-ce-description',    ovId: 'scp-sp-ov-ce-description' },
-    { fk: 'personality',               stId: 'scp-ce-personality',    spId: 'scp-sp-ce-personality',    ovId: 'scp-sp-ov-ce-personality' },
-    { fk: 'scenario',                  stId: 'scp-ce-scenario',       spId: 'scp-sp-ce-scenario',       ovId: 'scp-sp-ov-ce-scenario' },
-    { fk: 'first_mes',                 stId: 'scp-ce-first-mes',      spId: 'scp-sp-ce-first-mes',      ovId: 'scp-sp-ov-ce-first-mes' },
-    { fk: 'mes_example',               stId: 'scp-ce-mes-example',    spId: 'scp-sp-ce-mes-example',    ovId: 'scp-sp-ov-ce-mes-example' },
-    { fk: 'authors_note',              stId: 'scp-ce-authors-note',   spId: 'scp-sp-ce-authors-note',   ovId: 'scp-sp-ov-ce-authors-note' },
-    { fk: 'system_prompt',             stId: 'scp-ce-system-prompt',  spId: 'scp-sp-ce-system-prompt',  ovId: 'scp-sp-ov-ce-system-prompt' },
-    { fk: 'post_history_instructions', stId: 'scp-ce-post-history',   spId: 'scp-sp-ce-post-history',   ovId: 'scp-sp-ov-ce-post-history' },
-    { fk: 'alternate_greetings',       stId: 'scp-ce-alt-greetings',  spId: 'scp-sp-ce-alt-greetings',  ovId: 'scp-sp-ov-ce-alt-greetings', altGreetingPicker: true },
+    { fk: 'creator_notes', stId: 'scp-ce-creator-notes', spId: 'scp-sp-ce-creator-notes' },
+    { fk: 'tags',                      stId: 'scp-ce-tags',           spId: 'scp-sp-ce-tags' },
+    { fk: 'description',               stId: 'scp-ce-description',    spId: 'scp-sp-ce-description' },
+    { fk: 'personality',               stId: 'scp-ce-personality',    spId: 'scp-sp-ce-personality' },
+    { fk: 'scenario',                  stId: 'scp-ce-scenario',       spId: 'scp-sp-ce-scenario' },
+    { fk: 'first_mes',                 stId: 'scp-ce-first-mes',      spId: 'scp-sp-ce-first-mes' },
+    { fk: 'mes_example',               stId: 'scp-ce-mes-example',    spId: 'scp-sp-ce-mes-example' },
+    { fk: 'authors_note',              stId: 'scp-ce-authors-note',   spId: 'scp-sp-ce-authors-note' },
+    { fk: 'system_prompt',             stId: 'scp-ce-system-prompt',  spId: 'scp-sp-ce-system-prompt' },
+    { fk: 'post_history_instructions', stId: 'scp-ce-post-history',   spId: 'scp-sp-ce-post-history' },
+    { fk: 'alternate_greetings',       stId: 'scp-ce-alt-greetings',  spId: 'scp-sp-ce-alt-greetings', altGreetingPicker: true },
 ];
 
 // Acknowledgement overrides stay explicit until the user clears them, even when they match global settings.
@@ -281,37 +281,6 @@ const _EXPLICIT_OVERRIDE_KEYS = new Set([
     'contextAcknowledgementEnabled', 'contextAcknowledgementText',
     'systemPrompt', 'charEditPrompt', 'lorebookManagePrompt', 'chatEditPrompt', 'promptProposalGuidance',
 ]);
-
-// Mapping override keys to elements (for the override reset button)
-const _OV_EL_MAP = {
-    contextDepth: ['scp-sp-ov-depth-slider', 'scp-sp-ov-depth-val'],
-    contextAcknowledgementEnabled: ['scp-sp-ov-context-ack-enabled'],
-    contextAcknowledgementText: ['scp-sp-ov-context-ack-text'],
-    thinkingEffort: ['scp-sp-ov-thinking-effort'],
-    maxTokens: ['scp-sp-ov-max-tokens'],           localHistoryLimit: ['scp-sp-ov-history-limit'],
-    reasoningTrimStrings: ['scp-sp-ov-reasoning-trim'], systemPrompt: ['scp-sp-ov-sysprompt'],
-    connectionSource: ['scp-sp-ov-conn-source'],   customUrl: ['scp-sp-ov-custom-url'],
-    customKey: ['scp-sp-ov-custom-key'],           customModel: ['scp-sp-ov-custom-model'],
-    connectionProfileId: ['scp-sp-ov-conn-profile'],
-    includeCharacterCard: ['scp-sp-ov-include-char-card'],
-    includeUserPersonality: ['scp-sp-ov-include-persona'],
-    includeAlternateSwipes: ['scp-sp-ov-include-alt-swipes'], applyRegexToContext: ['scp-sp-ov-apply-regex'],
-    charEditAIEnabled: ['scp-sp-ov-char-edit-enabled'], charEditPrompt: ['scp-sp-ov-char-edit-prompt'],
-    lorebookAIManageEnabled: ['scp-sp-ov-lb-ai-enabled'], lorebookManagePrompt: ['scp-sp-ov-lb-manage-prompt'],
-    lorebookAutoKeyword: ['scp-sp-ov-lb-auto-kw'], chatEditAIEnabled: ['scp-sp-ov-chat-edit-enabled'],
-    chatEditPrompt: ['scp-sp-ov-chat-edit-prompt'],
-    includeSystemPrompt: ['scp-sp-ov-import-default'],
-    nativePromptProposals: ['scp-sp-ov-native-proposals'],
-    promptProposalGuidance: ['scp-sp-ov-proposal-guidance'],
-    charField_creator_notes: ['scp-sp-ov-ce-creator-notes'],
-    charField_tags: ['scp-sp-ov-ce-tags'],                 charField_description: ['scp-sp-ov-ce-description'],
-    charField_personality: ['scp-sp-ov-ce-personality'],   charField_scenario: ['scp-sp-ov-ce-scenario'],
-    charField_first_mes: ['scp-sp-ov-ce-first-mes'],       charField_mes_example: ['scp-sp-ov-ce-mes-example'],
-    charField_authors_note: ['scp-sp-ov-ce-authors-note'], charField_system_prompt: ['scp-sp-ov-ce-system-prompt'],
-    charField_post_history_instructions: ['scp-sp-ov-ce-post-history'],
-    charField_alternate_greetings: ['scp-sp-ov-ce-alt-greetings'],
-    forceStreaming: [],
-};
 
 // Profile keys
 const _PROFILE_KEYS = [
@@ -381,8 +350,6 @@ export function loadProfile(name) {
     if (typeof updateSettingsUI === 'function') updateSettingsUI();
     _takeProfileSnapshot(); state.configDirty = false; _updateDirtyDots();
     _pruneMatchingOverrides();
-    _resetOvElToEffective('contextAcknowledgementEnabled');
-    _resetOvElToEffective('contextAcknowledgementText');
 }
 
 export function deleteProfile(name) {
@@ -449,15 +416,14 @@ export async function updateProfilesList() {
 }
 
 export async function updateSPConnProfileList() {
-    const selIds = ['scp-sp-conn-profile', 'scp-sp-ov-conn-profile'];
-    const s = getSettings(); const eff = getEffectiveSettings();
+    const selIds = ['scp-sp-conn-profile'];
+    const s = getSettings();
     const ctx = SillyTavern.getContext(); const service = ctx.ConnectionManagerRequestService;
     let profiles = [];
     try { profiles = service?.getSupportedProfiles?.() ?? ctx.extensionSettings?.connectionManager?.profiles ?? []; } catch {}
     selIds.forEach(sid => {
         const sel = document.getElementById(sid); if (!sel) return;
-        const isOv = sid === 'scp-sp-ov-conn-profile';
-        let targetVal = isOv ? (eff.connectionProfileId || '') : (s.connectionProfileId || '');
+        let targetVal = s.connectionProfileId || '';
         sel.innerHTML = '<option value="">-- Select Profile --</option>';
         if (targetVal && !profiles.some(p => p.id === targetVal)) { const o = document.createElement('option'); o.value = targetVal; o.textContent = 'Unavailable profile · select another'; sel.append(o); }
         profiles.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.appendChild(o); });
@@ -507,6 +473,22 @@ export function isThemeDirty() {
     return true;
 }
 
+let _themeAdvancedOpen = false;
+
+function applyThemePreset(key) {
+    const s = getSettings();
+    s.customTheme = { ...THEME_PRESETS[key] }; s.activeThemeProfile = '';
+    // A see-through window mixes SillyTavern's background into the theme and hurts contrast.
+    if (key === 'light' || key === 'native') {
+        s.opacity = 100;
+        if (!state.ghostModeActive) document.getElementById('scp-window')?.style.setProperty('opacity', '1');
+        for (const id of ['scp-opacity-slider', 'scp-sp-opacity-slider']) { const input = document.getElementById(id); if (input) input.value = '100'; }
+        for (const id of ['scp-opacity-val', 'scp-sp-opacity-val']) { const label = document.getElementById(id); if (label) label.textContent = '100%'; }
+    }
+    saveSettings(); _clearDirty('theme'); applyCustomTheme(s.customTheme);
+    ['scp-theme-section', 'scp-sp-theme-section'].forEach(id => { const container = document.getElementById(id); if (container) buildThemeEditor(container); });
+}
+
 export function buildThemeEditor(containerOverride) {
     const container = containerOverride || document.getElementById('scp-theme-section'); if (!container) return;
     container.innerHTML = '';
@@ -515,26 +497,48 @@ export function buildThemeEditor(containerOverride) {
         s.savedThemes = { 'Default': { ...THEME_PRESETS.default } }; s.activeThemeProfile = 'Default';
         s.customTheme = { ...s.savedThemes['Default'] }; saveSettings();
     }
+    // Three everyday choices. Saved themes and single colours stay available under the fold.
+    const matches = key => THEME_VAR_DEFS.every(d => (s.customTheme?.[d.key] || '') === (THEME_PRESETS[key][d.key] || ''));
+    const modes = [['light', '라이트', '흰색 · 파랑', 'sun'], ['default', '다크', '검정 · 회색', 'moon'], ['native', '실리태번 테마', '지금 테마 따라가기', 'palette']];
+    const active = modes.find(([key]) => matches(key))?.[0];
+    const picker = document.createElement('div'); picker.className = 'scp-theme-modes'; picker.setAttribute('role', 'radiogroup'); picker.setAttribute('aria-label', '화면 테마');
+    for (const [key, name, hint, icon] of modes) {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'scp-theme-mode'; button.dataset.theme = key;
+        button.setAttribute('role', 'radio'); button.setAttribute('aria-checked', String(key === active));
+        button.innerHTML = `<i class="fa-solid fa-${icon}" aria-hidden="true"></i><b>${name}</b><small>${hint}</small>`;
+        button.addEventListener('click', async () => {
+            if (key === active) return;
+            if (isThemeDirty() && !await showCustomDialog({ type: 'confirm', title: '테마 바꾸기', message: '직접 바꾼 색을 아직 저장하지 않았어요. 저장하지 않고 테마를 바꿀까요?' })) return;
+            applyThemePreset(key);
+        });
+        picker.append(button);
+    }
+    container.append(picker);
+    if (!active) { const note = document.createElement('p'); note.className = 'scp-theme-note'; note.textContent = '지금은 직접 꾸민 테마를 쓰고 있어요. 위에서 고르면 바로 바뀌어요.'; container.append(note); }
+    const advanced = document.createElement('details'); advanced.className = 'scp-theme-advanced'; advanced.open = _themeAdvancedOpen;
+    advanced.addEventListener('toggle', () => { if (advanced.isConnected) _themeAdvancedOpen = advanced.open; });
+    advanced.innerHTML = '<summary>직접 꾸미기 · 다른 색상 테마와 세부 색상</summary>';
+    container.append(advanced);
     const profileRow = document.createElement('div'); profileRow.className = 'scp-profile-bar'; profileRow.style.marginBottom = '12px';
     profileRow.innerHTML = `
         <select id="scp-theme-profile-select"></select>
-        <button class="scp-profile-icon-btn" id="scp-theme-save" title="Save current theme"><i class="fa-solid fa-floppy-disk"></i></button>
-        <button class="scp-profile-icon-btn" id="scp-theme-create" title="Create new theme"><i class="fa-solid fa-plus"></i></button>
-        <button class="scp-profile-icon-btn" id="scp-theme-duplicate" title="Duplicate theme"><i class="fa-solid fa-copy"></i></button>
-        <button class="scp-profile-icon-btn" id="scp-theme-rename" title="Rename theme"><i class="fa-solid fa-pen"></i></button>
-        <button class="scp-profile-icon-btn danger" id="scp-theme-delete" title="Delete theme"><i class="fa-solid fa-trash"></i></button>
-        <button class="scp-profile-icon-btn" id="scp-theme-export" title="Export theme"><i class="fa-solid fa-file-export"></i></button>
-        <button class="scp-profile-icon-btn" id="scp-theme-import" title="Import theme"><i class="fa-solid fa-file-import"></i></button>`;
-    container.appendChild(profileRow);
+        <button class="scp-profile-icon-btn" id="scp-theme-save" title="지금 색 저장"><i class="fa-solid fa-floppy-disk"></i></button>
+        <button class="scp-profile-icon-btn" id="scp-theme-create" title="새 테마 만들기"><i class="fa-solid fa-plus"></i></button>
+        <button class="scp-profile-icon-btn" id="scp-theme-duplicate" title="복제"><i class="fa-solid fa-copy"></i></button>
+        <button class="scp-profile-icon-btn" id="scp-theme-rename" title="이름 바꾸기"><i class="fa-solid fa-pen"></i></button>
+        <button class="scp-profile-icon-btn danger" id="scp-theme-delete" title="삭제"><i class="fa-solid fa-trash"></i></button>
+        <button class="scp-profile-icon-btn" id="scp-theme-export" title="파일로 내보내기"><i class="fa-solid fa-file-export"></i></button>
+        <button class="scp-profile-icon-btn" id="scp-theme-import" title="파일에서 불러오기"><i class="fa-solid fa-file-import"></i></button>`;
+    advanced.appendChild(profileRow);
     const sel = profileRow.querySelector('#scp-theme-profile-select');
-    const optGrpDefault = document.createElement('optgroup'); optGrpDefault.label = 'Default Presets';
+    const optGrpDefault = document.createElement('optgroup'); optGrpDefault.label = '기본 테마';
     for (const [key, preset] of Object.entries(THEME_PRESETS)) {
         const opt = document.createElement('option'); opt.value = `__preset__${key}`; opt.textContent = preset.label; optGrpDefault.appendChild(opt);
     }
     sel.appendChild(optGrpDefault);
     const userKeys = Object.keys(s.savedThemes);
     if (userKeys.length) {
-        const optGrpCustom = document.createElement('optgroup'); optGrpCustom.label = 'Custom Themes';
+        const optGrpCustom = document.createElement('optgroup'); optGrpCustom.label = '내가 저장한 테마';
         for (const name of userKeys) {
             const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
             if (name === s.activeThemeProfile) opt.selected = true;
@@ -549,62 +553,49 @@ export function buildThemeEditor(containerOverride) {
     sel.addEventListener('change', async () => {
         const name = sel.value;
         if (isThemeDirty()) {
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Unsaved Changes', message: 'You have unsaved changes. Switch anyway?' });
+            const ok = await showCustomDialog({ type: 'confirm', title: '테마 바꾸기', message: '직접 바꾼 색을 아직 저장하지 않았어요. 저장하지 않고 테마를 바꿀까요?' });
             if (!ok) { sel.value = s.activeThemeProfile ? s.activeThemeProfile : sel.value; return; }
         }
         const s2 = getSettings();
-        if (name.startsWith('__preset__')) {
-            s2.customTheme = { ...THEME_PRESETS[name.replace('__preset__', '')] }; s2.activeThemeProfile = '';
-        } else if (s2.savedThemes[name]) {
+        if (name.startsWith('__preset__')) return applyThemePreset(name.replace('__preset__', ''));
+        if (s2.savedThemes[name]) {
             s2.customTheme = { ...s2.savedThemes[name] }; s2.activeThemeProfile = name;
-        }
-        if (name === '__preset__native') {
-            s2.opacity = 100;
-            if (!state.ghostModeActive) document.getElementById('scp-window')?.style.setProperty('opacity','1');
-            for (const id of ['scp-opacity-slider','scp-sp-opacity-slider']) {
-                const input = document.getElementById(id);
-                if (input) input.value = '100';
-            }
-            for (const id of ['scp-opacity-val','scp-sp-opacity-val']) {
-                const label = document.getElementById(id);
-                if (label) label.textContent = '100%';
-            }
         }
         saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride);
     });
     profileRow.querySelector('#scp-theme-save').addEventListener('click', async () => {
         const val = sel.value;
         if (val.startsWith('__preset__')) {
-            const name = await showCustomDialog({ type: 'prompt', title: 'Save as Custom Theme', message: 'Name for your custom theme:', placeholder: 'My Theme' });
+            const name = await showCustomDialog({ type: 'prompt', title: '내 테마로 저장', message: '테마 이름을 적어 주세요.', placeholder: '내 테마' });
             if (!name?.trim()) return;
-            const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success(`Theme "${name.trim()}" saved`, EXT_DISPLAY); _clearDirty('theme');
+            const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success(`‘${name.trim()}’ 테마를 저장했어요.`, EXT_DISPLAY); _clearDirty('theme');
         } else if (val) {
-            const s2 = getSettings(); s2.savedThemes[val] = { ...s2.customTheme }; saveSettings(); toastr.success(`Theme "${val}" updated`, EXT_DISPLAY); _clearDirty('theme');
+            const s2 = getSettings(); s2.savedThemes[val] = { ...s2.customTheme }; saveSettings(); toastr.success(`‘${val}’ 테마를 저장했어요.`, EXT_DISPLAY); _clearDirty('theme');
         }
     });
     profileRow.querySelector('#scp-theme-create').addEventListener('click', async () => {
-        const name = await showCustomDialog({ type: 'prompt', title: 'New Theme', message: 'Enter name for new theme:', placeholder: 'My New Theme' });
+        const name = await showCustomDialog({ type: 'prompt', title: '새 테마', message: '테마 이름을 적어 주세요.', placeholder: '내 테마' });
         if (!name?.trim()) return;
-        const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success(`Created theme "${name.trim()}"`, EXT_DISPLAY);
+        const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success(`‘${name.trim()}’ 테마를 만들었어요.`, EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-duplicate').addEventListener('click', async () => {
         const val = sel.value; if (!val) return;
         const baseTheme = val.startsWith('__preset__') ? THEME_PRESETS[val.replace('__preset__', '')] : s.savedThemes[val]; if (!baseTheme) return;
-        const defaultName = (val.startsWith('__preset__') ? THEME_PRESETS[val.replace('__preset__', '')].label : val) + ' (Copy)';
-        const name = await showCustomDialog({ type: 'prompt', title: 'Duplicate Theme', message: 'Name for the duplicated theme:', defaultValue: defaultName });
+        const defaultName = (val.startsWith('__preset__') ? THEME_PRESETS[val.replace('__preset__', '')].label : val) + ' (복사본)';
+        const name = await showCustomDialog({ type: 'prompt', title: '테마 복제', message: '복제한 테마의 이름을 적어 주세요.', defaultValue: defaultName });
         if (!name?.trim()) return;
         const s2 = getSettings(); s2.savedThemes[name.trim()] = JSON.parse(JSON.stringify(baseTheme)); s2.activeThemeProfile = name.trim(); s2.customTheme = { ...s2.savedThemes[name.trim()] };
-        saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success(`Theme duplicated as "${name.trim()}"`, EXT_DISPLAY);
+        saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success(`‘${name.trim()}’ 테마로 복제했어요.`, EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-rename').addEventListener('click', async () => {
-        const val = sel.value; if (!val || val.startsWith('__preset__')) { toastr.info('Select a custom theme to rename.', EXT_DISPLAY); return; }
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Theme', message: 'Enter new name:', defaultValue: val });
+        const val = sel.value; if (!val || val.startsWith('__preset__')) { toastr.info('직접 저장한 테마를 골라 주세요.', EXT_DISPLAY); return; }
+        const newName = await showCustomDialog({ type: 'prompt', title: '테마 이름 바꾸기', message: '새 이름을 적어 주세요.', defaultValue: val });
         if (!newName?.trim() || newName.trim() === val) return;
-        const s2 = getSettings(); s2.savedThemes[newName.trim()] = s2.savedThemes[val]; delete s2.savedThemes[val]; s2.activeThemeProfile = newName.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success('Theme renamed.', EXT_DISPLAY);
+        const s2 = getSettings(); s2.savedThemes[newName.trim()] = s2.savedThemes[val]; delete s2.savedThemes[val]; s2.activeThemeProfile = newName.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success('이름을 바꿨어요.', EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-delete').addEventListener('click', async () => {
-        const val = sel.value; if (!val || val.startsWith('__preset__')) { toastr.info('Select a custom theme to delete.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Theme', message: `Delete "${val}"?` }); if (!ok) return;
+        const val = sel.value; if (!val || val.startsWith('__preset__')) { toastr.info('직접 저장한 테마를 골라 주세요.', EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: '테마 삭제', message: `‘${val}’ 테마를 삭제할까요?` }); if (!ok) return;
         const s2 = getSettings(); delete s2.savedThemes[val]; s2.activeThemeProfile = Object.keys(s2.savedThemes)[0] || '';
         s2.customTheme = s2.activeThemeProfile ? { ...s2.savedThemes[s2.activeThemeProfile] } : { ...THEME_PRESETS.default };
         saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success('Deleted.', EXT_DISPLAY);
@@ -624,8 +615,8 @@ export function buildThemeEditor(containerOverride) {
                 if (typeof imported !== 'object' || Array.isArray(imported)) throw new Error('Invalid format');
                 const themeName = (data.name && typeof data.name === 'string') ? data.name : file.name.replace(/\.json$/i, '');
                 const s2 = getSettings(); s2.savedThemes[themeName] = { ...THEME_PRESETS.default, ...imported }; s2.activeThemeProfile = themeName; s2.customTheme = { ...s2.savedThemes[themeName] };
-                saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success(`Theme "${escHtml(themeName)}" imported.`, EXT_DISPLAY);
-            } catch (e) { toastr.error('Invalid theme file.', EXT_DISPLAY); }
+                saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success(`‘${escHtml(themeName)}’ 테마를 불러왔어요.`, EXT_DISPLAY);
+            } catch (e) { toastr.error('테마 파일을 읽을 수 없어요.', EXT_DISPLAY); }
         };
         inp.click();
     });
@@ -650,7 +641,7 @@ export function buildThemeEditor(containerOverride) {
             if (selVal.startsWith('__preset__')) return (THEME_PRESETS[selVal.replace('__preset__', '')] || THEME_PRESETS.default)[def.key] ?? '';
             return THEME_PRESETS.default[def.key] ?? '';
         };
-        const resetBtn = document.createElement('button'); resetBtn.className = 'scp-theme-var-reset'; resetBtn.title = 'Reset to profile default'; resetBtn.textContent = '↺';
+        const resetBtn = document.createElement('button'); resetBtn.className = 'scp-theme-var-reset'; resetBtn.title = '처음 색으로'; resetBtn.textContent = '↺';
         const updateResetState = val => { resetBtn.disabled = !val || val === getDefaultVal(); };
         updateResetState(curVal);
         let _fontDebounce = null;
@@ -679,7 +670,7 @@ export function buildThemeEditor(containerOverride) {
         wrap.appendChild(preview); wrap.appendChild(input); wrap.appendChild(resetBtn);
         item.appendChild(label); item.appendChild(wrap); grid.appendChild(item);
     }
-    container.appendChild(grid);
+    advanced.appendChild(grid);
 }
 
 // ─── Settings Engine ──────────────────────────────────────────────────────────
@@ -814,66 +805,11 @@ function _syncCharFieldsMasterUI() {
         container.classList.toggle('scp-ce-fields-disabled', !globalEnabled);
         container.querySelectorAll('input, button, select').forEach(node => { node.disabled = !globalEnabled; });
     }
-    const ovContainer = document.getElementById('scp-sp-ov-ce-fields-list');
-    if (ovContainer) {
-        const ov = getSessionOverrides();
-        const effEnabled = getEffectiveSettings().includeCharacterCard !== false;
-        ovContainer.classList.toggle('scp-ce-fields-disabled', !effEnabled);
-        ovContainer.querySelectorAll('input, select').forEach(node => { node.disabled = !effEnabled; });
-        ovContainer.querySelectorAll('.scp-sp-ov-clear[data-ovkey]').forEach(btn => {
-            btn.disabled = !effEnabled || !(btn.dataset.ovkey in ov);
-        });
-    }
 }
 
 function _bindAllSettings() {
     _SETTINGS_DEF.forEach(_bindSetting);
     _CE_FIELDS_DEF.forEach(_bindCeField);
-}
-
-function _syncOvToGlobal(key, newVal) {
-    const s = getSettings();
-    const globalVal = key.startsWith('charField_') ? (s.charEditFields || {})[key.replace('charField_', '')] !== false : s[key];
-    const matchesGlobal = typeof globalVal === 'boolean' ? newVal === globalVal : String(newVal) === String(globalVal);
-    const inheritsGlobal = !_EXPLICIT_OVERRIDE_KEYS.has(key) && matchesGlobal;
-    setSessionOverride(key, inheritsGlobal ? undefined : newVal);
-    updateSPOverrideIndicators();
-    import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession()));
-}
-
-function _resetOvElToEffective(key) {
-    const eff = getEffectiveSettings();
-    (_OV_EL_MAP[key] || []).forEach(id => {
-        const el = document.getElementById(id); if (!el) return;
-        if (id.endsWith('-depth-val') || (id.endsWith('-val') && !id.endsWith('slider'))) {
-            el.textContent = eff.contextDepth ?? 15; return;
-        }
-        if (el.type === 'checkbox') {
-            el.checked = key.startsWith('charField_') ? (getSettings().charEditFields || {})[key.replace('charField_', '')] !== false : !!eff[key];
-        } else if (el.type === 'range') {
-            el.value = eff[key] ?? 15;
-        } else if (key === 'promptProposalGuidance') {
-            el.value = '';
-        } else {
-            el.value = eff[key] ?? '';
-        }
-    });
-    if (key === 'includeSystemPrompt' || key === 'nativePromptProposals') {
-        import('./ui-prompt-manager.js').then(m => m.refreshPromptManager?.());
-    }
-    if (key === 'connectionSource') {
-        const val = eff.connectionSource ?? 'default';
-        const pg = document.getElementById('scp-sp-ov-profile-group'); const cg = document.getElementById('scp-sp-ov-custom-profile-group');
-        if (pg) pg.style.display = val === 'profile' ? '' : 'none';
-        if (cg) cg.style.display = val === 'custom' ? '' : 'none';
-    }
-    if (key === 'forceStreaming') {
-        const val = eff.forceStreaming === true ? 'on' : (eff.forceStreaming === false ? 'auto' : (eff.forceStreaming || 'auto'));
-        document.querySelectorAll('.scp-ov-stream-btn').forEach(b => {
-            const active = b.dataset.stream === val; b.classList.toggle('active', active);
-            b.style.color = active ? 'var(--scp-accent)' : ''; b.style.borderColor = active ? 'var(--scp-accent-dim)' : ''; b.style.background = active ? 'var(--scp-accent-bg)' : '';
-        });
-    }
 }
 
 // ─── UI Sync ──────────────────────────────────────────────────────────────────
@@ -886,19 +822,11 @@ export function syncOverlayUI(key, val) {
     }
     if (key === 'forceStreaming') {
         const sv = val === true ? 'on' : (val === false ? 'auto' : (val || 'auto'));
-        document.querySelectorAll('.scp-stream-btn:not(.scp-ov-stream-btn)').forEach(b => b.classList.toggle('active', b.dataset.stream === sv));
-        if (!('forceStreaming' in getSessionOverrides())) document.querySelectorAll('.scp-ov-stream-btn').forEach(b => b.classList.toggle('active', b.dataset.stream === sv));
+        document.querySelectorAll('.scp-stream-btn').forEach(b => b.classList.toggle('active', b.dataset.stream === sv));
         return;
     }
     if (key === 'connectionSource') { _applyConnectionSourceVisibility(val); return; }
     if (key === 'contextDepth') { const dv = document.getElementById('scp-sp-depth-val'); if (dv) dv.textContent = val ?? 15; }
-    if (key in getSessionOverrides()) return;
-    if (key.startsWith('charField_')) {
-        const ceDef = _CE_FIELDS_DEF.find(d => d.fk === key.replace('charField_', ''));
-        if (ceDef) { const el = document.getElementById(ceDef.ovId); if (el) el.checked = !!val; }
-        return;
-    }
-    if (_OV_EL_MAP[key]) _resetOvElToEffective(key);
 }
 
 export function updateSettingsUI() {
@@ -933,7 +861,7 @@ export function updateSettingsUI() {
 }
 
 export function syncSPFromSettings() {
-    const s = getSettings(); const ov = getSessionOverrides(); const eff = getEffectiveSettings();
+    const s = getSettings();
     import('./ui-chat.js').then(m => { if (m.updateDepthSlidersMax) m.updateDepthSlidersMax(); });
 
     for (const def of _SETTINGS_DEF) {
@@ -948,84 +876,43 @@ export function syncSPFromSettings() {
     }
 
     const streamVal = s.forceStreaming === true ? 'on' : (s.forceStreaming === false ? 'auto' : (s.forceStreaming || 'auto'));
-    document.querySelectorAll('.scp-stream-btn:not(.scp-ov-stream-btn)').forEach(b => { b.classList.toggle('active', b.dataset.stream === streamVal); b.style.color = ''; b.style.borderColor = ''; b.style.background = ''; });
+    document.querySelectorAll('.scp-stream-btn').forEach(b => { b.classList.toggle('active', b.dataset.stream === streamVal); b.style.color = ''; b.style.borderColor = ''; b.style.background = ''; });
     _applyConnectionSourceVisibility(s.connectionSource ?? 'default');
     refreshSPProfilesDropdown(); updateSPConnProfileList();
 
-    // ── Session Override UI ──
-    const g  = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
-    const gC = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
-
-    const ovDs = document.getElementById('scp-sp-ov-depth-slider'); const ovDv = document.getElementById('scp-sp-ov-depth-val');
-    if (ovDs) ovDs.value = eff.contextDepth ?? 15; if (ovDv) ovDv.textContent = eff.contextDepth ?? 15;
-
-    g('scp-sp-ov-conn-source', eff.connectionSource ?? 'default');
-    const ovPg = document.getElementById('scp-sp-ov-profile-group'); const ovCus = document.getElementById('scp-sp-ov-custom-profile-group');
-    if (ovPg) ovPg.style.display = eff.connectionSource === 'profile' ? '' : 'none';
-    if (ovCus) ovCus.style.display = eff.connectionSource === 'custom' ? '' : 'none';
-    g('scp-sp-ov-conn-profile', eff.connectionProfileId ?? '');
-
-    const ovi = (id, key) => { const el = document.getElementById(id); if (el) el.value = key in ov ? (ov[key] ?? '') : ''; };
-    ovi('scp-sp-ov-custom-url', 'customUrl'); ovi('scp-sp-ov-custom-key', 'customKey'); ovi('scp-sp-ov-custom-model', 'customModel');
-    ovi('scp-sp-ov-thinking-effort', 'thinkingEffort');
-    ovi('scp-sp-ov-max-tokens', 'maxTokens'); ovi('scp-sp-ov-history-limit', 'localHistoryLimit');
-    ovi('scp-sp-ov-reasoning-trim', 'reasoningTrimStrings'); ovi('scp-sp-ov-sysprompt', 'systemPrompt');
-    ovi('scp-sp-ov-char-edit-prompt', 'charEditPrompt'); ovi('scp-sp-ov-lb-manage-prompt', 'lorebookManagePrompt'); ovi('scp-sp-ov-chat-edit-prompt', 'chatEditPrompt');
-    ovi('scp-sp-ov-proposal-guidance', 'promptProposalGuidance');
-
-    gC('scp-sp-ov-include-char-card', eff.includeCharacterCard !== false);
-    gC('scp-sp-ov-include-persona', eff.includeUserPersonality);
-    gC('scp-sp-ov-include-alt-swipes', eff.includeAlternateSwipes); gC('scp-sp-ov-apply-regex', eff.applyRegexToContext);
-    gC('scp-sp-ov-context-ack-enabled', eff.contextAcknowledgementEnabled);
-    g('scp-sp-ov-context-ack-text', eff.contextAcknowledgementText);
-    gC('scp-sp-ov-char-edit-enabled',  'charEditAIEnabled'        in ov ? ov.charEditAIEnabled        : s.charEditAIEnabled);
-    gC('scp-sp-ov-lb-ai-enabled',      'lorebookAIManageEnabled'  in ov ? ov.lorebookAIManageEnabled  : s.lorebookAIManageEnabled);
-    gC('scp-sp-ov-chat-edit-enabled',  'chatEditAIEnabled'        in ov ? ov.chatEditAIEnabled        : s.chatEditAIEnabled);
-    gC('scp-sp-ov-lb-auto-kw',         'lorebookAutoKeyword'      in ov ? ov.lorebookAutoKeyword      : s.lorebookAutoKeyword);
-    gC('scp-sp-ov-import-default',     'includeSystemPrompt'      in ov ? ov.includeSystemPrompt      : s.includeSystemPrompt);
-    gC('scp-sp-ov-native-proposals',   'nativePromptProposals'    in ov ? ov.nativePromptProposals    : s.nativePromptProposals);
-
-    const ovStreamVal = eff.forceStreaming === true ? 'on' : (eff.forceStreaming === false ? 'auto' : (eff.forceStreaming || 'auto'));
-    document.querySelectorAll('.scp-ov-stream-btn').forEach(b => {
-        const active = b.dataset.stream === ovStreamVal; b.classList.toggle('active', active);
-        b.style.color = active ? 'var(--scp-accent)' : ''; b.style.borderColor = active ? 'var(--scp-accent-dim)' : ''; b.style.background = active ? 'var(--scp-accent-bg)' : '';
-    });
-    for (const ceDef of _CE_FIELDS_DEF) {
-        const ovKey = 'charField_' + ceDef.fk;
-        const val = ovKey in ov ? !!ov[ovKey] : (s.charEditFields || {})[ceDef.fk] !== false;
-        const el = document.getElementById(ceDef.ovId); if (el) el.checked = val;
-    }
-    const altGrOvEl = document.getElementById('scp-sp-ov-ce-alt-greetings');
-    if (altGrOvEl) {
-        const picker = document.getElementById('scp-sp-ov-ce-alt-greetings-picker');
-        if (picker) picker.style.display = altGrOvEl.checked ? '' : 'none';
-        import('../features/feature-character-ui.js').then(m => m.refreshAltGreetingsPickers());
-    }
-    updateSPOverrideIndicators();
     buildThemeEditor(document.getElementById('scp-sp-theme-section'));
     buildBackgroundSettingsUI(document.getElementById('scp-sp-bg-settings'));
     import('./ui-window.js').then(m => m._setupBgUpload('scp-sp-bg-upload-btn', 'scp-sp-bg-url', () => _syncBgToOverlay()));
     import('../features/feature-memory.js').then(m => m.updateMemoryDot());
 }
 
-export function updateSPOverrideIndicators() {
-    const ov = getSessionOverrides();
-    document.querySelectorAll('.scp-sp-ov-label[data-ovkey]').forEach(l => l.classList.toggle('has-override', l.dataset.ovkey in ov));
-    document.querySelectorAll('.scp-sp-ov-clear[data-ovkey]').forEach(btn => {
-        const active = btn.dataset.ovkey in ov; btn.classList.toggle('active', active); btn.disabled = !active;
-    });
-    _syncCharFieldsMasterUI();
+// The per-chat settings tab is gone. Overrides saved by older versions still win over the defaults,
+// so they are listed on the settings page until the user clears them.
+const _OVERRIDE_LABELS = {
+    connectionSource: '연결 방식', connectionProfileId: '연결 프로필', customUrl: 'API 주소', customKey: 'API 키', customModel: '모델명',
+    thinkingEffort: 'AI가 고민하는 정도', maxTokens: '답변 최대 길이', forceStreaming: '작성 중 보여 주기', contextDepth: '보낼 최근 채팅 수',
+    localHistoryLimit: '세션 기록 제한', reasoningTrimStrings: '추론 문구 제거', includeCharacterCard: '캐릭터 정보 보내기',
+    includeUserPersonality: '페르소나 보내기', includeAlternateSwipes: '다른 답변 후보 포함', applyRegexToContext: '정규식 적용',
+    contextAcknowledgementEnabled: '컨텍스트 확인 문구 전송', contextAcknowledgementText: '컨텍스트 확인 문구',
+    systemPrompt: 'AI의 기본 말투와 역할', charEditAIEnabled: '캐릭터 편집 허용', charEditPrompt: '캐릭터 편집 규칙',
+    lorebookAIManageEnabled: '로어북 편집 허용', lorebookManagePrompt: '로어북 편집 규칙', lorebookAutoKeyword: '키워드 자동 감지',
+    chatEditAIEnabled: '채팅 편집 허용', chatEditPrompt: '채팅 편집 규칙', includeSystemPrompt: '프리셋 프롬프트 포함',
+    nativePromptProposals: '프리셋 수정 허용', promptProposalGuidance: '프리셋 편집 규칙', altGreetingIndices: '보낼 대체 첫 메시지',
+};
+
+/** Prompt Manager owns stPromptControls and has its own switches, so it is not a leftover. */
+function _leftoverOverrideKeys() {
+    return Object.keys(getSessionOverrides()).filter(key => key !== 'stPromptControls');
 }
 
 export function updateSessionOverrideIndicator() {
-    const has = hasSessionOverrides();
-    const dot = document.getElementById('scp-sp-override-dot'); if (dot) dot.style.display = has ? '' : 'none';
+    const keys = _leftoverOverrideKeys(), has = keys.length > 0;
     const gearDot = document.getElementById('scp-gear-ov-dot'); if (gearDot) gearDot.style.display = has ? '' : 'none';
     document.getElementById('scp-ext-settings-btn')?.classList.toggle('scp-has-overrides', has);
-    updateSPOverrideIndicators();
-    const info = document.getElementById('scp-sp-footer-info');
-    if (info) { const count = Object.keys(getSessionOverrides()).length; info.textContent = count ? `${count} session override${count !== 1 ? 's' : ''} active` : ''; }
-    const ov = getSessionOverrides(); const hasDepthOv = 'contextDepth' in ov;
+    const notice = document.getElementById('scp-sp-override-notice'); if (notice) notice.hidden = !has;
+    const list = document.getElementById('scp-sp-override-list');
+    if (list) list.textContent = [...new Set(keys.map(key => key.startsWith('charField_') ? '보낼 캐릭터 항목' : _OVERRIDE_LABELS[key] || key))].join(', ');
+    const hasDepthOv = keys.includes('contextDepth');
     document.getElementById('scp-depth-slider')?.classList.toggle('scp-slider-overridden', hasDepthOv);
     document.getElementById('scp-depth-val')?.classList.toggle('scp-depth-val-overridden', hasDepthOv);
 }
@@ -1046,11 +933,11 @@ export function openSettingsPanel(tab = 'global') {
             text => { const ta = document.getElementById(getTextId); if (ta) { ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true })); } },
             dictKey
         );
-        mkPresetMgr('scp-sp-prompt-preset-manager',      'scp-sp-ov-sysprompt',       undefined);
-        mkPresetMgr('scp-sp-ov-char-preset-manager',     'scp-sp-ov-char-edit-prompt', 'charEditPromptPresets');
-        mkPresetMgr('scp-sp-ov-lb-preset-manager',       'scp-sp-ov-lb-manage-prompt', 'lbEditPromptPresets');
-        mkPresetMgr('scp-sp-ov-chat-preset-manager',     'scp-sp-ov-chat-edit-prompt', 'chatEditPromptPresets');
-        mkPresetMgr('scp-sp-ov-prompt-edit-preset-manager', 'scp-sp-ov-proposal-guidance', 'promptEditPromptPresets');
+        mkPresetMgr('scp-sp-prompt-preset-manager',      'scp-sp-sysprompt', undefined);
+        mkPresetMgr('scp-sp-char-preset-manager', 'scp-sp-char-edit-prompt', 'charEditPromptPresets');
+        mkPresetMgr('scp-sp-lb-preset-manager', 'scp-sp-lb-manage-prompt', 'lbEditPromptPresets');
+        mkPresetMgr('scp-sp-chat-preset-manager', 'scp-sp-chat-edit-prompt', 'chatEditPromptPresets');
+        mkPresetMgr('scp-sp-prompt-edit-preset-manager', 'scp-sp-proposal-guidance', 'promptEditPromptPresets');
     }).catch(() => {});
     import('../features/feature-character-ui.js').then(m => m.refreshAltGreetingsPickers());
     overlay.style.display = 'flex'; updateSessionOverrideIndicator();
@@ -1063,13 +950,7 @@ let _activeSettingsTab = 'global';
 let _searchLazyInitPromise = null;
 
 const _TAB_LABELS = {
-    global: 'Global',
-    prompts: 'Quick Prompts',
-    session: 'Session',
-    memory: 'Memory',
-    tools: 'Tools',
-    stats: 'Stats',
-    about: 'About',
+    global: '기본 설정', prompts: '빠른 프롬프트', memory: '기억', tools: 'AI 도구', stats: '사용 통계', about: '정보',
 };
 
 const _ABOUT_WAIFU_POSES = [
@@ -1080,7 +961,7 @@ const _ABOUT_WAIFU_POSES = [
     { file: 'waifu_thumbs.png', label: 'Encouraging' },
     { file: 'waifu_excited.png', label: 'Delighted' },
 ];
-let _aboutPoseIndex = _ABOUT_WAIFU_POSES.findIndex(pose => pose.label === 'Delighted');
+let _aboutPoseIndex = _ABOUT_WAIFU_POSES.findIndex(pose => pose.file === 'waifu_excited.png');
 let _aboutHydrated = false;
 
 function _hydrateAboutTab() {
@@ -1308,11 +1189,11 @@ function _applySettingsSearch(query) {
         if (matchedTabs > 0) {
             const banner = document.createElement('div');
             banner.className = 'scp-sp-search-banner';
-            banner.innerHTML = `<span>Found <strong>${matchedItems}</strong> matching setting${matchedItems === 1 ? '' : 's'} across <strong>${matchedTabs}</strong> tab${matchedTabs === 1 ? '' : 's'}</span>`;
+            banner.innerHTML = `<span>설정 <strong>${matchedItems}</strong>개를 찾았어요</span>`;
             const resetBtn = document.createElement('button');
             resetBtn.type = 'button';
             resetBtn.className = 'scp-sp-search-banner-clear';
-            resetBtn.textContent = 'Clear';
+            resetBtn.textContent = '검색 지우기';
             resetBtn.addEventListener('click', () => {
                 const inp = document.getElementById('scp-sp-search');
                 if (inp) { inp.value = ''; inp.focus(); }
@@ -1324,7 +1205,7 @@ function _applySettingsSearch(query) {
         } else {
             const empty = document.createElement('div');
             empty.className = 'scp-sp-search-empty';
-            empty.textContent = `No settings matching "${rawQ}". Try keywords like opacity, macro, lorebook, hotkey, memory, streaming, or theme.`;
+            empty.textContent = `‘${rawQ}’에 맞는 설정이 없어요. 테마, 로어북, 단축키, 기억처럼 짧은 낱말로 찾아보세요.`;
             body.prepend(empty);
         }
     }
@@ -1333,6 +1214,7 @@ function _applySettingsSearch(query) {
 export function selectSettingsTab(pane) {
     const overlay = document.getElementById('scp-settings-overlay');
     if (!overlay) return;
+    if (!document.getElementById(`scp-sp-pane-${pane}`)) pane = 'global';
     _activeSettingsTab = pane;
     const searchInput = document.getElementById('scp-sp-search');
     if (searchInput && searchInput.value) {
@@ -1559,7 +1441,7 @@ export function setupSettingsPanelListeners() {
     });
 
     // ── SP forceStreaming ──
-    document.querySelectorAll('.scp-stream-btn:not(.scp-ov-stream-btn)').forEach(btn => {
+    document.querySelectorAll('.scp-stream-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const val = btn.dataset.stream; getSettings().forceStreaming = val; saveSettings();
             syncOverlayUI('forceStreaming', val); _markDirty('config');
@@ -1679,97 +1561,10 @@ export function setupSettingsPanelListeners() {
     document.getElementById('scp-sp-download-debug')?.addEventListener('click', () => import('../utils/util-debug.js').then(m => m.dbgDownload()));
     document.getElementById('scp-sp-clear-sessions')?.addEventListener('click', () => clearCurrentChatSessions('settings-overlay'));
     document.getElementById('scp-sp-reset-all-overrides')?.addEventListener('click', async () => {
-        if (!hasSessionOverrides()) { toastr.info('No session overrides active.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Session Overrides', message: 'Clear all session overrides for this session?' }); if (!ok) return;
-        clearAllSessionOverrides(); syncSPFromSettings();
-        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Session overrides cleared.', EXT_DISPLAY);
-    });
-
-    // ── Session Override bindings ──
-    const bindOv = (id, key, isCheckbox = false, toVal = null) => {
-        const el = document.getElementById(id); if (!el) return;
-        el.addEventListener(isCheckbox ? 'change' : 'input', () => {
-            const raw = isCheckbox ? el.checked : el.value;
-            _syncOvToGlobal(key, (raw === '' || raw === undefined) ? undefined : (toVal ? toVal(raw) : raw));
-        });
-    };
-    const bindOvSel = (id, key) => { const el = document.getElementById(id); if (!el) return; el.addEventListener('change', () => _syncOvToGlobal(key, el.value || undefined)); };
-
-    const ovDs = document.getElementById('scp-sp-ov-depth-slider'); const ovDv = document.getElementById('scp-sp-ov-depth-val');
-    if (ovDs) { ovDs.addEventListener('input', () => { if (ovDv) ovDv.textContent = ovDs.value; }); ovDs.addEventListener('change', () => _syncOvToGlobal('contextDepth', parseInt(ovDs.value))); }
-
-    document.getElementById('scp-sp-ov-conn-source')?.addEventListener('change', e => {
-        _syncOvToGlobal('connectionSource', e.target.value);
-        const pg = document.getElementById('scp-sp-ov-profile-group'); const cg = document.getElementById('scp-sp-ov-custom-profile-group');
-        if (pg) pg.style.display = e.target.value === 'profile' ? '' : 'none';
-        if (cg) cg.style.display = e.target.value === 'custom' ? '' : 'none';
-        if (e.target.value === 'profile') updateSPConnProfileList();
-    });
-    bindOv('scp-sp-ov-custom-url', 'customUrl'); bindOv('scp-sp-ov-custom-key', 'customKey'); bindOv('scp-sp-ov-custom-model', 'customModel');
-    bindOvSel('scp-sp-ov-conn-profile', 'connectionProfileId');
-    bindOvSel('scp-sp-ov-thinking-effort', 'thinkingEffort');
-    bindOv('scp-sp-ov-max-tokens', 'maxTokens', false, Number); bindOv('scp-sp-ov-history-limit', 'localHistoryLimit', false, Number);
-    bindOv('scp-sp-ov-reasoning-trim', 'reasoningTrimStrings'); bindOv('scp-sp-ov-char-edit-prompt', 'charEditPrompt');
-    bindOv('scp-sp-ov-lb-manage-prompt', 'lorebookManagePrompt'); bindOv('scp-sp-ov-chat-edit-prompt', 'chatEditPrompt');
-    document.getElementById('scp-sp-ov-sysprompt')?.addEventListener('input', e => _syncOvToGlobal('systemPrompt', e.target.value || undefined));
-    document.getElementById('scp-sp-ov-include-char-card')?.addEventListener('change', e => {
-        _syncOvToGlobal('includeCharacterCard', e.target.checked);
-        _syncCharFieldsMasterUI();
-    });
-    bindOv('scp-sp-ov-include-persona',    'includeUserPersonality',   true);
-    bindOv('scp-sp-ov-include-alt-swipes', 'includeAlternateSwipes',   true);
-    bindOv('scp-sp-ov-context-ack-enabled', 'contextAcknowledgementEnabled', true);
-    document.getElementById('scp-sp-ov-context-ack-text')?.addEventListener('input', e => {
-        _syncOvToGlobal('contextAcknowledgementText', e.target.value);
-    });
-    bindOv('scp-sp-ov-apply-regex',        'applyRegexToContext',      true);
-    bindOv('scp-sp-ov-char-edit-enabled',  'charEditAIEnabled',        true);
-    bindOv('scp-sp-ov-lb-ai-enabled',      'lorebookAIManageEnabled',  true);
-    bindOv('scp-sp-ov-chat-edit-enabled',  'chatEditAIEnabled',        true);
-    bindOv('scp-sp-ov-lb-auto-kw',         'lorebookAutoKeyword',      true);
-    bindOv('scp-sp-ov-proposal-guidance',  'promptProposalGuidance');
-    const bindOvPmCheck = (id, key) => {
-        const el = document.getElementById(id); if (!el) return;
-        el.addEventListener('change', () => {
-            _syncOvToGlobal(key, el.checked);
-            import('./ui-prompt-manager.js').then(m => m.refreshPromptManager?.());
-        });
-    };
-    bindOvPmCheck('scp-sp-ov-import-default', 'includeSystemPrompt');
-    bindOvPmCheck('scp-sp-ov-native-proposals', 'nativePromptProposals');
-
-
-    // Override streaming buttons
-    document.querySelectorAll('.scp-ov-stream-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const val = btn.dataset.stream; _syncOvToGlobal('forceStreaming', val);
-            document.querySelectorAll('.scp-ov-stream-btn').forEach(b => {
-                const active = b.dataset.stream === val; b.classList.toggle('active', active);
-                b.style.color = active ? 'var(--scp-accent)' : ''; b.style.borderColor = active ? 'var(--scp-accent-dim)' : ''; b.style.background = active ? 'var(--scp-accent-bg)' : '';
-            });
-        });
-    });
-
-    // CE override fields
-    _CE_FIELDS_DEF.forEach(ceDef => {
-        bindOv(ceDef.ovId, 'charField_' + ceDef.fk, true);
-        if (ceDef.altGreetingPicker) {
-            document.getElementById(ceDef.ovId)?.addEventListener('change', e => {
-                const picker = document.getElementById('scp-sp-ov-ce-alt-greetings-picker');
-                if (picker) picker.style.display = e.target.checked ? '' : 'none';
-                import('../features/feature-character-ui.js').then(m => m.refreshAltGreetingsPickers());
-            });
-        }
-    });
-
-    // Override clear buttons
-    document.querySelectorAll('.scp-sp-ov-clear[data-ovkey]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            setSessionOverride(btn.dataset.ovkey, undefined);
-            _resetOvElToEffective(btn.dataset.ovkey);
-            updateSPOverrideIndicators();
-            import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession()));
-        });
+        const ok = await showCustomDialog({ type: 'confirm', title: '기본 설정으로 통일', message: '이 대화에만 따로 저장된 설정을 지우고 기본 설정을 사용할까요?' }); if (!ok) return;
+        for (const key of _leftoverOverrideKeys()) setSessionOverride(key, undefined);
+        updateSessionOverrideIndicator(); syncSPFromSettings();
+        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); toastr.success('이제 이 대화도 기본 설정을 사용해요.', EXT_DISPLAY);
     });
 
     // ── SP background ──
@@ -1870,7 +1665,7 @@ export function buildQPSettingsUI(container) {
     const renderList = () => {
         list.innerHTML = '';
         const prompts = getSettings().quickPrompts || [];
-        if (!prompts.length) { list.innerHTML = `<div style="font-size:11px;color:var(--scp-text-muted);text-align:center;padding:10px 0">No quick prompts yet. Add one below.</div>`; }
+        if (!prompts.length) { list.innerHTML = `<div style="font-size:11px;color:var(--scp-text-muted);text-align:center;padding:10px 0">아직 만든 버튼이 없어요. 아래에서 추가해 보세요.</div>`; }
         prompts.forEach((qp, idx) => {
             const row = document.createElement('div'); row.className = 'scp-qp-settings-row';
             const iconBtn = document.createElement('button');
@@ -1878,7 +1673,7 @@ export function buildQPSettingsUI(container) {
             iconBtn.className = 'scp-qp-settings-icon-btn';
             iconBtn.setAttribute('aria-expanded', 'false');
             const updateIcon = () => {
-                const label = `Change icon: ${getQPIconLabel(qp.icon)}`;
+                const label = `아이콘 바꾸기 · 현재 ${getQPIconLabel(qp.icon)}`;
                 iconBtn.innerHTML = renderQPIcon(qp.icon);
                 iconBtn.title = label;
                 iconBtn.setAttribute('aria-label', label);
@@ -1896,15 +1691,15 @@ export function buildQPSettingsUI(container) {
                     mod.renderQuickPromptsBar();
                 });
             });
-            const labelInput = document.createElement('input'); labelInput.type = 'text'; labelInput.className = 'scp-qp-settings-label-input scp-sp-input'; labelInput.placeholder = 'Label'; labelInput.value = qp.label || '';
+            const labelInput = document.createElement('input'); labelInput.type = 'text'; labelInput.className = 'scp-qp-settings-label-input scp-sp-input'; labelInput.placeholder = '버튼 이름'; labelInput.value = qp.label || '';
             labelInput.addEventListener('input', () => { getSettings().quickPrompts[idx].label = labelInput.value; saveSettings(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
-            const moveUpBtn = document.createElement('button'); moveUpBtn.className = 'scp-qp-settings-move'; moveUpBtn.textContent = '↑'; moveUpBtn.title = 'Move up'; moveUpBtn.disabled = idx === 0;
+            const moveUpBtn = document.createElement('button'); moveUpBtn.className = 'scp-qp-settings-move'; moveUpBtn.textContent = '↑'; moveUpBtn.title = '위로'; moveUpBtn.disabled = idx === 0;
             moveUpBtn.addEventListener('click', () => { if (idx === 0) return; const arr = getSettings().quickPrompts; [arr[idx-1], arr[idx]] = [arr[idx], arr[idx-1]]; saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
-            const moveDnBtn = document.createElement('button'); moveDnBtn.className = 'scp-qp-settings-move'; moveDnBtn.textContent = '↓'; moveDnBtn.title = 'Move down'; moveDnBtn.disabled = idx === prompts.length - 1;
+            const moveDnBtn = document.createElement('button'); moveDnBtn.className = 'scp-qp-settings-move'; moveDnBtn.textContent = '↓'; moveDnBtn.title = '아래로'; moveDnBtn.disabled = idx === prompts.length - 1;
             moveDnBtn.addEventListener('click', () => { const arr = getSettings().quickPrompts; if (idx >= arr.length - 1) return; [arr[idx], arr[idx+1]] = [arr[idx+1], arr[idx]]; saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
-            const delBtn = document.createElement('button'); delBtn.className = 'scp-qp-settings-del'; delBtn.innerHTML = I.trash; delBtn.title = 'Delete';
-            delBtn.addEventListener('click', async () => { const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Prompt', message: `Delete "${qp.label || 'this prompt'}"?` }); if (!ok) return; getSettings().quickPrompts.splice(idx, 1); saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
-            const textArea = document.createElement('textarea'); textArea.className = 'scp-qp-settings-text scp-sp-textarea'; textArea.placeholder = 'Prompt text… (supports {{user}}, {{char}} macros)'; textArea.rows = 2; textArea.value = qp.text || '';
+            const delBtn = document.createElement('button'); delBtn.className = 'scp-qp-settings-del'; delBtn.innerHTML = I.trash; delBtn.title = '삭제';
+            delBtn.addEventListener('click', async () => { const ok = await showCustomDialog({ type: 'confirm', title: '버튼 삭제', message: `‘${qp.label || '이름 없는 버튼'}’ 버튼을 삭제할까요?` }); if (!ok) return; getSettings().quickPrompts.splice(idx, 1); saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
+            const textArea = document.createElement('textarea'); textArea.className = 'scp-qp-settings-text scp-sp-textarea'; textArea.placeholder = '누르면 입력창에 들어갈 문장 ({{user}}, {{char}} 사용 가능)'; textArea.rows = 2; textArea.value = qp.text || '';
             textArea.addEventListener('input', () => { getSettings().quickPrompts[idx].text = textArea.value; saveSettings(); });
             const controls = document.createElement('div'); controls.className = 'scp-qp-settings-controls'; controls.appendChild(moveUpBtn); controls.appendChild(moveDnBtn); controls.appendChild(delBtn);
             const top = document.createElement('div'); top.className = 'scp-qp-settings-row-top'; top.appendChild(iconBtn); top.appendChild(labelInput); top.appendChild(controls);
@@ -1913,10 +1708,10 @@ export function buildQPSettingsUI(container) {
     };
     renderList();
 
-    const addBtn = document.createElement('button'); addBtn.className = 'scp-action-btn'; addBtn.style.marginTop = '8px'; addBtn.innerHTML = `${I.plus}<span>Add Prompt</span>`;
+    const addBtn = document.createElement('button'); addBtn.className = 'scp-action-btn'; addBtn.style.marginTop = '8px'; addBtn.innerHTML = `${I.plus}<span>버튼 추가</span>`;
     addBtn.addEventListener('click', async () => {
-        const label = await showCustomDialog({ type: 'prompt', title: 'New Quick Prompt', message: 'Label for this prompt:', placeholder: 'My Prompt' }); if (label === null) return;
-        getSettings().quickPrompts.push({ id: 'qp_'+Date.now(), label: label.trim() || 'Prompt', icon: DEFAULT_QP_ICON, text: '' }); saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar());
+        const label = await showCustomDialog({ type: 'prompt', title: '새 버튼 만들기', message: '버튼에 보일 이름을 적어 주세요.', placeholder: '예: 말투 점검' }); if (label === null) return;
+        getSettings().quickPrompts.push({ id: 'qp_'+Date.now(), label: label.trim() || '새 버튼', icon: DEFAULT_QP_ICON, text: '' }); saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar());
     });
     container.appendChild(list); container.appendChild(addBtn);
 }

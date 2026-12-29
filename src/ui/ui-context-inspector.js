@@ -5,7 +5,7 @@ import { messageSourceMeta } from '../state.js';
 import { getCurrentSession, getChatBucket } from '../session.js';
 import { el, action } from './ui-expansion.js';
 
-const colors = ['#73b9ef', '#ad90db', '#83c9a0', '#e6b66f', '#db8da8', '#6ccbd0', '#b5bc72'];
+const colors = ['var(--scp-c-73b9ef, #73b9ef)', 'var(--scp-c-ad90db, #ad90db)', 'var(--scp-c-83c9a0, #83c9a0)', 'var(--scp-c-e6b66f, #e6b66f)', 'var(--scp-c-db8da8, #db8da8)', 'var(--scp-c-6ccbd0, #6ccbd0)', 'var(--scp-c-b5bc72, #b5bc72)'];
 export function contextTokenBreakdown(messages) {
     const counts = {};
     const add = (name, length) => {

@@ -1,3 +1,4 @@
+import { toolLabel, toolDescription } from '../ui/ui-ko-tools.js';
 import { openToolReference } from './feature-tool-reference.js';
 import { DEFAULT_TOOLS_PROMPT, TOOL_DEFINITIONS } from '../constants.js';
 import { escHtml } from '../utils/util-dom.js';
@@ -14,7 +15,7 @@ export function createToolCallEl(tc) {
 
     const isWarning = tc.status === 'warning';
     const statusClass = tc.status === 'running' ? 'running' : tc.status === 'error' ? 'error' : isWarning ? 'warning' : 'done';
-    const statusLabel = tc.status === 'running' ? 'Running' : tc.status === 'error' ? 'Error' : isWarning ? 'Unavailable' : 'Done';
+    const statusLabel = tc.status === 'running' ? '실행 중' : tc.status === 'error' ? '오류' : isWarning ? '사용 불가' : '완료';
     const colorStyle = isWarning ? 'color: var(--scp-warning, #ffb432);' : '';
 
     const spinnerHtml = tc.status === 'running' ? '<span class="scp-tool-spin">⟳</span> ' : '';
@@ -24,14 +25,14 @@ export function createToolCallEl(tc) {
 
     item.innerHTML = `<div class="scp-tool-call-header">
 <div class="scp-tool-call-icon ${statusClass}" ${isWarning ? `style="${colorStyle}"` : ''}>${iconHtml}</div>
-<div class="scp-tool-call-name">${escHtml(def?.label || tc.name)}</div>
+<div class="scp-tool-call-name">${escHtml(def ? toolLabel(def) : tc.name)}</div>
 <div class="scp-tool-call-status ${statusClass}" ${isWarning ? `style="${colorStyle}"` : ''}>${spinnerHtml}${escHtml(statusLabel)}</div>
 <div class="scp-tool-call-chevron">▶</div>
 </div>
 <div class="scp-tool-call-body">
-<div class="scp-tool-call-section-label">Input</div>
+<div class="scp-tool-call-section-label">AI가 보낸 요청</div>
 <pre class="scp-tool-call-args">${escHtml(JSON.stringify(tc.input, null, 2))}</pre>
-${tc.result !== undefined ? `<div class="scp-tool-call-section-label" style="margin-top:8px">Result</div><pre class="scp-tool-call-result${tc.status === 'error' ? ' error-result' : ''}" ${isWarning ? `style="${colorStyle}"` : ''}>${escHtml(typeof tc.result === 'string' ? tc.result : JSON.stringify(tc.result, null, 2))}</pre>` : ''}
+${tc.result !== undefined ? `<div class="scp-tool-call-section-label" style="margin-top:8px">찾은 결과</div><pre class="scp-tool-call-result${tc.status === 'error' ? ' error-result' : ''}" ${isWarning ? `style="${colorStyle}"` : ''}>${escHtml(typeof tc.result === 'string' ? tc.result : JSON.stringify(tc.result, null, 2))}</pre>` : ''}
 </div>`;
     item.querySelector('.scp-tool-call-header').addEventListener('click', () => {
         const isOpen = !item.classList.contains('open');
@@ -104,7 +105,7 @@ export function setupToolsSettingsUI() {
 
     listEl.replaceChildren();
     const toolbar=document.createElement('div');toolbar.className='scp-tools-catalog-toolbar';
-    const search=document.createElement('input');search.type='search';search.className='scp-sp-input';search.placeholder='Find a tool…';search.setAttribute('aria-label','Find an available tool');
+    const search=document.createElement('input');search.type='search';search.className='scp-sp-input';search.placeholder='도구 찾기';search.setAttribute('aria-label','도구 찾기');
     const count=document.createElement('span');count.className='scp-tools-catalog-count';count.setAttribute('role','status');toolbar.append(search,count);listEl.append(toolbar);
     const cards=[];
     const update=()=>{
@@ -113,22 +114,22 @@ export function setupToolsSettingsUI() {
             const unavailable=tool.id==='ask_user'&&streamingOff;
             box.disabled=unavailable;box.checked=settings[tool.settingKey]!==false;
             row.classList.toggle('is-enabled',box.checked);row.classList.toggle('is-unavailable',unavailable);
-            status.textContent=unavailable?'Needs streaming':box.checked?'Enabled':'Disabled';
-            description.textContent=unavailable?'Enable streaming to let Copilot pause and ask you a question.':tool.description;
-            row.hidden=!!query&&!(tool.label+' '+tool.description).toLocaleLowerCase().includes(query);
+            status.textContent=unavailable?'실시간 표시 필요':box.checked?'사용':'사용 안 함';
+            description.textContent=unavailable?'기본 설정 → AI 연결과 답변 길이에서 ‘답변을 작성하는 중에도 보여 주기’를 자동이나 강제 켜기로 바꾸면 쓸 수 있어요.':toolDescription(tool);
+            row.hidden=!!query&&!(toolLabel(tool)+' '+toolDescription(tool)+' '+tool.label).toLocaleLowerCase().includes(query);
             if(!row.hidden)visible++;if(box.checked)enabled++;if(unavailable&&box.checked)unavailableCount++;
         }
-        count.textContent=enabled+' / '+TOOL_DEFINITIONS.length+' enabled'+(unavailableCount?' � '+unavailableCount+' needs streaming':'')+(query?' · '+visible+' found':'');
+        count.textContent=enabled+' / '+TOOL_DEFINITIONS.length+'개 사용'+(unavailableCount?' · '+unavailableCount+'개는 실시간 표시 필요':'')+(query?' · '+visible+'개 찾음':'');
     };
     for (const tool of TOOL_DEFINITIONS) {
         const row=document.createElement('div');row.className='scp-tool-toggle-row scp-tool-card';
-        row.innerHTML='<span class="scp-tool-card-icon" aria-hidden="true"><i class="fa-solid '+tool.icon+'"></i></span><span class="scp-tool-card-content"><span class="scp-tool-toggle-name">'+escHtml(tool.label)+'</span><span class="scp-tool-toggle-desc"></span><span class="scp-tool-card-status"></span></span><span class="scp-tool-card-switch"><input type="checkbox" id="scp-sp-tool-'+tool.id+'" aria-label="'+escHtml(tool.label)+'"><span aria-hidden="true"></span></span>';
+        row.innerHTML='<span class="scp-tool-card-icon" aria-hidden="true"><i class="fa-solid '+tool.icon+'"></i></span><span class="scp-tool-card-content"><span class="scp-tool-toggle-name">'+escHtml(toolLabel(tool))+'</span><span class="scp-tool-toggle-desc"></span><span class="scp-tool-card-status"></span></span><span class="scp-tool-card-switch"><input type="checkbox" id="scp-sp-tool-'+tool.id+'" aria-label="'+escHtml(toolLabel(tool))+'"><span aria-hidden="true"></span></span>';
         const box=row.querySelector('input'),status=row.querySelector('.scp-tool-card-status'),description=row.querySelector('.scp-tool-toggle-desc');
         box.addEventListener('change',()=>{getSettings()[tool.settingKey]=box.checked;saveSettings();update();});
         const details = document.createElement('button');
         details.type = 'button'; details.className = 'scp-action-btn scp-tool-reference-btn';
-        details.title = 'View sent parameters and returned fields'; details.setAttribute('aria-label', tool.label + ' · View parameters');
-        details.innerHTML = '<i class="fa-solid fa-code" aria-hidden="true"></i><span>Parameters</span>';
+        details.title = 'AI가 이 도구로 주고받는 정보를 봐요'; details.setAttribute('aria-label', toolLabel(tool) + ' · 자세히');
+        details.innerHTML = '<i class="fa-solid fa-code" aria-hidden="true"></i><span>자세히</span>';
         details.addEventListener('click', event => { event.stopPropagation(); openToolReference(tool.name); });
         const actions = document.createElement('div'); actions.className = 'scp-tool-card-actions';
         actions.append(row.querySelector('.scp-tool-card-switch'), details);
@@ -137,7 +138,7 @@ export function setupToolsSettingsUI() {
         cards.push({tool,row,box,status,description});listEl.append(row);
     }
     search.addEventListener('input',update);
-    for(const button of document.querySelectorAll('.scp-stream-btn:not(.scp-ov-stream-btn)'))button.addEventListener('click',update);
+    for(const button of document.querySelectorAll('.scp-stream-btn'))button.addEventListener('click',update);
     update();
 
     document.getElementById('scp-open-tools-settings')?.addEventListener('click', () => {
@@ -150,7 +151,7 @@ export function setupToolsSettingsUI() {
 }
 
 export async function executeAskUser(input, msgEl, { signal, isCurrent } = {}) {
-    const question = input.question || 'Do you have any additional information?';
+    const question = input.question || '더 알려 줄 내용이 있나요?';
     const context = input.context || '';
     return new Promise(resolve => {
         const wrap = document.createElement('div');
@@ -178,12 +179,12 @@ export async function executeAskUser(input, msgEl, { signal, isCurrent } = {}) {
         wrap.appendChild(q);
         const inp = document.createElement('textarea');
         inp.className = 'scp-tool-ask-input';
-        inp.placeholder = 'Your answer…';
+        inp.placeholder = '답변을 적어 주세요';
         inp.rows = 2;
         wrap.appendChild(inp);
         const btn = document.createElement('button');
         btn.className = 'scp-tool-ask-submit';
-        btn.textContent = 'Submit Answer';
+        btn.textContent = '답변 보내기';
         btn.addEventListener('click', () => {
             const answer = inp.value.trim();
             if (!answer) return;

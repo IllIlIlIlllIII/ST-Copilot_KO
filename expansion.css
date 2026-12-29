@@ -43,7 +43,7 @@
 }
 .scp-x-card {
     padding: 12px;
-    border: 1px solid var(--scp-border, #ffffff25);
+    border: 1px solid var(--scp-border, rgb(var(--scp-ink, 255 255 255) / 0.145));
     border-radius: 9px;
     display: flex;
     flex-direction: column;
@@ -101,7 +101,7 @@
     background: #fff;
 }
 .scp-x-switch input:focus-visible + .scp-x-switch-track {
-    outline: 2px solid #94d7ff;
+    outline: 2px solid var(--scp-c-94d7ff, #94d7ff);
     outline-offset: 3px;
 }
 .scp-x-switch input:disabled ~ span {
@@ -117,7 +117,7 @@
     padding: 2px 7px;
     border-radius: 12px;
     background: color-mix(in srgb, var(--tag-color, #68b5d5) 22%, transparent);
-    border: 1px solid var(--tag-color, #68b5d5);
+    border: 1px solid var(--tag-color, var(--scp-c-68b5d5, #68b5d5));
 }
 .scp-x-split {
     display: grid;
@@ -153,7 +153,7 @@
     background: #65b9ef30;
 }
 .scp-pm-drop {
-    border-top: 2px solid #65b9ef;
+    border-top: 2px solid var(--scp-c-65b9ef, #65b9ef);
 }
 .scp-editor-fullscreen {
     position: fixed !important;
@@ -180,13 +180,13 @@
 }
 .scp-editor-highlight mark {
     background: #609ddd25;
-    color: #b3dbff;
+    color: var(--scp-c-b3dbff, #b3dbff);
 }
 .scp-editor-highlight b {
-    color: #d2b5ff;
+    color: var(--scp-c-d2b5ff, #d2b5ff);
 }
 .scp-editor-highlight em {
-    color: #95d6bb;
+    color: var(--scp-c-95d6bb, #95d6bb);
 }
 .scp-ctx-modal-expanded {
     width: min(1520px, 96vw) !important;
@@ -257,7 +257,7 @@
 }
 .scp-pin-state {
     font-size: 12px;
-    color: #e3b979;
+    color: var(--scp-c-e3b979, #e3b979);
 }
 .scp-journal-group > summary {
     cursor: pointer;
@@ -270,7 +270,7 @@
 .scp-ctx-breakdown {
     flex: none;
     padding: 8px 12px;
-    border-top: 1px solid #ffffff20;
+    border-top: 1px solid rgb(var(--scp-ink, 255 255 255) / 0.125);
     font-size: 11px;
 }
 .scp-ctx-bar {
@@ -297,7 +297,7 @@
     cursor: col-resize;
     touch-action: none;
     flex: none;
-    background: #ffffff09;
+    background: rgb(var(--scp-ink, 255 255 255) / 0.035);
 }
 .scp-ctx-nav details > summary {
     padding: 7px;
@@ -313,10 +313,10 @@
     font-size: 11px;
 }
 .scp-memory-pending {
-    border-left: 3px solid #e5ba70;
+    border-left: 3px solid var(--scp-c-e5ba70, #e5ba70);
 }
 .scp-memory-locked {
-    border-left: 3px solid #7ab5ed;
+    border-left: 3px solid var(--scp-c-7ab5ed, #7ab5ed);
 }
 @keyframes scp-palette-in {
     from {
@@ -330,7 +330,7 @@
 }
 @keyframes scp-palette-glow {
     50% {
-        box-shadow: 0 0 30px color-mix(in srgb, var(--scp-accent, #60b8ff) 24%, transparent);
+        box-shadow: 0 0 30px color-mix(in srgb, var(--scp-accent, var(--scp-c-60b8ff, #60b8ff)) 24%, transparent);
     }
 }
 @media (max-width: 650px) {
@@ -422,14 +422,14 @@
     max-height: calc(100dvh - 32px);
     background: var(--scp-bg, #202027);
     color: var(--scp-text, #e2e2e6);
-    border: var(--scp-border, 1px solid #ffffff25);
+    border: var(--scp-border, 1px solid rgb(var(--scp-ink, 255 255 255) / 0.145));
 }
 .scp-x-overlay > .scp-x-wide {
     width: min(1480px, 97vw);
     height: 92dvh;
 }
 .scp-x-card {
-    border: var(--scp-border, 1px solid #ffffff25);
+    border: var(--scp-border, 1px solid rgb(var(--scp-ink, 255 255 255) / 0.145));
 }
 .scp-palette > .scp-x-dialog {
     height: auto;
@@ -446,7 +446,7 @@
     min-width: 0;
     position: relative;
     min-height: 350px;
-    border: 1px solid #ffffff15;
+    border: 1px solid rgb(var(--scp-ink, 255 255 255) / 0.082);
     border-radius: 10px;
     background: radial-gradient(ellipse at center, #60749312, transparent 75%);
     overflow: hidden;

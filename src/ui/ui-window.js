@@ -405,6 +405,22 @@ export function saveWindowState(windowEl) {
     } catch(_) {}
 }
 
+let toneObserver = null;
+
+/** Hard-coded tints in the stylesheets depend on whether the current text colour is dark or light. */
+export function updateThemeTone() {
+    const root = document.documentElement, probe = document.createElement('i');
+    probe.style.cssText = 'display:none;color:var(--scp-text)';
+    root.append(probe);
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    context.fillStyle = getComputedStyle(probe).color;
+    probe.remove();
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+    const tone = r * .299 + g * .587 + b * .114 < 128 ? 'light' : 'dark';
+    if (root.dataset.scpTone !== tone) root.dataset.scpTone = tone;
+}
+
 export function applyCustomTheme(theme) {
     if (!theme) return;
     document.body?.classList?.toggle('scp-perf-mode', !!getSettings().performanceMode);
@@ -422,6 +438,8 @@ export function applyCustomTheme(theme) {
         document.getElementById('scp-settings-overlay'),
         document.getElementById('scp-picker-overlay'),
         ...document.querySelectorAll('.scp-x-overlay'),
+        // Dialogs, dropdowns and toasts are attached to <body>; let them inherit the same theme.
+        document.documentElement,
     ].filter(Boolean);
     const s = getSettings();
 
@@ -432,7 +450,7 @@ export function applyCustomTheme(theme) {
 
             if (s.performanceMode) {
                 if (key === 'blur') val = 'none';
-                if (key === 'shadow') val = '0 8px 24px rgba(0,0,0,0.85)';
+                if (key === 'shadow') val = '0 8px 24px rgb(0 0 0 / calc(0.85 * var(--scp-shade, 1)))';
                 if (key === 'bg' && val.includes('rgba')) {
                     val = val.replace(/,\s*0\.[0-8]\d*\)/, ', 0.96)');
                 }
@@ -459,16 +477,28 @@ export function applyCustomTheme(theme) {
         ? t.style.setProperty('--scp-font', fontVal)
         : t.style.removeProperty('--scp-font'));
 
+    updateThemeTone();
+    if (!toneObserver) {
+        // SillyTavern writes its theme colours to this style attribute, so 'follow' updates live.
+        const hostTheme = () => ['BodyColor', 'BlurTintColor', 'QuoteColor'].map(name => document.documentElement.style.getPropertyValue('--SmartTheme' + name)).join();
+        let last = hostTheme();
+        toneObserver = new MutationObserver(() => {
+            const next = hostTheme();
+            if (next !== last) { last = next; updateThemeTone(); }
+        });
+        toneObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    }
+
     let fontSizeVal = (theme.fontSize || '').trim();
     if (/^\d+$/.test(fontSizeVal)) fontSizeVal += 'px';
 
     targets.forEach(t => {
         if (fontSizeVal) {
             t.style.setProperty('--scp-font-size', fontSizeVal);
-            t.style.fontSize = fontSizeVal;
+            if (t !== document.documentElement) t.style.fontSize = fontSizeVal;
         } else {
             t.style.removeProperty('--scp-font-size');
-            t.style.fontSize = '';
+            if (t !== document.documentElement) t.style.fontSize = '';
         }
     });
 }

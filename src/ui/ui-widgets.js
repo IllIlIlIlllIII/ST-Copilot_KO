@@ -71,7 +71,7 @@ export function showQPIconPicker(anchor, currentIcon, onSelect) {
     pop.id = QP_ICON_PICKER_ID;
     pop.className = 'scp-qp-icon-picker';
     pop.setAttribute('role', 'group');
-    pop.setAttribute('aria-label', 'Quick Prompt icons');
+    pop.setAttribute('aria-label', '버튼 아이콘');
     const selectedId = getQPIconId(currentIcon);
     const options = [];
     let selectedButton;
@@ -227,7 +227,7 @@ export function openPresetDropdown(triggerEl, groups, onSelect, opts = {}) {
                 if (item.badge) {
                     const b = document.createElement('span');
                     b.className = `scp-pdd-badge scp-pdd-badge--${item.badge}`;
-                    b.textContent = item.badge;
+                    b.textContent = { active: '사용 중', custom: '직접 저장', profile: '프로필' }[item.badge] || item.badge;
                     top.appendChild(b);
                 }
                 row.appendChild(top);
@@ -247,7 +247,7 @@ export function openPresetDropdown(triggerEl, groups, onSelect, opts = {}) {
         if (!totalShown) {
             const empty = document.createElement('div');
             empty.className = 'scp-pdd-empty';
-            empty.textContent = q ? 'No results' : emptyText;
+            empty.textContent = q ? '찾는 항목이 없어요' : emptyText;
             listEl.appendChild(empty);
         }
     };
@@ -306,14 +306,14 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'scp-preset-mgr-trigger';
-    trigger.innerHTML = `<span class="scp-pmt-label">Select a preset…</span><svg class="scp-pmt-chevron" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+    trigger.innerHTML = `<span class="scp-pmt-label">저장한 규칙 고르기</span><svg class="scp-pmt-chevron" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 
     const labelEl = trigger.querySelector('.scp-pmt-label');
 
     const setActive = (name, source) => {
         _activeName = name;
         _activeSource = source;
-        labelEl.textContent = name || 'Select a preset…';
+        labelEl.textContent = name || '저장한 규칙 고르기';
         trigger.classList.toggle('scp-pmt--has-value', !!name);
         updateBtnStates();
     };
@@ -329,7 +329,7 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
                 badge: 'profile',
                 _source: 'profile',
             }));
-        if (profileItems.length) groups.push({ label: 'From Profiles', items: profileItems });
+        if (profileItems.length) groups.push({ label: '프로필에 저장된 규칙', items: profileItems });
 
         const customItems = Object.keys(s[dictKey])
             .map(n => ({
@@ -339,7 +339,7 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
                 badge: 'custom',
                 _source: 'custom',
             }));
-        if (customItems.length) groups.push({ label: 'Custom Presets', items: customItems });
+        if (customItems.length) groups.push({ label: '직접 저장한 규칙', items: customItems });
         return groups;
     };
 
@@ -348,7 +348,7 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
         openPresetDropdown(trigger, groups, (value, name, item) => {
             setTextFn(value);
             setActive(name, item._source || 'custom');
-        }, { placeholder: 'Search presets…', width: 360, emptyText: 'No presets saved yet' });
+        }, { placeholder: '이름으로 찾기', width: 360, emptyText: '저장한 규칙이 없어요' });
     });
 
     const mkBtn = (icon, title, cls, cb) => {
@@ -361,24 +361,24 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
         return b;
     };
 
-    const saveBtn = mkBtn('floppy-disk', 'Save preset', '', async () => {
+    const saveBtn = mkBtn('floppy-disk', '지금 규칙 저장', '', async () => {
         if (_activeName && _activeSource === 'custom') {
             s[dictKey][_activeName] = getTextFn();
             saveSettings();
-            toastr.success(`Saved preset "${escHtml(_activeName)}"`, EXT_DISPLAY);
+            toastr.success(`‘${escHtml(_activeName)}’에 저장했어요.`, EXT_DISPLAY);
         } else {
-            const name = await showCustomDialog({ type: 'prompt', title: 'Save Prompt Preset', message: 'Preset name:', placeholder: 'My Preset' });
+            const name = await showCustomDialog({ type: 'prompt', title: '규칙 저장', message: '저장할 이름을 적어 주세요.', placeholder: '예: 짧은 답변용' });
             if (!name?.trim()) return;
             s[dictKey][name.trim()] = getTextFn();
             saveSettings();
             setActive(name.trim(), 'custom');
-            toastr.success(`Saved preset "${escHtml(name.trim())}"`, EXT_DISPLAY);
+            toastr.success(`‘${escHtml(name.trim())}’에 저장했어요.`, EXT_DISPLAY);
         }
     });
 
-    const renameBtn = mkBtn('pen', 'Rename selected custom preset', '', async () => {
-        if (!_activeName || _activeSource !== 'custom') { toastr.info('Select a custom preset first.', EXT_DISPLAY); return; }
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Preset', message: 'New name:', defaultValue: _activeName });
+    const renameBtn = mkBtn('pen', '이름 바꾸기', '', async () => {
+        if (!_activeName || _activeSource !== 'custom') { toastr.info('직접 저장한 규칙을 먼저 골라 주세요.', EXT_DISPLAY); return; }
+        const newName = await showCustomDialog({ type: 'prompt', title: '이름 바꾸기', message: '새 이름을 적어 주세요.', defaultValue: _activeName });
         if (!newName?.trim() || newName.trim() === _activeName) return;
         s[dictKey][newName.trim()] = s[dictKey][_activeName];
         delete s[dictKey][_activeName];
@@ -386,9 +386,9 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
         setActive(newName.trim(), 'custom');
     });
 
-    const deleteBtn = mkBtn('trash', 'Delete selected custom preset', 'danger', async () => {
-        if (!_activeName || _activeSource !== 'custom') { toastr.info('Only custom presets can be deleted.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Preset', message: `Delete "${_activeName}"?` });
+    const deleteBtn = mkBtn('trash', '삭제', 'danger', async () => {
+        if (!_activeName || _activeSource !== 'custom') { toastr.info('직접 저장한 규칙만 삭제할 수 있어요.', EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: '규칙 삭제', message: `‘${_activeName}’ 규칙을 삭제할까요?` });
         if (!ok) return;
         delete s[dictKey][_activeName];
         saveSettings();
@@ -426,9 +426,9 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
     trigger.type = 'button';
     trigger.className = 'scp-preset-mgr-trigger';
     const getLabel = name => {
-        if (!name) return 'Select a set…';
+        if (!name) return '저장한 묶음 고르기';
         const count = (s.quickPromptSets[name] || []).length;
-        return `${name}  (${count})`;
+        return `${name} · ${count}개`;
     };
     trigger.innerHTML = `<span class="scp-pmt-label">${escHtml(getLabel(_activeName))}</span><svg class="scp-pmt-chevron" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 
@@ -445,11 +445,11 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
         const items = Object.keys(s.quickPromptSets).map(name => ({
             name,
             value: name,
-            preview: `${(s.quickPromptSets[name] || []).length} prompts: ` +
+            preview: `버튼 ${(s.quickPromptSets[name] || []).length}개 · ` +
                 (s.quickPromptSets[name] || []).map(q => `${q.label || getQPIconLabel(q.icon)}`).join(', ').slice(0, 80),
             badge: name === s.activeQuickPromptSet ? 'active' : null,
         }));
-        return [{ label: items.length ? 'Saved Sets' : null, items }];
+        return [{ label: items.length ? '저장한 묶음' : null, items }];
     };
 
     trigger.addEventListener('click', () => {
@@ -461,8 +461,8 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
             setActive(value);
             renderQuickPromptsBar();
             if (onSetLoaded) onSetLoaded();
-            toastr.success(`Loaded set "${escHtml(value)}"`, EXT_DISPLAY);
-        }, { placeholder: 'Search sets…', width: 340, emptyText: 'No sets saved yet. Save one below.' });
+            toastr.success(`‘${escHtml(value)}’ 묶음을 불러왔어요.`, EXT_DISPLAY);
+        }, { placeholder: '이름으로 찾기', width: 340, emptyText: '저장한 묶음이 없어요. 저장 버튼을 눌러 만들어 보세요.' });
     });
 
     const mkBtn = (icon, title, cls, cb) => {
@@ -475,10 +475,10 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
         return b;
     };
 
-    const saveBtn = mkBtn('floppy-disk', 'Save current prompts to active set (or new)', '', async () => {
+    const saveBtn = mkBtn('floppy-disk', '지금 버튼 목록을 이 묶음에 저장', '', async () => {
         let name = _activeName;
         if (!name) {
-            name = await showCustomDialog({ type: 'prompt', title: 'Save Prompt Set', message: 'Set name:', placeholder: 'My Set' });
+            name = await showCustomDialog({ type: 'prompt', title: '묶음 저장', message: '묶음 이름을 적어 주세요.', placeholder: '예: 분석용' });
             if (!name?.trim()) return;
             name = name.trim();
         }
@@ -486,23 +486,23 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
         s.activeQuickPromptSet = name;
         saveSettings();
         setActive(name);
-        toastr.success(`Saved set "${escHtml(name)}"`, EXT_DISPLAY);
+        toastr.success(`‘${escHtml(name)}’ 묶음에 저장했어요.`, EXT_DISPLAY);
     });
 
-    const saveAsBtn = mkBtn('plus', 'Save current prompts as a new set', '', async () => {
-        const name = await showCustomDialog({ type: 'prompt', title: 'New Prompt Set', message: 'Set name:', placeholder: 'My New Set' });
+    const saveAsBtn = mkBtn('plus', '지금 버튼 목록을 새 묶음으로 저장', '', async () => {
+        const name = await showCustomDialog({ type: 'prompt', title: '새 묶음', message: '묶음 이름을 적어 주세요.', placeholder: '예: 글쓰기용' });
         if (!name?.trim()) return;
         const n = name.trim();
         s.quickPromptSets[n] = JSON.parse(JSON.stringify(s.quickPrompts));
         s.activeQuickPromptSet = n;
         saveSettings();
         setActive(n);
-        toastr.success(`Created set "${escHtml(n)}"`, EXT_DISPLAY);
+        toastr.success(`‘${escHtml(n)}’ 묶음을 만들었어요.`, EXT_DISPLAY);
     });
 
-    const renameBtn = mkBtn('pen', 'Rename selected set', '', async () => {
-        if (!_activeName) { toastr.info('Select a set first.', EXT_DISPLAY); return; }
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Set', message: 'New name:', defaultValue: _activeName });
+    const renameBtn = mkBtn('pen', '묶음 이름 바꾸기', '', async () => {
+        if (!_activeName) { toastr.info('묶음을 먼저 골라 주세요.', EXT_DISPLAY); return; }
+        const newName = await showCustomDialog({ type: 'prompt', title: '묶음 이름 바꾸기', message: '새 이름을 적어 주세요.', defaultValue: _activeName });
         if (!newName?.trim() || newName.trim() === _activeName) return;
         const n = newName.trim();
         s.quickPromptSets[n] = s.quickPromptSets[_activeName];
@@ -512,9 +512,9 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
         setActive(n);
     });
 
-    const deleteBtn = mkBtn('trash', 'Delete selected set', 'danger', async () => {
-        if (!_activeName) { toastr.info('Select a set first.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Set', message: `Delete set "${_activeName}"?` });
+    const deleteBtn = mkBtn('trash', '묶음 삭제', 'danger', async () => {
+        if (!_activeName) { toastr.info('묶음을 먼저 골라 주세요.', EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: '묶음 삭제', message: `‘${_activeName}’ 묶음을 삭제할까요? 지금 버튼 목록은 그대로 남아요.` });
         if (!ok) return;
         delete s.quickPromptSets[_activeName];
         if (s.activeQuickPromptSet === _activeName) s.activeQuickPromptSet = '';

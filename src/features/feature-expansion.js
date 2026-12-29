@@ -23,9 +23,9 @@ export function setupExpansion() {
     const menu = document.getElementById('scp-menu-panel');
     const groups = {};
     for (const [key, title] of [
-        ['managers', 'Managers'],
-        ['context', 'Context & world'],
-        ['history', 'History & actions'],
+        ['managers', '관리'],
+        ['context', 'AI에게 보내는 정보'],
+        ['history', '기록과 편의 기능'],
     ]) {
         const group = el('section', null, 'scp-menu-section');
         group.append(el('div', title, 'scp-menu-section-title'));
@@ -37,9 +37,9 @@ export function setupExpansion() {
         button.replaceChildren(icon(name), el('span', label));
         groups[group].append(button);
     };
-    existing('scp-menu-char-item', 'Character Manager', 'user', 'managers');
-    existing('scp-menu-lb-item', 'Lorebook Manager', 'book', 'managers');
-    existing('scp-menu-journal-item', 'Journal', 'history', 'history');
+    existing('scp-menu-char-item', '캐릭터 관리', 'user', 'managers');
+    existing('scp-menu-lb-item', '로어북 관리', 'book', 'managers');
+    existing('scp-menu-journal-item', '변경 이력', 'history', 'history');
     const addMenu = (label, name, group, run) => {
         const button = action(
             '',
@@ -53,17 +53,17 @@ export function setupExpansion() {
         button.append(icon(name), el('span', label));
         groups[group].append(button);
     };
-    addMenu('Memory Manager', 'memory', 'managers', () => openMemoryManager());
-    existing('scp-menu-prompt-item', 'Prompt Manager', 'file', 'managers');
-    addMenu('Lorebook Knowledge Graph', 'graph', 'context', () =>
+    addMenu('기억 관리', 'memory', 'managers', () => openMemoryManager());
+    existing('scp-menu-prompt-item', '프롬프트 관리', 'file', 'managers');
+    addMenu('로어북 관계도', 'graph', 'context', () =>
         import('./feature-lorebook-graph.js').then((m) => m.openLorebookGraph()),
     );
-    addMenu('Activation Inspector', 'activity', 'context', () =>
+    addMenu('로어북 작동 확인', 'activity', 'context', () =>
         import('./feature-activation-inspector.js').then((m) => m.openActivationInspector()),
     );
-    addMenu('Context Pins', 'pin', 'context', () => openContextPins());
-    addMenu('Command Palette', 'terminal', 'history', () => openCommandPalette());
-    addMenu('Sessions & Tags', 'tag', 'history', () => openSessionOrganizer());
+    addMenu('고정한 내용', 'pin', 'context', () => openContextPins());
+    addMenu('빠른 명령', 'terminal', 'history', () => openCommandPalette());
+    addMenu('대화 목록과 태그', 'tag', 'history', () => openSessionOrganizer());
 
     if (menu) menu.replaceChildren(...Object.values(groups));
     const menuTrigger = document.getElementById('scp-menu-trigger');
@@ -115,12 +115,12 @@ export function setupExpansion() {
     document
         .getElementById('scp-new-sess-btn')
         ?.after(
-            action('Organize Sessions', () => openSessionOrganizer(), 'scp-sess-new-btn'),
+            action('대화 정리', () => openSessionOrganizer(), 'scp-sess-new-btn'),
         );
     const memoryPane = document.getElementById('scp-sp-pane-memory');
     if (memoryPane) {
         memoryPane.prepend(
-            action('Open Memory Manager', () => openMemoryManager()),
+            action('기억 관리 열기', () => openMemoryManager()),
         );
     }
     const updateViewport = () => {
@@ -177,7 +177,7 @@ export function setupExpansion() {
                 '',
                 () => {
                     const isPinned = toggleRoleplayPin(Number(message.getAttribute('mesid')));
-                    globalThis.toastr?.success(isPinned ? 'Message pinned to Copilot context.' : 'Message unpinned.');
+                    globalThis.toastr?.success(isPinned ? '이 메시지를 고정했어요. 계속 AI에게 함께 보내요.' : '고정을 풀었어요.');
                 },
                 'mes_button scp-rp-pin',
             );

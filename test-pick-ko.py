@@ -27,6 +27,7 @@ with sync_playwright() as pw:
   if not result:print(page.evaluate("()=>[writes,ctx.chatMetadata,api.getSessionRecoveryStatus(),Object.keys(disk)]"))
   assert result
  test("""document.body.insertAdjacentHTML('beforeend','<div id="scp-window" style="background:var(--scp-bg);opacity:.95"></div><div id="scp-theme-section"></div>');document.body.style.setProperty('--SmartThemeBlurTintColor','rgba(240,249,255,.4)');api.buildThemeEditor();return true""")
+ page.locator('.scp-theme-advanced summary').first.click()
  page.locator('#scp-theme-profile-select').select_option('__preset__native')
  test("""const w=getComputedStyle(document.querySelector('#scp-window'));window.pixel=()=>{const c=document.createElement('canvas').getContext('2d');c.fillStyle=w.backgroundColor;c.fillRect(0,0,1,1);return c.getImageData(0,0,1,1).data.join(',')};return w.opacity==='1'&&pixel()==='240,249,255,255'""")
  test("""document.body.style.setProperty('--SmartThemeBlurTintColor','rgba(30,20,10,.5)');return pixel()==='30,20,10,255'""")

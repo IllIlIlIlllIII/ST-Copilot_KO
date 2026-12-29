@@ -132,6 +132,14 @@ const DEFAULT_SETTINGS_SCALARS = Object.freeze({
 });
 
 const DEFAULT_SETTINGS_SCALAR_ENTRIES = Object.entries(DEFAULT_SETTINGS_SCALARS);
+// id, icon, original English label and text, Korean label and text
+const DEFAULT_QUICK_PROMPTS = [
+    ['qp_d1', 'search', 'Analyze', 'Analyze the current scene and character motivations in detail.', '장면 분석', '지금 장면의 상황과 인물들의 속마음, 행동 이유를 자세히 분석해 줘.'],
+    ['qp_d2', 'idea', 'Ideas', 'Give me 3 creative plot twist ideas for the current scene.', '반전 아이디어', '지금 장면에 어울리는 반전 아이디어를 3개 제안해 줘.'],
+    ['qp_d3', 'list', 'Summary', 'Summarize everything that has happened in the roleplay so far.', '줄거리 요약', '지금까지 롤플레이에서 일어난 일을 요약해 줘.'],
+    ['qp_d4', 'thought', 'Feelings', 'What is {{char}} likely feeling right now and why?', '속마음', '지금 {{char}}은(는) 어떤 기분일까? 이유도 알려 줘.'],
+    ['qp_d5', 'target', 'Next?', 'What are the most interesting directions the story could go next?', '다음 전개', '앞으로 이야기가 흘러갈 만한 흥미로운 방향을 제안해 줘.'],
+];
 const DEFAULT_SETTINGS_FACTORIES = [
     ['contextPins', () => []],
     ['sessionTags', () => ({})],
@@ -144,11 +152,7 @@ const DEFAULT_SETTINGS_FACTORIES = [
     ['lorebookSelectedBooks', () => []],
     ['lorebookEntryOverrides', () => ({})],
     ['quickPrompts', () => [
-        { id: 'qp_d1', label: 'Analyze', icon: 'search', text: 'Analyze the current scene and character motivations in detail.' },
-        { id: 'qp_d2', label: 'Ideas', icon: 'idea', text: 'Give me 3 creative plot twist ideas for the current scene.' },
-        { id: 'qp_d3', label: 'Summary', icon: 'list', text: 'Summarize everything that has happened in the roleplay so far.' },
-        { id: 'qp_d4', label: 'Feelings', icon: 'thought', text: 'What is {{char}} likely feeling right now and why?' },
-        { id: 'qp_d5', label: 'Next?', icon: 'target', text: 'What are the most interesting directions the story could go next?' },
+        ...DEFAULT_QUICK_PROMPTS.map(([id, icon, , , label, text]) => ({ id, label, icon, text })),
     ]],
     ['quickPromptSets', () => ({})],
     ['promptPresets', () => ({})],
@@ -224,6 +228,9 @@ function migrateQuickPromptIcons(settings) {
         if (!Array.isArray(prompts)) return;
         for (const prompt of prompts) {
             if (!prompt || typeof prompt !== 'object') continue;
+            // Translate only untouched built-ins; anything the user edited stays as written.
+            const builtIn = DEFAULT_QUICK_PROMPTS.find(([id, , label, text]) => prompt.id === id && prompt.label === label && prompt.text === text);
+            if (builtIn) { [, , , , prompt.label, prompt.text] = builtIn; changed = true; }
             const icon = getQPIconId(prompt.icon);
             if (icon === prompt.icon) continue;
             prompt.icon = icon;
@@ -3135,7 +3142,7 @@ export function isValidNativePromptUndoData(data) {
 export function isValidCharacterUndoData(data) {
     if (!data || typeof data !== 'object' || typeof data.avatar !== 'string' || !data.avatar.trim()) return false;
     if (data.field === 'name') return data.nameMode === 'display' && [data.before, data.after].every(name => typeof name === 'string' && name.trim() && name === name.trim() && name !== '.');
-    const fields = ['description', 'personality', 'scenario', 'first_mes', 'mes_example', 'creator_notes', 'system_prompt', 'post_history_instructions'];
+    const fields = ['user_persona', 'description', 'personality', 'scenario', 'first_mes', 'mes_example', 'creator_notes', 'system_prompt', 'post_history_instructions'];
     if (data.field === 'alternate_greetings') return [data.before, data.after].every(value => Array.isArray(value) && value.every(item => typeof item === 'string'));
     return fields.includes(data.field) && typeof data.before === 'string' && typeof data.after === 'string';
 }
@@ -3370,6 +3377,22 @@ export async function prepareChangeProposalEvent(session, proposalId, patch = {}
     if (!saved) { for (const key of Object.keys(entry)) delete entry[key]; Object.assign(entry, before); if (!patch.operationOwner) _liveJournalOperations.delete(entry); }
     if (!current() || (saved && Object.hasOwn(patch, 'applyPending') && patch.applyPending === undefined)) { if (!patch.operationOwner) _liveJournalOperations.delete(entry); }
     return saved === true && current();
+}
+
+/** Give a failed card its buttons back, but only when the original text is provably still in place. */
+export function reopenUnwrittenCharacterProposal(session, entry, currentValue) {
+    if (entry?.source !== 'character' || entry.status !== 'failed' || entry.readOnly || entry.persistence || isChangeProposalOperationLive(entry)) return null;
+    const refused = /^(?:Journal writes are unavailable|Author's Note apply is unavailable|Character save was rejected)/.test(entry.reason || '');
+    const untouched = entry.undoData && JSON.stringify(entry.undoData.before) === JSON.stringify(currentValue);
+    if (!refused && !untouched) return null;
+    entry.status = 'pending';
+    entry.updatedAt = Date.now();
+    for (const key of ['reason', 'undoData', 'submittedChange', 'applyPending']) delete entry[key];
+    entry.reversible = false;
+    (entry.history ||= []).push(_journalEvent('pending'));
+    if (_localJournalStores.has(session)) void persistChangeJournal(session);
+    saveSessionsToMetadata();
+    return entry;
 }
 
 export async function recordManualLorebookApplyRequest(session, source, operations, owner) {

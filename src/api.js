@@ -192,8 +192,10 @@ export async function buildSystemContent(settings, {
             userInfo += '\n' + fields.map(f => `<evolutia_user_field name="${escHtml(f.name)}">\n${f.content}\n</evolutia_user_field>`).join('\n\n');
         } else {
             checkCurrent();
-            const personaContent = getUserPersona({ expand: !previewState });
-            if (previewState && (typeof ctx.substituteParams === 'function' || typeof window.substituteParams === 'function')) {
+            // Like card fields, the persona is sent as stored when it may be edited, so anchors can be copied verbatim.
+            const editable = !!settings.charEditAIEnabled;
+            const personaContent = getUserPersona({ expand: !previewState && !editable });
+            if (!editable && previewState && (typeof ctx.substituteParams === 'function' || typeof window.substituteParams === 'function')) {
                 previewState.deferredPersona = true;
             }
             if (personaContent) userInfo += '\n' + personaContent;

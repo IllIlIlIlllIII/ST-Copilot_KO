@@ -4,7 +4,7 @@ import {reviewGuide,retryButton,reviewReason} from '../ui/ui-ko-review.js';
 import { anchorHelp, selectionFor } from '../ui/ui-proposal-review.js';
 import { populateProposalItemMeta } from '../ui/ui-proposal-template.js';
 import { EXT_DISPLAY, I } from '../constants.js';
-import { getSettings, saveSettings, getCurrentSession, addMessage, saveSessionsToMetadata, genId, releaseChangeProposalOperation, isChangeProposalOperationLive, getProposalSwipeIdentity, getAcknowledgedChangeJournal, getChangeJournal, recordChangeProposalEvent, prepareChangeProposalEvent, transitionChangeProposalEvent, captureChangeTargetGuard, isValidCharacterUndoData, isChangeProposalIdUnique } from '../session.js';
+import { getSettings, saveSettings, getCurrentSession, addMessage, saveSessionsToMetadata, genId, releaseChangeProposalOperation, isChangeProposalOperationLive, getProposalSwipeIdentity, getAcknowledgedChangeJournal, getChangeJournal, recordChangeProposalEvent, prepareChangeProposalEvent, transitionChangeProposalEvent, captureChangeTargetGuard, isValidCharacterUndoData, isChangeProposalIdUnique, reopenUnwrittenCharacterProposal } from '../session.js';
 import { escHtml } from '../utils/util-dom.js';
 import { bringWindowToFront } from '../ui/ui-window.js';
 import { applySearchReplaceToField } from '../utils/util-text.js';
@@ -66,11 +66,11 @@ export function buildAltGreetingsPicker(container, isOverride = false) {
     container.appendChild(label);
 
     const wrap = document.createElement('div');
-    wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;max-height:120px;overflow-y:auto;padding:4px;background:rgba(0,0,0,.15);border-radius:6px;border:1px solid rgba(255,255,255,.06)';
+    wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;max-height:120px;overflow-y:auto;padding:4px;background:rgb(0 0 0 / calc(.15 * var(--scp-shade,1)));border-radius:6px;border:1px solid rgb(var(--scp-ink,255 255 255) / .06)';
 
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
-    allBtn.style.cssText = 'font-size:10px;cursor:pointer;background:none;border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--scp-text-muted,#888);padding:2px 8px;align-self:flex-start;margin-bottom:3px;font-family:inherit';
+    allBtn.style.cssText = 'font-size:10px;cursor:pointer;background:none;border:1px solid rgb(var(--scp-ink,255 255 255) / .1);border-radius:4px;color:var(--scp-text-muted,#888);padding:2px 8px;align-self:flex-start;margin-bottom:3px;font-family:inherit';
     allBtn.textContent = targetArray.length === greetings.length ? 'Deselect All' : 'Select All';
 
     allBtn.addEventListener('click', () => {
@@ -127,8 +127,10 @@ export function buildAltGreetingsPicker(container, isOverride = false) {
 export function refreshAltGreetingsPickers() {
     buildAltGreetingsPicker(document.getElementById('scp-ce-alt-greetings-picker'), false);
     buildAltGreetingsPicker(document.getElementById('scp-sp-ce-alt-greetings-picker'), false);
-    buildAltGreetingsPicker(document.getElementById('scp-sp-ov-ce-alt-greetings-picker'), true);
 }
+
+// These errors are raised only while SillyTavern still holds the original text.
+const UNWRITTEN_CODES = new Set(['JOURNAL_HOST_UNAVAILABLE', 'CHARACTER_SAVE_REJECTED', 'NOT_WRITTEN']);
 
 export async function applyCharChanges(changes, char, afterMsgId = null, writeOptions = {}) {
     if (blockedPartial(changes)) return [];
@@ -198,7 +200,7 @@ export async function applyCharChanges(changes, char, afterMsgId = null, writeOp
                 successLog.push(change);
             }
         } catch (e) {
-            if (['JOURNAL_HOST_UNAVAILABLE', 'CHARACTER_SAVE_REJECTED'].includes(e?.code)) throw e;
+            if (UNWRITTEN_CODES.has(e?.code)) throw e;
             console.error(`[ST-Copilot-Debug] Failed on char field "${field}":`, e);
             toastr.error(`[CharEdit] Failed on "${field}": ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
         }
@@ -214,11 +216,6 @@ export async function applyCharacterProposalWithIntent(session, change, char, ms
     const before = JSON.stringify(getCharFieldValue(char, change.field));
     let target = resolveCharacterByAvatar(SillyTavern.getContext(), char?.avatar);
     if (!target || JSON.stringify(getCharFieldValue(target, change.field)) !== before) throw new Error('The character target changed before confirmation.');
-    if (change.field === 'authors_note') {
-        const reason = "Author's Note apply is unavailable: exact chat targeting and durable metadata save acknowledgement cannot be established. No metadata was changed.";
-        await transitionChangeProposalEvent(session, change.proposalId, 'failed', { reason, reversible: false });
-        throw new Error(reason);
-    }
     const plan = captureCharacterUndoPlan(char, change);
     try {
         if (!sourceCurrent() || !await prepareChangeProposalEvent(session, change.proposalId, {
@@ -236,7 +233,8 @@ export async function applyCharacterProposalWithIntent(session, change, char, ms
         if (!confirmed || !current() || !sourceCurrent()) throw new Error('The character outcome could not be confirmed for the original session. Inspect the journal before retrying.');
         return saved.includes(change) ? [original] : [];
     } catch (error) {
-        if (['JOURNAL_HOST_UNAVAILABLE','CHARACTER_SAVE_REJECTED'].includes(error?.code)) await transitionChangeProposalEvent(session, change.proposalId, 'failed', { operationOwner: change, reason: error.message, reversible: false });
+        // Nothing was saved, so keep the proposal pending: the same card can simply be applied again.
+        if (UNWRITTEN_CODES.has(error?.code)) await prepareChangeProposalEvent(session, change.proposalId, { applyPending: undefined, operationOwner: change, undoData: undefined, submittedChange: undefined, reversible: false, reason: undefined });
         throw error;
     } finally {
         releaseChangeProposalOperation(session, change.proposalId, change);
@@ -247,6 +245,13 @@ export async function undoCharacterProposal(undoData) {
     if (!isValidCharacterUndoData(undoData)) return { status: 'non-revertible' };
     if (undoData.field === 'alternate_greetings' && document.querySelector('dialog[open] .alternate_greetings_list')) return { status: 'conflict', reason: 'Close the SillyTavern alternate greetings form before Undo; its inputs still refer to array indexes.' };
     const ctx = SillyTavern.getContext();
+    if (undoData.field === 'user_persona') {
+        const personaId = undoData.avatar, read = () => getCharFieldValue(null, 'user_persona', { personaId });
+        if (read() !== undoData.after) return { status: 'conflict', reason: '적용한 뒤 페르소나가 다시 수정되어 되돌리지 않았어요.' };
+        try { await saveCharacterField(null, 'user_persona', undoData.before, { personaId, expectedValue: undoData.after, isCurrent: () => read() === undoData.after }); }
+        catch (error) { return { status: 'failed', reason: error?.message || '페르소나를 저장하지 못했어요.' }; }
+        return read() === undoData.before ? { status: 'undone' } : { status: 'unconfirmed', reason: '저장된 페르소나가 이전 내용과 달라요.' };
+    }
     const char = resolveCharacterByAvatar(ctx, undoData.avatar);
     if (!char) return { status: 'conflict', reason: 'The character avatar is missing or ambiguous.' };
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -260,9 +265,10 @@ export async function undoCharacterProposal(undoData) {
 
 export function inspectCharacterProposal(undoData) {
     if (!isValidCharacterUndoData(undoData)) return 'conflict';
-    const char = resolveCharacterByAvatar(SillyTavern.getContext(), undoData.avatar);
-    if (!char) return 'conflict';
-    const current = JSON.stringify(getCharFieldValue(char, undoData.field));
+    const isPersona = undoData.field === 'user_persona';
+    const char = isPersona ? null : resolveCharacterByAvatar(SillyTavern.getContext(), undoData.avatar);
+    if (!char && !isPersona) return 'conflict';
+    const current = JSON.stringify(getCharFieldValue(char, undoData.field, isPersona ? { personaId: undoData.avatar } : {}));
     if (current === JSON.stringify(undoData.after)) return 'after';
     if (current === JSON.stringify(undoData.before)) return 'before';
     return 'conflict';
@@ -357,6 +363,7 @@ export async function createCharacterProposalWithIntent(session, proposalId, dat
 
 
 export function readCharacterJournalValue(data) {
+    if (data?.field === 'user_persona') return getCharFieldValue(null, 'user_persona', { personaId: data.avatar });
     const char = resolveCharacterByAvatar(SillyTavern.getContext(), data?.avatar);
     if (!char) throw new Error('The character is unavailable or ambiguous.');
     return getCharFieldValue(char, data.field);
@@ -705,11 +712,12 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 reason: 'The exact character field value is captured before apply.',
             });
         }
+        entry = reopenUnwrittenCharacterProposal(journalSession, entry, getCharFieldValue(char, change.field)) || entry;
         return isProposalSourceIdentityBlocked(journalSession, change) ? 'pending' : entry.status;
     });
 
     const getFieldLabel = (f) => {
-        const LBLS = { name:'이름', tags:'태그', description:'설명', personality:'성격', scenario:'시나리오', first_mes:'첫 메시지', mes_example:'대화 예시', authors_note:"Author's Note", user_persona:"User Persona", alternate_greetings:'대체 첫 메시지', creator_notes:"Creator's Notes", system_prompt:'Main Prompt Override', post_history_instructions:'Post-History Instructions' };
+        const LBLS = { name:'이름', tags:'태그', description:'설명', personality:'성격', scenario:'시나리오', first_mes:'첫 메시지', mes_example:'대화 예시', authors_note:'작가의 노트', user_persona:'내 페르소나', alternate_greetings:'대체 첫 메시지', creator_notes:'제작자 노트', system_prompt:'메인 프롬프트 재정의', post_history_instructions:'대화 기록 뒤 지침' };
         if (LBLS[f]) return LBLS[f];
         if (f && f.startsWith('evolutia_char:')) return `Aspect (Char): ${f.split('evolutia_char:')[1]}`;
         if (f && f.startsWith('evolutia_user:')) return `Aspect (User): ${f.split('evolutia_user:')[1]}`;
@@ -791,6 +799,8 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         return current;
     };
 
+    const personaOnly = editableChanges.every(change => change.field === 'user_persona');
+    const cardName = personaOnly ? SillyTavern.getContext().name1 || 'User' : char.name;
     const header = document.createElement('div');
     header.className = 'scp-lb-proposal-header';
     const headerLeft = document.createElement('div');
@@ -798,7 +808,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
     const countBadge = document.createElement('span');
     countBadge.className = 'scp-lb-proposal-count';
     countBadge.textContent = `${editableChanges.length}건 대기`;
-    headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-accent);display:flex"><i class="fa-solid fa-user-pen"></i></span><span class="scp-lb-proposal-title">캐릭터 카드 · ${escHtml(char.name)}</span>`;
+    headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-accent);display:flex"><i class="fa-solid fa-user-pen"></i></span><span class="scp-lb-proposal-title">${personaOnly ? '내 페르소나' : '캐릭터 카드'} · ${escHtml(cardName)}</span>`;
     headerLeft.appendChild(countBadge);
     const dismissBtn = document.createElement('button');
     dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.hidden = true; dismissBtn.style.display = 'none';
@@ -908,18 +918,18 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 if (!savedChanges.includes(change)) {
                     const journalFailed = getAcknowledgedChangeJournal(journalSession).some(e => e.id === change.proposalId && e.status === 'failed');
                     if (journalFailed) { itemStates[ci] = 'failed'; _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource); }
-                    toastr.error('[CharEdit] Change was not saved; the journal records failure only after its save is confirmed.', EXT_DISPLAY);
+                    toastr.error('저장하지 못했어요. 원문이 바뀌지 않았는지 확인한 뒤 다시 시도해 주세요.', EXT_DISPLAY);
                     applyBtn.disabled = false; applyBtn.textContent = '적용';
                     return;
                 }
                 if (!getAcknowledgedChangeJournal(journalSession).some(e => e.id === change.proposalId && e.status === 'applied')) {
-                    toastr.warning('[CharEdit] Character saved, but the journal status could not be confirmed. It remains pending in the journal.', EXT_DISPLAY);
+                    toastr.warning('캐릭터는 저장했지만 변경 이력을 기록하지 못했어요.', EXT_DISPLAY);
                     applyBtn.disabled = false; applyBtn.textContent = '적용';
                     return;
                 }
                 if (!currentCard()) return;
                 logCharEditHistory([change], 'Applied', msgId, char.name, journalSession);
-                toastr.success(`[CharEdit] Change applied to ${char.name}.`, EXT_DISPLAY);
+                toastr.success(`${change.field === 'user_persona' ? '내 페르소나' : char.name}에 적용했어요.`, EXT_DISPLAY);
                 itemStates[ci] = 'applied'; _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
 
                 item.classList.add('scp-lb-item-applied');
@@ -930,7 +940,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 if (!currentCard()) return;
                 const lateEditPersisted = _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
                 if (!lateEditPersisted) toastr.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
-                toastr.error(`Failed: ${err.message}`, EXT_DISPLAY);
+                toastr.error(`적용하지 못했어요. ${reviewReason(err.message)}`, EXT_DISPLAY);
                 applyBtn.disabled = false; applyBtn.textContent = '적용';
             } finally {
                 refreshJournalItems();
@@ -1044,7 +1054,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
 
                     if (pi < change.patches.length - 1) {
                         const sep = document.createElement('div');
-                        sep.style.cssText = 'height:1px;background:rgba(255,255,255,.07);margin:8px 0';
+                        sep.style.cssText = 'height:1px;background:rgb(var(--scp-ink,255 255 255) / .07);margin:8px 0';
                         editPanel.appendChild(sep);
                     }
                 });
@@ -1084,7 +1094,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         });
 
         matchPicker(item,editableChanges[ci],sourceText,char.name);
-        if (c.action === 'replace' && ['first_mes','alternate_greetings','description','personality','scenario','mes_example'].includes(c.field)) retryButton(item,char.name+' 캐릭터 카드의 '+getFieldLabel(c.field)+(c.index?' #'+c.index:''));
+        if (c.action === 'replace' && ['first_mes','alternate_greetings','description','personality','scenario','mes_example','user_persona'].includes(c.field)) retryButton(item,(c.field==='user_persona'?'':char.name+' 캐릭터 카드의 ')+getFieldLabel(c.field)+(c.index?' #'+c.index:''));
         list.appendChild(item);
         return item;
     });
@@ -1163,7 +1173,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             }
             if (accepted.length) {
                 logCharEditHistory(accepted, 'Applied', msgId, char.name, journalSession);
-                toastr.success(`[CharEdit] ${accepted.length} change(s) applied to ${char.name}.`, EXT_DISPLAY);
+                toastr.success(`${cardName}에 ${accepted.length}건을 적용했어요.`, EXT_DISPLAY);
             }
             _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
             countBadge.textContent = `${getPending()}건 대기`; updateFooter();
@@ -1173,7 +1183,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             if (!hostApplyStarted) for (const change of prepared) await prepareChangeProposalEvent(journalSession, change.proposalId, { applyPending: undefined, operationOwner: change });
             const lateEditPersisted = _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
             if (!lateEditPersisted) toastr.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
-            toastr.error(`Failed: ${e.message}`, EXT_DISPLAY);
+            toastr.error(`적용하지 못했어요. ${reviewReason(e.message)}`, EXT_DISPLAY);
             applyAllBtn.disabled = false; applyAllBtn.textContent = '모두 적용';
         } finally {
             applyAllBtn.textContent = '모두 적용';
@@ -1224,7 +1234,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
 
     refreshJournalItems();
     footer.appendChild(applyAllBtn); footer.appendChild(rejectAllBtn);
-    card.appendChild(header); card.appendChild(list); card.appendChild(footer); reviewGuide(card,header,true);
+    card.appendChild(header); card.appendChild(list); card.appendChild(footer); reviewGuide(card,header,editableChanges.map(change => change.field));
     return card;
 }
 

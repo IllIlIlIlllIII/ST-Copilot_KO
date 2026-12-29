@@ -3,7 +3,7 @@ import { addContextPin } from './feature-context-pins.js';
 import { beginManualJournalChange, finishManualJournalChange } from './feature-journal-history.js';
 import { getSettings, saveSettings } from '../session.js';
 import { applyCustomTheme, bringWindowToFront } from '../ui/ui-window.js';
-import { getUserPersona } from '../utils/util-st.js';
+import { getUserPersona, getActivePersonaId } from '../utils/util-st.js';
 import {
     getActiveCharacterEntities, getCharFieldValue, saveCharacterField,
     getEffectiveCharField, getCharFieldOverride, setCharFieldOverride,
@@ -76,14 +76,7 @@ function _showUnsavedDialog(onSave, onDiscard) {
 
 function _getPersonaEntity() {
     const ctx = SillyTavern.getContext();
-    let avatar = window.user_avatar || ctx.user_avatar || ctx.userAvatar || ctx.personaId || ctx.activePersonaId || ctx.active_persona_id;
-    if (!avatar && typeof document !== 'undefined') {
-        const selected = document.querySelector('#user_avatar_block .avatar-container.selected, #persona_container .avatar-container.selected, .persona_selected');
-        if (selected) avatar = selected.getAttribute('data-avatar-id') || selected.dataset?.avatarId;
-    }
-    if (typeof avatar === 'object' && avatar !== null) {
-        avatar = avatar.avatarId || avatar.avatar_id || avatar.user_avatar || avatar.userAvatar || avatar.id;
-    }
+    const avatar = getActivePersonaId();
     return { id: '__persona__', name: ctx.name1 || 'User', avatar: avatar || '', isPersona: true };
 }
 
@@ -285,10 +278,8 @@ function _buildFieldRow(fieldDef, getValueFn, onDirtyFn) {
 }
 
 export function _syncPersonaDescriptionIfUnchanged(personaId, previousValue, nextValue) {
-    const selected = document.querySelector('#user_avatar_block .avatar-container.selected, #persona_container .avatar-container.selected, .persona_selected');
-    const selectedId = selected?.getAttribute?.('data-avatar-id') || selected?.dataset?.avatarId;
     const field = document.querySelector('#persona_description');
-    if (selectedId !== personaId || !field || field.value !== previousValue) return false;
+    if (getActivePersonaId() !== personaId || !field || field.value === nextValue || field.value !== previousValue) return false;
     field.value = nextValue;
     return true;
 }

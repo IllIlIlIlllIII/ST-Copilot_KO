@@ -1358,6 +1358,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                             fontSet = true;
                         }
                         context.globalAlpha = p.alpha * p.labelAlpha;
+                        if (document.documentElement.dataset.scpTone === 'light') context.fillStyle = '#1b2a44';
                         context.fillText(node._shortName || node.name, p.x + r + labelPadX, p.y - labelOffsetY);
                     }
                 }

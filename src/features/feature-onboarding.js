@@ -1,14 +1,13 @@
 import { getSettings, saveSettings } from '../session.js';
 import { el, action, modal } from '../ui/ui-expansion.js';
-import { companionArtwork } from '../ui/ui-artwork.js';
 
 export const TUTORIAL_STEPS = [
-    { title: 'A separate space for your ideas', pose: 'wave', target: '#scp-input', text: 'Ask for scene ideas, discuss your story, or draft edits here. Copilot has its own conversation, separate from your roleplay. This tour sends no AI requests.' },
-    { title: 'Choose your connection', pose: 'think', target: '#scp-sp-conn-source', settings: true, text: 'Copilot uses your current SillyTavern API by default. Choose Use Specific Profile to give it a different connection profile and model. A custom endpoint needs its own URL and model. You can change these here any time.' },
-    { title: 'Decide what Copilot sees', pose: 'present', target: '#scp-pick-btn', text: 'Ctx controls how many recent roleplay messages are included. Use this picker for specific messages instead. Pin a useful message to keep it in context; unpin it when you no longer need it.' },
-    { title: 'Your editing workspace', pose: 'confident', target: '#scp-menu-panel', menu: true, text: 'Open your Lorebook, Character, or Prompt Manager here. Ask Copilot for edits, then review the proposed changes before applying them. The Change Journal keeps the saved changes and available Undo actions.' },
-    { title: 'See the request before sending', pose: 'present', target: '#scp-inspect-btn', text: 'Context opens the Raw Context Payload: the assembled instructions, lore, memories, and messages for the next request. Use it whenever you want to understand what Copilot is receiving.' },
-    { title: 'Ready when you are', pose: 'thumbs', target: '#scp-input', text: 'Try “Help me plan the next scene” or ask a question about your characters. Quick Prompts save typing. You can replay this tour from Settings → Start tutorial whenever you like.' },
+    { title: '이야기를 의논하는 곳이에요', target: '#scp-input', text: '여기에 장면 아이디어를 묻거나, 줄거리를 의논하거나, 글을 고쳐 달라고 부탁하세요. Copilot과 나눈 대화는 롤플레이 채팅과 따로 저장돼요. 이 안내를 보는 동안에는 AI에게 아무것도 보내지 않아요.' },
+    { title: '어떤 AI를 쓸지 골라요', target: '#scp-sp-conn-source', settings: true, text: '처음에는 지금 실리태번에서 쓰는 AI를 그대로 사용해요. Copilot만 다른 AI를 쓰게 하려면 ‘특정 프로필 사용’을 고르세요. ‘API 주소 직접 입력’에는 주소와 모델명이 필요해요. 언제든 여기서 바꿀 수 있어요.' },
+    { title: 'AI에게 보여 줄 채팅을 정해요', target: '#scp-pick-btn', text: '위쪽 ‘문맥’ 막대로 최근 롤플레이 메시지를 몇 개까지 보낼지 정해요. 특정 메시지만 보여 주고 싶다면 이 버튼으로 직접 고르세요. 꼭 기억해야 할 메시지는 고정해 두면 계속 함께 보내요.' },
+    { title: '자료를 관리하고 고쳐요', target: '#scp-menu-panel', menu: true, text: '로어북, 캐릭터, 프롬프트를 여기서 열어요. AI에게 수정을 부탁하면 바로 바뀌지 않고 수정안이 먼저 나와요. 내용을 보고 ‘적용’을 눌러야 저장돼요. ‘변경 이력’에서 지난 수정을 확인하고, 되돌릴 수 있는 항목은 되돌릴 수 있어요.' },
+    { title: '보내기 전에 확인해요', target: '#scp-inspect-btn', text: '‘컨텍스트’를 누르면 다음 요청에 담길 지침, 로어북, 기억, 메시지를 모두 볼 수 있어요. AI가 엉뚱한 답을 하면 무엇을 읽고 있는지 여기서 확인해 보세요.' },
+    { title: '이제 시작해 볼까요?', target: '#scp-input', text: '“다음 장면을 같이 짜 줘”라고 적거나 캐릭터에 대해 물어보세요. 번개 버튼을 누르면 자주 쓰는 질문을 골라 넣을 수 있어요. 이 안내는 설정 → 기본 설정 → 튜토리얼 시작에서 다시 볼 수 있어요.' },
 ];
 
 export function shouldOfferTutorial(settings) {
@@ -17,10 +16,6 @@ export function shouldOfferTutorial(settings) {
 
 let activeTour = null;
 let tourRequest = 0;
-
-function companionImage(pose) {
-    return companionArtwork[pose] || companionArtwork.wave;
-}
 
 function copyTheme(node) {
     const source = document.getElementById('scp-window');
@@ -34,13 +29,13 @@ function copyTheme(node) {
 
 export async function startTutorial() {
     if (getSettings().enabled === false) {
-        globalThis.toastr?.info('Enable ST-Copilot to start the tutorial.', 'ST-Copilot');
+        globalThis.toastr?.info('설정에서 ‘Copilot 사용’을 먼저 체크해 주세요.', 'ST-Copilot');
         return;
     }
     activeTour?.stop(false);
     const request = ++tourRequest;
-    const [{ showWindow }, settingsUI, firstImage] = await Promise.all([
-        import('../ui/ui-window.js'), import('../ui/ui-settings.js'), companionImage('wave'),
+    const [{ showWindow }, settingsUI] = await Promise.all([
+        import('../ui/ui-window.js'), import('../ui/ui-settings.js'),
     ]);
     if (request !== tourRequest) return;
     showWindow();
@@ -59,28 +54,24 @@ export async function startTutorial() {
     card.tabIndex = -1;
     const header = el('div', null, 'scp-tutorial-header');
     const progress = el('span', '', 'scp-tutorial-count');
-    const skip = action('Skip tour', () => stop(false), 'scp-tutorial-skip');
+    const skip = action('건너뛰기', () => stop(false), 'scp-tutorial-skip');
     header.append(progress, skip);
-    const portrait = el('img', null, 'scp-tutorial-companion');
-    portrait.src = firstImage;
-    portrait.alt = '';
-    portrait.draggable = false;
     const title = el('h2'); title.id = 'scp-tutorial-title';
     const text = el('p'); text.id = 'scp-tutorial-text';
     const copy = el('div', null, 'scp-tutorial-copy'); copy.setAttribute('aria-live', 'polite');
     copy.append(title, text);
-    const speech = el('div', null, 'scp-tutorial-speech'); speech.append(portrait, copy);
+    const speech = el('div', null, 'scp-tutorial-speech'); speech.append(copy);
     const dots = el('div', null, 'scp-tutorial-dots'); dots.setAttribute('aria-hidden', 'true');
     TUTORIAL_STEPS.forEach(() => dots.append(el('span')));
     const footer = el('div', null, 'scp-tutorial-footer');
-    const back = action('Back', () => showStep(index - 1));
-    const next = action('Next', () => index === TUTORIAL_STEPS.length - 1 ? stop(true) : showStep(index + 1), 'scp-action-btn scp-tutorial-next');
+    const back = action('이전', () => showStep(index - 1));
+    const next = action('다음', () => index === TUTORIAL_STEPS.length - 1 ? stop(true) : showStep(index + 1), 'scp-action-btn scp-tutorial-next');
     footer.append(back, dots, next);
     card.append(header, speech, footer);
     root.append(...masks, spotlight, card);
     document.body.append(root);
     root.addEventListener('click', event => event.stopPropagation());
-    let index = 0, target = null, frame = 0, stopped = false, stepToken = 0;
+    let index = 0, target = null, frame = 0, stopped = false;
     const listeners = new AbortController();
     const observer = new ResizeObserver(() => schedulePosition());
     observer.observe(card);
@@ -115,7 +106,6 @@ export async function startTutorial() {
     function stop(complete) {
         if (stopped) return;
         stopped = true;
-        stepToken++;
         listeners.abort(); observer.disconnect(); cancelAnimationFrame(frame);
         root.remove(); closeTourMenus();
         if (TUTORIAL_STEPS[index].settings) settingsUI.closeSettingsPanel();
@@ -126,7 +116,6 @@ export async function startTutorial() {
     }
     async function showStep(value) {
         if (stopped || value < 0 || value >= TUTORIAL_STEPS.length) return;
-        const token = ++stepToken;
         if (target) observer.unobserve(target);
         index = value;
         const step = TUTORIAL_STEPS[index];
@@ -142,14 +131,12 @@ export async function startTutorial() {
         target?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         if (target) observer.observe(target);
         title.textContent = step.title; text.textContent = step.text;
-        progress.textContent = `QUICK TOUR · ${index + 1} / ${TUTORIAL_STEPS.length}`;
+        progress.textContent = `둘러보기 · ${index + 1} / ${TUTORIAL_STEPS.length}`;
         back.disabled = index === 0;
-        next.textContent = index === TUTORIAL_STEPS.length - 1 ? 'Finish' : 'Next';
+        next.textContent = index === TUTORIAL_STEPS.length - 1 ? '시작하기' : '다음';
         [...dots.children].forEach((dot, i) => dot.classList.toggle('active', i === index));
         position();
         next.focus({ preventScroll: true });
-        const src = await companionImage(step.pose);
-        if (!stopped && token === stepToken) portrait.src = src;
     }
     window.addEventListener('resize', schedulePosition, { signal: listeners.signal });
     window.visualViewport?.addEventListener('resize', schedulePosition, { signal: listeners.signal });
@@ -179,16 +166,14 @@ export function setupOnboarding() {
         settings.tutorialStatus = offer ? 'offered' : 'existing-user'; saveSettings();
     }
     if (!offer) return false;
-    setTimeout(async () => {
-        const src = await companionImage('wave');
-        const view = modal('scp-tutorial-welcome', 'Welcome to ST-Copilot', { animate: true, onClose: () => {
+    setTimeout(() => {
+        const view = modal('scp-tutorial-welcome', 'Copilot에 오신 걸 환영해요', { animate: true, onClose: () => {
             if (settings.tutorialStatus === 'offered') { settings.tutorialStatus = 'skipped'; saveSettings(); }
         } });
         view.dialog.classList.add('scp-tutorial-welcome');
-        const img = el('img'); img.src = src; img.alt = ''; img.draggable = false;
-        view.body.append(img, el('h2', 'Want a quick tour?'), el('p', 'Meet your creative companion, choose a connection profile, and find your way around. Six short steps, at your pace. You can replay it from Settings.'));
+        view.body.append(el('h2', '잠깐 둘러볼까요?'), el('p', 'Copilot으로 무엇을 할 수 있는지 여섯 단계로 짧게 알려 드려요. 나중에 설정에서 다시 볼 수도 있어요.'));
         const actions = el('div', null, 'scp-tutorial-welcome-actions');
-        actions.append(action('Maybe later', view.close), action('Start tutorial', () => { view.close(); startTutorial(); }, 'scp-action-btn scp-tutorial-next'));
+        actions.append(action('나중에', view.close), action('튜토리얼 시작', () => { view.close(); startTutorial(); }, 'scp-action-btn scp-tutorial-next'));
         view.body.append(actions);
     }, 650);
     return true;

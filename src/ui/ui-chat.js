@@ -2309,12 +2309,10 @@ export function updateDepthSlidersMax() {
     }
 
     state.lastChatLen = maxVal;
-    const eff = getEffectiveSettings();
 
     const sliders =[
         { id: 'scp-depth-slider', valId: 'scp-depth-val', setting: s.contextDepth },
-        { id: 'scp-sp-depth-slider', valId: 'scp-sp-depth-val', setting: s.contextDepth },
-        { id: 'scp-sp-ov-depth-slider', valId: 'scp-sp-ov-depth-val', setting: eff.contextDepth }
+        { id: 'scp-sp-depth-slider', valId: 'scp-sp-depth-val', setting: s.contextDepth }
     ];
 
     sliders.forEach(item => {

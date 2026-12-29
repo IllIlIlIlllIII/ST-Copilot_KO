@@ -76,7 +76,7 @@ export function actionAppearance(label) {
         [/^(?:Reset|Refresh)/i, 'reset'],
         [/^(?:Pin|Unpin)/i, 'pin'],
         [/^(?:Tags|Create tag)/i, 'tag'],
-        [/^Organize Sessions/i, 'layers'],
+        [/^(?:Organize Sessions|대화 정리)/i, 'layers'],
         [/^(?:Diff)/i, 'code'],
         [/^(?:Consolidate)/i, 'layers'],
     ];

@@ -4,7 +4,7 @@ import { getSettings, getCurrentSession, saveSettings, expandReadOnlyPromptMacro
 import { _dbgAdd } from '../utils/util-debug.js';
 import { escHtml } from '../utils/util-dom.js';
 import { _sanitizeProposedTags, applySearchReplaceToField, _repairJSON, _ensureWrapped } from '../utils/util-text.js';
-import { getTagsForCharacter, getUserPersona, getAuthorsNote } from '../utils/util-st.js';
+import { getTagsForCharacter, getUserPersona, getActivePersonaId, getAuthorsNote } from '../utils/util-st.js';
 import { _getAspectEvolutiaCharFields, _getAspectEvolutiaPersonaFields } from '../integrations/integ-evolutia.js';
 
 export function getEffectiveCharField(settings, k) {
@@ -344,6 +344,20 @@ function _decodeCharacterTagText(value) {
     return String(value ?? '').replace(/&#(38|60|62|96);/g, (_, code) => ({ 38: '&', 60: '<', 62: '>', 96: '`' })[code]);
 }
 
+/**
+ * Some models HTML-escape the text inside edit tags (`&gt; quote`). Saving that literally corrupts the card
+ * and breaks anchors. Line-leading quotes are always restored; everything else only when the text was
+ * escaped as a whole, so genuine HTML fields that contain entities on purpose stay untouched.
+ */
+function _decodeModelText(value, attrs, context = value) {
+    const text = _decodeCharacterTagText(value);
+    if (attrs.value_encoding === 'escaped-v1') return text;
+    if (/&(?:lt|gt);/.test(context) && !/[<>]/.test(context)) {
+        return text.replace(/&(lt|gt|amp|quot|#39);/g, (_, code) => ({ lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'" })[code]);
+    }
+    return text.replace(/^([ \t]*)((?:&gt;[ \t]?)+)/gm, (_, indent, quotes) => indent + quotes.replace(/&gt;/g, '>'));
+}
+
 function _matchTagsWithAttrs(xml, tagName) {
     const out = [];
     const source = String(xml || '');
@@ -484,8 +498,8 @@ export function parseCharChangesFromText(text) {
         const index = attrs.index ? parseInt(attrs.index, 10) : undefined;
         const key = `${attrs.proposal_id || ''}::${charName || ''}::${field}${index !== undefined ? `_${index}` : ''}`;
 
-        const decodedContent = _decodeCharacterTagText(content);
-        const patches = parseAnchorPatches(content).map(p => ({ search: sanitizeIf(field, _decodeCharacterTagText(p.search)), replace: sanitizeIf(field, _decodeCharacterTagText(p.replace)) }));
+        const decodedContent = _decodeModelText(content, attrs);
+        const patches = parseAnchorPatches(content).map(p => ({ search: sanitizeIf(field, _decodeModelText(p.search, attrs, p.search + p.replace)), replace: sanitizeIf(field, _decodeModelText(p.replace, attrs, p.search + p.replace)) }));
         if (!patches.length) {
             // A diff marker without a parsable patch (also the normal state while a patch is still streaming)
             // must never degrade into a full overwrite.
@@ -515,7 +529,7 @@ export function parseCharChangesFromText(text) {
         const { attrs, content } = match;
         if (!attrs.field) continue;
         const field = normalizeCharField(attrs.field);
-        const decoded = _decodeCharacterTagText(content);
+        const decoded = _decodeModelText(content, attrs);
         const value = attrs.value_encoding === 'escaped-v1' ? decoded : decoded.trim();
         const item = withSlot({ proposalId: attrs.proposal_id, field, action: 'overwrite', value: sanitizeIf(field, value), char: attrs.char || null }, 'overwrite', match);
         if (attrs.index) item.index = parseInt(attrs.index, 10);
@@ -528,7 +542,7 @@ export function parseCharChangesFromText(text) {
         if (!attrs.field) continue;
         const field = normalizeCharField(attrs.field);
         const action = field === 'alternate_greetings' ? 'append' : 'append_text';
-        const decoded = _decodeCharacterTagText(content);
+        const decoded = _decodeModelText(content, attrs);
         const value = attrs.value_encoding === 'escaped-v1' ? decoded : decoded.trim();
         const item = withSlot({ proposalId: attrs.proposal_id, field, action, value: sanitizeIf(field, value), char: attrs.char || null }, 'append', match);
         if (action === 'append_text' && attrs.index) item.index = parseInt(attrs.index, 10);
@@ -539,7 +553,7 @@ export function parseCharChangesFromText(text) {
         const { attrs, content } = match;
         if (!attrs.field) continue;
         const field = normalizeCharField(attrs.field);
-        const decoded = _decodeCharacterTagText(content);
+        const decoded = _decodeModelText(content, attrs);
         const value = attrs.value_encoding === 'escaped-v1' ? decoded : decoded.trim();
         const item = withSlot({ proposalId: attrs.proposal_id, field, action: 'prepend', value: sanitizeIf(field, value), char: attrs.char || null }, 'prepend', match);
         if (attrs.index) item.index = parseInt(attrs.index, 10);
@@ -550,7 +564,7 @@ export function parseCharChangesFromText(text) {
         const { attrs, content } = match;
         if (!attrs.field) continue;
         const field = normalizeCharField(attrs.field);
-        const decoded = _decodeCharacterTagText(content);
+        const decoded = _decodeModelText(content, attrs);
         const value = attrs.value_encoding === 'escaped-v1' ? decoded : decoded.trim();
         const item = withSlot({ proposalId: attrs.proposal_id, field, action: 'append_text', value: sanitizeIf(field, value), char: attrs.char || null }, 'append_text', match);
         if (attrs.index) item.index = parseInt(attrs.index, 10);
@@ -839,7 +853,8 @@ export function getCharFieldValue(char, fieldId, { personaId = null } = {}) {
             const descriptor = settings.persona_descriptions?.[personaId];
             return typeof descriptor === 'string' ? descriptor : descriptor?.description || '';
         }
-        return getUserPersona();
+        // Edits must read and write the stored text. Expanding {{char}} here would break anchors and save the names permanently.
+        return getUserPersona({ expand: false });
     }
     if (fieldId === 'tags') return getTagsForCharacter(char).join(', ');
 
@@ -874,7 +889,9 @@ export function resolveCharacterByAvatar(ctx, avatar) {
 
 /** Capture only fields whose target identity and write API are stable enough for exact undo. */
 export function captureCharacterUndoPlan(char, change) {
-    const regularFields = new Set(['name', 'description', 'personality', 'scenario', 'first_mes', 'mes_example', 'creator_notes', 'system_prompt', 'post_history_instructions']);
+    const isPersona = change?.field === 'user_persona', personaId = isPersona ? getActivePersonaId() : '';
+    if (isPersona && !personaId) return { reversible: false, reason: 'The active persona could not be identified.' };
+    const regularFields = new Set(['user_persona', 'name', 'description', 'personality', 'scenario', 'first_mes', 'mes_example', 'creator_notes', 'system_prompt', 'post_history_instructions']);
     if (!char?.avatar || !change?.field || (!regularFields.has(change.field) && change.field !== 'alternate_greetings')) {
         return { reversible: false, reason: 'This character field does not have a conflict-checked undo adapter.' };
     }
@@ -915,7 +932,7 @@ export function captureCharacterUndoPlan(char, change) {
         } else return { reversible: false, reason: 'This character action cannot be safely reversed.' };
     }
     if (change.field === 'name') after = after.trim();
-    return { reversible: true, undoData: { avatar: char.avatar, field: change.field, before, after, ...(change.field === 'name' ? { nameMode: 'display' } : {}) } };
+    return { reversible: true, undoData: { avatar: isPersona ? personaId : char.avatar, field: change.field, before, after, ...(change.field === 'name' ? { nameMode: 'display' } : {}) } };
 }
 
 /** Is this character the one currently selected in SillyTavern? */
@@ -951,12 +968,21 @@ export function serializeCharacterWrite(avatar, work) {
     return result;
 }
 
+/** Nothing reached SillyTavern: the proposal can safely return to pending. */
+function notWritten(message) { const error = new Error(message); error.code = 'NOT_WRITTEN'; return error; }
+
+const normalizeEditorText = text => String(text ?? '').replace(/\r\n?/g, '\n');
+
 export function saveCharacterField(char, fieldId, newValue, { journaled = false, expectedValue = getCharFieldValue(char, fieldId), isCurrent = () => true, personaId = null } = {}) {
     if (fieldId === 'user_persona' && !journaled && (typeof personaId !== 'string' || !personaId.trim())) return Promise.reject(new Error('The selected persona ID is unavailable.'));
     if (fieldId === 'name') {
         newValue = typeof newValue === 'string' ? newValue.trim() : '';
         if (!newValue) return Promise.reject(new Error('Character name cannot be empty.'));
         if (newValue === '.') return Promise.reject(new Error('Enter a valid character name.'));
+    }
+    if (fieldId === 'user_persona' && journaled && !personaId) {
+        personaId = getActivePersonaId();
+        if (!personaId) return Promise.reject(notWritten('현재 선택한 페르소나를 찾지 못했어요. 페르소나 관리에서 한 번 선택한 뒤 다시 적용해 주세요.'));
     }
     const expected = JSON.stringify(expectedValue), value = structuredClone(newValue);
     const noteContext = fieldId === 'authors_note' ? SillyTavern.getContext() : null;
@@ -966,34 +992,38 @@ export function saveCharacterField(char, fieldId, newValue, { journaled = false,
     return serializeCharacterWrite(lock, async () => {
         if (noteContext) {
             const context = SillyTavern.getContext();
-            if (context.chatMetadata !== noteMetadata || context.chat !== noteChat || JSON.stringify(getAuthorsNote()) !== expected) throw new Error("Author's Note changed while waiting for its write lock.");
+            if (context.chatMetadata !== noteMetadata || context.chat !== noteChat || JSON.stringify(getAuthorsNote()) !== expected) throw notWritten('작가의 노트가 그사이 바뀌어서 저장하지 않았어요. 내용을 확인한 뒤 다시 적용해 주세요.');
         }
-        if (!isCurrent() || (char?.avatar && (resolveCharacterByAvatar(SillyTavern.getContext(), char.avatar) !== char || JSON.stringify(getCharFieldValue(char, fieldId)) !== expected))) throw new Error('Character target changed while waiting for its write lock.');
-        if (journaled && !['name','description','personality','scenario','first_mes','mes_example','creator_notes','system_prompt','post_history_instructions','alternate_greetings'].includes(fieldId)) { const error = new Error('Journal writes are unavailable for this field: its target cannot be restored safely. No character data was changed.'); error.code = 'JOURNAL_HOST_UNAVAILABLE'; throw error; }
+        if (!isCurrent() || (char?.avatar && (resolveCharacterByAvatar(SillyTavern.getContext(), char.avatar) !== char || JSON.stringify(getCharFieldValue(char, fieldId)) !== expected))) throw notWritten('적용하는 사이 원문이 바뀌어서 저장하지 않았어요. 내용을 확인한 뒤 다시 적용해 주세요.');
+        if (journaled && fieldId === 'user_persona' && (getActivePersonaId() !== personaId || JSON.stringify(getCharFieldValue(char, fieldId)) !== expected)) throw notWritten('적용하는 사이 페르소나가 바뀌어서 저장하지 않았어요.');
         return _saveCharacterField(char, fieldId, value, { personaId });
     });
 }
 
 async function _saveCharacterField(char, fieldId, newValue, { personaId = null } = {}) {
     const ctx = SillyTavern.getContext();
-    const beforeValue = structuredClone(getCharFieldValue(char, fieldId));
+    const beforeValue = structuredClone(getCharFieldValue(char, fieldId, { personaId }));
     if (fieldId === 'user_persona') {
         if (typeof personaId !== 'string' || !personaId.trim()) throw new Error('The selected persona ID is unavailable.');
-        const settings = window.power_user || ctx.powerUserSettings;
+        const settings = ctx.powerUserSettings || window.power_user;
         if (!settings) throw new Error('Persona settings are unavailable.');
         if (!settings.persona_descriptions) settings.persona_descriptions = {};
+        // Decide before writing: the fallback lookup compares the stored text itself.
+        const isActive = getActivePersonaId() === personaId;
         const existing = settings.persona_descriptions[personaId];
         settings.persona_descriptions[personaId] = { ...(existing && typeof existing === 'object' ? existing : {}), description: newValue };
-        const selected = typeof document !== 'undefined' ? document.querySelector('#user_avatar_block .avatar-container.selected, #persona_container .avatar-container.selected, .persona_selected') : null;
-        const selectedId = selected?.getAttribute?.('data-avatar-id') || selected?.dataset?.avatarId;
-        const isActive = selectedId === personaId;
-        if (isActive) settings.persona_description = newValue;
+        if (isActive) {
+            settings.persona_description = newValue;
+            // Keep SillyTavern's open persona form in step, or its next edit would restore the old text.
+            const field = document.getElementById('persona_description');
+            if (field && normalizeEditorText(field.value) === normalizeEditorText(beforeValue)) field.value = newValue;
+        }
         if (typeof ctx.saveSettingsDebounced === 'function') ctx.saveSettingsDebounced();
         else if (typeof window.saveSettingsDebounced === 'function') window.saveSettingsDebounced();
         if (isActive && ctx.eventSource?.emit && ctx.eventTypes?.PERSONA_UPDATED != null) await ctx.eventSource.emit(ctx.eventTypes.PERSONA_UPDATED, personaId);
         return;
     }
-    if (fieldId.startsWith('evolutia_user:')) throw new Error('Persona aspect writes are unavailable in the manual editor.');
+    if (fieldId.startsWith('evolutia_user:')) throw notWritten('Aspect: Evolutia의 페르소나 항목은 아직 Copilot에서 저장할 수 없어요. Evolutia에서 직접 수정해 주세요.');
 
     if (fieldId.startsWith('evolutia_char:')) {
         const aeName = fieldId.split('evolutia_char:')[1];
@@ -1046,7 +1076,7 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
         // Manual edits use the host's native metadata save.
         ctx.chatMetadata ||= {};
         ctx.chatMetadata.note_prompt = newValue;
-        if (typeof ctx.saveMetadata === 'function') ctx.saveMetadata();
+        if (typeof ctx.saveMetadata === 'function') await ctx.saveMetadata();
         else saveSettings();
 
         for (const id of ['note_prompt', 'note_textarea', 'chat_anote_textarea', 'anote_textarea', 'extension_floating_prompt']) {
@@ -1075,7 +1105,7 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
             headers: { ...ctx.getRequestHeaders(), 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error(`Tags save failed: HTTP ${res.status}`);
+        if (!res.ok) throw notWritten(`태그를 저장하지 못했어요. (HTTP ${res.status})`);
 
         if (ctx.tagMap && ctx.tags) {
             const currentTagIds = ctx.tagMap[avatar] || [];
@@ -1128,10 +1158,10 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
             });
             if (!res.ok) {
                 const err2 = await res.text().catch(() => res.statusText);
-                throw new Error(`HTTP ${res.status}: ${err2 || errText}`);
+                throw notWritten(`실리태번이 저장을 거절했어요. (HTTP ${res.status}: ${err2 || errText})`);
             }
         } else {
-            throw new Error(`HTTP ${res.status}${errText ? ': ' + errText : ''}`);
+            throw notWritten(`실리태번이 저장을 거절했어요. (HTTP ${res.status}${errText ? ': ' + errText : ''})`);
         }
     }
 
@@ -1166,7 +1196,7 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
 
         if (domMap[fieldId]) {
             const el = document.getElementById(domMap[fieldId]);
-            if (el && _isOpenInEditor(SillyTavern.getContext(), char) && (el.value === beforeValue || el.value === newValue)) {
+            if (el && _isOpenInEditor(SillyTavern.getContext(), char) && normalizeEditorText(el.value) === normalizeEditorText(beforeValue)) {
                 // The HTTP write is already acknowledged. Do not start a second live-editor autosave.
                 el.value = newValue;
             }
@@ -1175,7 +1205,7 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
             const blocks = document.querySelectorAll('dialog[open] .alternate_greeting');
             blocks.forEach(block => {
                 const idx = Number(block.dataset.index), el = block.querySelector('.alternate_greeting_text');
-                if (_isOpenInEditor(SillyTavern.getContext(), char) && el && el.value === beforeValue?.[idx] && greetings[idx] !== undefined) el.value = greetings[idx];
+                if (_isOpenInEditor(SillyTavern.getContext(), char) && el && normalizeEditorText(el.value) === normalizeEditorText(beforeValue?.[idx]) && greetings[idx] !== undefined) el.value = greetings[idx];
             });
         }
     }
